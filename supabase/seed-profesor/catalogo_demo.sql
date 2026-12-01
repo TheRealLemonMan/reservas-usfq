@@ -9,8 +9,7 @@
 -- ║  ⚙️  ÚNICO CAMBIO: pega aquí la "Project URL" de TU proyecto        ║
 -- ║     (Supabase > Project Settings > API > Project URL)              ║
 -- ╚══════════════════════════════════════════════════════════════════╝
-select set_config('demo.project_url', 'https://TU-PROYECTO.supabase.co', false);
-
+select set_config('demo.project_url', 'https://wviwokiwmsgaeniwezwx.supabase.co', false);
 begin;
 
 drop view  if exists public.v_catalogo, public.v_kits cascade;
