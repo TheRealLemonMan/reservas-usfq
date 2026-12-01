@@ -1,0 +1,1327 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import * as XLSX from 'xlsx';
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  Download,
+  PackageCheck,
+  Plus,
+  Search,
+  Shield,
+  Star,
+  Trash2,
+  UserPlus,
+  X,
+} from 'lucide-react';
+import { formatT, translations } from '../i18n/translations';
+import { api } from '../lib/api.js';
+import { formatRangeDisplay, formatShortDate } from '../lib/dateFormat';
+import { supabase } from '../lib/supabase.js';
+import type {
+  AssetUnit,
+  InventoryStatus,
+  Language,
+  Profile,
+  RatingItem,
+  Reservation,
+  SecurityContact,
+  SpaceItem,
+} from '../types';
+import { RatingModal } from './RatingModal';
+import { InventoryStatusPill, ReservationStatusPill } from './StatusPill';
+
+export type AdminTab = 'inbox' | 'deliveries' | 'inventory' | 'users' | 'reports';
+
+interface AdminDashboardProps {
+  lang: Language;
+  activeTab: AdminTab;
+}
+
+const INVENTORY_STATUS_OPTIONS: InventoryStatus[] = [
+  'disponible',
+  'no_disponible',
+  'mantenimiento',
+  'danado',
+  'extraviado',
+];
+
+function getItemDisplayName(ri: NonNullable<Reservation['reservation_items']>[number]): string {
+  return (
+    ri.assets?.name ||
+    ri.products?.name ||
+    ri.stock_items?.name ||
+    ri.kits?.name ||
+    ri.spaces?.name ||
+    ri.item_type
+  );
+}
+
+export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
+  const t = translations[lang];
+
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [assets, setAssets] = useState<AssetUnit[]>([]);
+  const [spaces, setSpaces] = useState<SpaceItem[]>([]);
+  const [users, setUsers] = useState<Profile[]>([]);
+  const [ratings, setRatings] = useState<RatingItem[]>([]);
+  const [contacts, setContacts] = useState<SecurityContact[]>([]);
+
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Inbox edit-cart & reject modal state
+  const [editingResId, setEditingResId] = useState<string | null>(null);
+  const [editedItemIds, setEditedItemIds] = useState<number[]>([]);
+  const [rejectModalRes, setRejectModalRes] = useState<Reservation | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+
+  // Deliveries confirm-cancel & rating modal
+  const [cancelConfirmRes, setCancelConfirmRes] = useState<Reservation | null>(null);
+  const [ratingTarget, setRatingTarget] = useState<Reservation | null>(null);
+
+  // Inventory editing drafts
+  const [invSearch, setInvSearch] = useState('');
+  const [assetDrafts, setAssetDrafts] = useState<
+    Record<number, { status: InventoryStatus; maintenance_note: string }>
+  >({});
+  const [spaceDrafts, setSpaceDrafts] = useState<
+    Record<number, { status: InventoryStatus; maintenance_note: string }>
+  >({});
+
+  // Create user form
+  const [newEmail, setNewEmail] = useState('');
+  const [newFullName, setNewFullName] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newRole, setNewRole] = useState<'usuario' | 'admin'>('usuario');
+  const [newIsProfessor, setNewIsProfessor] = useState(false);
+  const [creatingUser, setCreatingUser] = useState(false);
+  const [blockConfirmUser, setBlockConfirmUser] = useState<Profile | null>(null);
+
+  // Security contacts form
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const [resData, usersData, ratingsData, contactsData, assetsRes, spacesRes] =
+        await Promise.all([
+          api.get('/api/admin/reservations'),
+          api.get('/api/admin/users'),
+          api.get('/api/ratings'),
+          api.get('/api/admin/security-contacts'),
+          supabase.from('assets').select('*').order('id'),
+          supabase.from('spaces').select('*').order('id'),
+        ]);
+
+      if (assetsRes.error) throw assetsRes.error;
+      if (spacesRes.error) throw spacesRes.error;
+
+      const loadedAssets = (assetsRes.data || []) as AssetUnit[];
+      const loadedSpaces = (spacesRes.data || []) as SpaceItem[];
+
+      setReservations((resData?.reservations || []) as Reservation[]);
+      setUsers((usersData?.users || []) as Profile[]);
+      setRatings((ratingsData?.ratings || []) as RatingItem[]);
+      setContacts((contactsData?.contacts || []) as SecurityContact[]);
+      setAssets(loadedAssets);
+      setSpaces(loadedSpaces);
+
+      const aDrafts: Record<number, { status: InventoryStatus; maintenance_note: string }> = {};
+      for (const a of loadedAssets) {
+        aDrafts[a.id] = { status: a.status, maintenance_note: a.maintenance_note || '' };
+      }
+      setAssetDrafts(aDrafts);
+
+      const sDrafts: Record<number, { status: InventoryStatus; maintenance_note: string }> = {};
+      for (const s of loadedSpaces) {
+        sDrafts[s.id] = { status: s.status, maintenance_note: s.maintenance_note || '' };
+      }
+      setSpaceDrafts(sDrafts);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const pendingReservations = useMemo(
+    () => reservations.filter((r) => r.status === 'en_revision'),
+    [reservations]
+  );
+
+  const deliveryReservations = useMemo(
+    () =>
+      reservations.filter((r) =>
+        ['aprobada', 'retirada', 'devolucion_tardia', 'devuelta'].includes(r.status)
+      ),
+    [reservations]
+  );
+
+  const filteredAssets = useMemo(() => {
+    const q = invSearch.trim().toLowerCase();
+    if (!q) return assets;
+    return assets.filter(
+      (a) =>
+        a.name.toLowerCase().includes(q) ||
+        (a.serial_number || '').toLowerCase().includes(q) ||
+        a.status.toLowerCase().includes(q)
+    );
+  }, [assets, invSearch]);
+
+  // Actions: Inbox decision
+  async function handleApprove(res: Reservation) {
+    setBusyId(res.id);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const body: Record<string, unknown> = { decision: 'aprobada' };
+      if (editingResId === res.id) {
+        body.items = (res.reservation_items || [])
+          .filter((ri) => editedItemIds.includes(ri.id))
+          .map((ri) => ({
+            item_type: ri.item_type,
+            product_id: ri.product_id,
+            asset_id: ri.asset_id,
+            stock_item_id: ri.stock_item_id,
+            kit_id: ri.kit_id,
+            space_id: ri.space_id,
+            quantity: ri.quantity,
+          }));
+      }
+
+      const result = await api.patch(`/api/admin/reservations/${res.id}/decision`, body);
+      setEditingResId(null);
+      const count = Array.isArray(result?.security_contacts)
+        ? result.security_contacts.length
+        : 0;
+      setSuccessMsg(formatT(t.approvedSuccessBanner, { n: count }));
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleRejectSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!rejectModalRes) return;
+    setBusyId(rejectModalRes.id);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      await api.patch(`/api/admin/reservations/${rejectModalRes.id}/decision`, {
+        decision: 'rechazada',
+        note: rejectReason.trim(),
+      });
+      setRejectModalRes(null);
+      setRejectReason('');
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  // Actions: Status updates
+  async function handleStatusChange(res: Reservation, status: 'retirada' | 'devuelta' | 'cancelada') {
+    setBusyId(res.id);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      await api.patch(`/api/admin/reservations/${res.id}/status`, { status });
+      setCancelConfirmRes(null);
+      await loadAll();
+      if (status === 'devuelta') {
+        setRatingTarget(res);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  // Actions: Inventory save
+  async function saveAsset(assetId: number) {
+    const draft = assetDrafts[assetId];
+    if (!draft) return;
+    setBusyId(`asset-${assetId}`);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      await api.patch(`/api/admin/assets/${assetId}`, {
+        status: draft.status,
+        maintenance_note: draft.maintenance_note.trim() || null,
+      });
+      setSuccessMsg(t.savedOk);
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function saveSpace(spaceId: number) {
+    const draft = spaceDrafts[spaceId];
+    if (!draft) return;
+    setBusyId(`space-${spaceId}`);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      await api.patch(`/api/admin/spaces/${spaceId}`, {
+        status: draft.status,
+        maintenance_note: draft.maintenance_note.trim() || null,
+      });
+      setSuccessMsg(t.savedOk);
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  // Actions: Users
+  async function handleCreateUser(e: FormEvent) {
+    e.preventDefault();
+    setCreatingUser(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      await api.post('/api/admin/users', {
+        email: newEmail.trim().toLowerCase(),
+        full_name: newFullName.trim(),
+        password: newPassword,
+        role: newRole,
+        admin_notes: newIsProfessor ? ['Profesor'] : [],
+      });
+      setNewEmail('');
+      setNewFullName('');
+      setNewPassword('');
+      setNewRole('usuario');
+      setNewIsProfessor(false);
+      setSuccessMsg(t.userCreatedOk);
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCreatingUser(false);
+    }
+  }
+
+  async function toggleProfessorNote(u: Profile) {
+    setBusyId(u.id);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const currentNotes = Array.isArray(u.admin_notes) ? u.admin_notes : [];
+      const hasProf = currentNotes.some((n) => n.toLowerCase().includes('profesor'));
+      const nextNotes = hasProf
+        ? currentNotes.filter((n) => !n.toLowerCase().includes('profesor'))
+        : [...currentNotes, 'Profesor'];
+      await api.patch(`/api/admin/users/${u.id}`, { admin_notes: nextNotes });
+      setSuccessMsg(t.savedOk);
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function toggleRole(u: Profile) {
+    setBusyId(u.id);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const nextRole = u.role === 'admin' ? 'usuario' : 'admin';
+      await api.patch(`/api/admin/users/${u.id}`, { role: nextRole });
+      setSuccessMsg(t.savedOk);
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function toggleUserBlock(u: Profile, block: boolean) {
+    setBusyId(u.id);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const blockedUntil = block
+        ? new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+        : null;
+      await api.patch(`/api/admin/users/${u.id}`, {
+        blocked_until: blockedUntil,
+        block_reason: block ? 'Bloqueo manual del administrador (14 días)' : null,
+      });
+      setBlockConfirmUser(null);
+      setSuccessMsg(t.savedOk);
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  // Actions: Security Contacts
+  async function handleAddContact(e: FormEvent) {
+    e.preventDefault();
+    setErrorMsg('');
+    try {
+      await api.post('/api/admin/security-contacts', {
+        name: contactName.trim(),
+        email: contactEmail.trim(),
+      });
+      setContactName('');
+      setContactEmail('');
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function handleDeleteContact(id: number) {
+    setErrorMsg('');
+    try {
+      await api.delete(`/api/admin/security-contacts/${id}`);
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  // Excel Reports (Rule D20, P4)
+  function exportReceipt(res: Reservation) {
+    const rows = (res.reservation_items || []).map((ri) => ({
+      Codigo: res.code,
+      Usuario: res.profiles?.full_name || res.user_id,
+      Correo: res.profiles?.email || '',
+      Item: getItemDisplayName(ri),
+      Tipo: ri.item_type,
+      Cantidad: ri.quantity,
+      Retiro: formatRangeDisplay(res.pickup_at, res.return_at, lang),
+      Duracion: res.duration_type,
+      Estado: t.reservationStatuses[res.status],
+      Motivo: res.reason_note || '',
+    }));
+    const sheet = XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{ Codigo: res.code }]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, sheet, 'Comprobante');
+    XLSX.writeFile(wb, `Comprobante_${res.code}.xlsx`);
+  }
+
+  function exportMostRented() {
+    const counts = new Map<string, { Item: string; Tipo: string; Reservas: number; CantidadTotal: number }>();
+    for (const r of reservations) {
+      if (r.status === 'rechazada' || r.status === 'cancelada') continue;
+      for (const ri of r.reservation_items || []) {
+        const name = getItemDisplayName(ri);
+        const key = `${ri.item_type}:${name}`;
+        const existing = counts.get(key) || {
+          Item: name,
+          Tipo: ri.item_type,
+          Reservas: 0,
+          CantidadTotal: 0,
+        };
+        existing.Reservas += 1;
+        existing.CantidadTotal += ri.quantity || 1;
+        counts.set(key, existing);
+      }
+    }
+    const sorted = Array.from(counts.values()).sort((a, b) => b.CantidadTotal - a.CantidadTotal);
+    const sheet = XLSX.utils.json_to_sheet(
+      sorted.length > 0 ? sorted : [{ Item: 'Sin datos', Tipo: '-', Reservas: 0, CantidadTotal: 0 }]
+    );
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, sheet, 'ItemsMasRentados');
+    XLSX.writeFile(wb, 'Items_Mas_Rentados_USFQ.xlsx');
+  }
+
+  function exportByUser() {
+    const rows = reservations.map((r) => ({
+      Estudiante: r.profiles?.full_name || r.user_id,
+      Correo: r.profiles?.email || '',
+      Codigo: r.code,
+      Items: (r.reservation_items || [])
+        .map((ri) => `${getItemDisplayName(ri)} (x${ri.quantity})`)
+        .join(', '),
+      Retiro: r.pickup_at,
+      Devolucion: r.return_at,
+      Duracion: r.duration_type,
+      Estado: t.reservationStatuses[r.status],
+      Motivo: r.reason_note || '',
+    }));
+    const sheet = XLSX.utils.json_to_sheet(
+      rows.length > 0 ? rows : [{ Estudiante: 'Sin reservas' }]
+    );
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, sheet, 'RentadoPorUsuario');
+    XLSX.writeFile(wb, 'Rentado_Por_Usuario_USFQ.xlsx');
+  }
+
+  if (loading) {
+    return (
+      <div className="page-wrap stack-md">
+        <div className="card skeleton" style={{ height: '140px' }} />
+        <div className="card skeleton" style={{ height: '200px' }} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="page-wrap stack-lg">
+      {errorMsg && (
+        <div className="banner banner-error" role="alert">
+          <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="banner banner-ok" role="status">
+          <CheckCircle2 size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {/* TAB 1: INBOX */}
+      {activeTab === 'inbox' && (
+        <section className="stack-md">
+          <h2>{t.pendingTitle}</h2>
+          {pendingReservations.length === 0 ? (
+            <div className="card">
+              <p className="helper-text">{t.pendingEmpty}</p>
+            </div>
+          ) : (
+            <div className="stack-md">
+              {pendingReservations.map((res) => {
+                const isEditing = editingResId === res.id;
+                const items = res.reservation_items || [];
+                const activeItems = isEditing
+                  ? items.filter((ri) => editedItemIds.includes(ri.id))
+                  : items;
+
+                return (
+                  <article key={res.id} className="card stack-sm">
+                    <div className="row-between">
+                      <div className="row-wrap">
+                        <strong>{res.code}</strong>
+                        <ReservationStatusPill status={res.status} lang={lang} />
+                        <span>
+                          {res.profiles?.full_name} ({res.profiles?.email})
+                        </span>
+                      </div>
+                      <span className="helper-text">
+                        {formatRangeDisplay(res.pickup_at, res.return_at, lang)}
+                      </span>
+                    </div>
+
+                    {res.reason_note && (
+                      <p className="helper-text">
+                        {lang === 'es' ? 'Motivo:' : 'Reason:'} {res.reason_note}
+                      </p>
+                    )}
+
+                    <div className="stack-sm">
+                      {activeItems.map((ri) => (
+                        <div key={ri.id} className="row-between">
+                          <span>
+                            • {getItemDisplayName(ri)} × {ri.quantity}
+                          </span>
+                          {isEditing && activeItems.length > 1 && (
+                            <button
+                              type="button"
+                              className="btn btn-text btn-sm"
+                              onClick={() =>
+                                setEditedItemIds((prev) => prev.filter((id) => id !== ri.id))
+                              }
+                            >
+                              <Trash2 size={14} aria-hidden="true" />
+                              {t.cartRemove}
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="row-wrap" style={{ gap: 'var(--espacio-3)' }}>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={busyId === res.id}
+                        onClick={() => handleApprove(res)}
+                      >
+                        <Check size={16} aria-hidden="true" />
+                        <span>{busyId === res.id ? t.sending : t.approveBtn}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={busyId === res.id}
+                        onClick={() => {
+                          setRejectModalRes(res);
+                          setRejectReason('');
+                        }}
+                      >
+                        <X size={16} aria-hidden="true" />
+                        <span>{t.rejectBtn}</span>
+                      </button>
+
+                      {items.length > 1 && (
+                        <button
+                          type="button"
+                          className="btn btn-text btn-sm"
+                          onClick={() => {
+                            if (isEditing) {
+                              setEditingResId(null);
+                            } else {
+                              setEditingResId(res.id);
+                              setEditedItemIds(items.map((ri) => ri.id));
+                            }
+                          }}
+                        >
+                          {isEditing ? t.cancel : t.editCartToggle}
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB 2: DELIVERIES */}
+      {activeTab === 'deliveries' && (
+        <section className="stack-md">
+          <h2>{t.deliveriesTitle}</h2>
+          {deliveryReservations.length === 0 ? (
+            <div className="card">
+              <p className="helper-text">{t.deliveriesEmpty}</p>
+            </div>
+          ) : (
+            <div className="stack-md">
+              {deliveryReservations.map((res) => {
+                const adminRating = ratings.find(
+                  (rt) => rt.reservation_id === res.id && rt.target_type === 'user'
+                );
+
+                return (
+                  <article key={res.id} className="card stack-sm">
+                    <div className="row-between">
+                      <div className="row-wrap">
+                        <strong>{res.code}</strong>
+                        <ReservationStatusPill status={res.status} lang={lang} />
+                        <span>
+                          {res.profiles?.full_name} ({res.profiles?.email})
+                        </span>
+                      </div>
+                      <span className="helper-text">
+                        {formatRangeDisplay(res.pickup_at, res.return_at, lang)}
+                      </span>
+                    </div>
+
+                    <p className="helper-text">
+                      {(res.reservation_items || [])
+                        .map((ri) => `${getItemDisplayName(ri)} ×${ri.quantity}`)
+                        .join(' · ')}
+                    </p>
+
+                    <div className="row-wrap" style={{ gap: 'var(--espacio-3)' }}>
+                      {res.status === 'aprobada' && (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            disabled={busyId === res.id}
+                            onClick={() => handleStatusChange(res, 'retirada')}
+                          >
+                            <PackageCheck size={16} aria-hidden="true" />
+                            <span>{t.markPickedUp}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            disabled={busyId === res.id}
+                            onClick={() => setCancelConfirmRes(res)}
+                          >
+                            {t.cancelByAdmin}
+                          </button>
+                        </>
+                      )}
+
+                      {(res.status === 'retirada' || res.status === 'devolucion_tardia') && (
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={busyId === res.id}
+                          onClick={() => handleStatusChange(res, 'devuelta')}
+                        >
+                          <Check size={16} aria-hidden="true" />
+                          <span>{t.markReturned}</span>
+                        </button>
+                      )}
+
+                      {res.status === 'devuelta' && !adminRating && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setRatingTarget(res)}
+                        >
+                          <Star size={16} aria-hidden="true" />
+                          <span>{t.ratingModalUserTitle}</span>
+                        </button>
+                      )}
+
+                      {adminRating && (
+                        <span className="pill pill-ok">
+                          <Star size={14} aria-hidden="true" fill="currentColor" />
+                          {formatT(t.ratedBadge, { score: adminRating.score })}
+                        </span>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB 3: INVENTORY */}
+      {activeTab === 'inventory' && (
+        <section className="stack-lg">
+          <div className="row-between">
+            <h2>{t.inventoryTitle}</h2>
+            <div style={{ position: 'relative', minWidth: '260px' }}>
+              <Search
+                size={16}
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  left: '12px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  color: 'var(--color-texto-secundario)',
+                }}
+              />
+              <input
+                type="search"
+                className="input"
+                style={{ paddingLeft: '36px' }}
+                placeholder={t.searchPlaceholder}
+                value={invSearch}
+                onChange={(e) => setInvSearch(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="stack-md">
+            <h3>{t.inventorySpacesTitle}</h3>
+            {spaces.map((space) => {
+              const draft = spaceDrafts[space.id] || {
+                status: space.status,
+                maintenance_note: space.maintenance_note || '',
+              };
+              return (
+                <div key={space.id} className="card-compact stack-sm">
+                  <div className="row-between">
+                    <strong>{space.name}</strong>
+                    <InventoryStatusPill status={space.status} lang={lang} isAdmin />
+                  </div>
+                  <div className="row-wrap">
+                    <div className="field" style={{ minWidth: '200px' }}>
+                      <label className="field-label" htmlFor={`space-status-${space.id}`}>
+                        {t.statusLabel}
+                      </label>
+                      <select
+                        id={`space-status-${space.id}`}
+                        className="select"
+                        value={draft.status}
+                        onChange={(e) =>
+                          setSpaceDrafts((prev) => ({
+                            ...prev,
+                            [space.id]: {
+                              ...draft,
+                              status: e.target.value as InventoryStatus,
+                            },
+                          }))
+                        }
+                      >
+                        {INVENTORY_STATUS_OPTIONS.map((st) => (
+                          <option key={st} value={st}>
+                            {t.inventoryStatuses[st]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="field" style={{ flex: '1 1 240px' }}>
+                      <label className="field-label" htmlFor={`space-note-${space.id}`}>
+                        {t.maintenanceNoteLabel}
+                      </label>
+                      <input
+                        id={`space-note-${space.id}`}
+                        type="text"
+                        className="input"
+                        value={draft.maintenance_note}
+                        onChange={(e) =>
+                          setSpaceDrafts((prev) => ({
+                            ...prev,
+                            [space.id]: { ...draft, maintenance_note: e.target.value },
+                          }))
+                        }
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      style={{ alignSelf: 'flex-end' }}
+                      disabled={busyId === `space-${space.id}`}
+                      onClick={() => saveSpace(space.id)}
+                    >
+                      {t.saveChanges}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="stack-md">
+            <h3>
+              {t.inventoryAssetsTitle} ({filteredAssets.length})
+            </h3>
+            {filteredAssets.map((asset) => {
+              const draft = assetDrafts[asset.id] || {
+                status: asset.status,
+                maintenance_note: asset.maintenance_note || '',
+              };
+              return (
+                <div key={asset.id} className="card-compact stack-sm">
+                  <div className="row-between">
+                    <div>
+                      <strong>{asset.name}</strong>
+                      {asset.serial_number && (
+                        <span className="helper-text"> · S/N: {asset.serial_number}</span>
+                      )}
+                    </div>
+                    <InventoryStatusPill status={asset.status} lang={lang} isAdmin />
+                  </div>
+                  <div className="row-wrap">
+                    <div className="field" style={{ minWidth: '180px' }}>
+                      <label className="field-label" htmlFor={`asset-status-${asset.id}`}>
+                        {t.statusLabel}
+                      </label>
+                      <select
+                        id={`asset-status-${asset.id}`}
+                        className="select"
+                        value={draft.status}
+                        onChange={(e) =>
+                          setAssetDrafts((prev) => ({
+                            ...prev,
+                            [asset.id]: {
+                              ...draft,
+                              status: e.target.value as InventoryStatus,
+                            },
+                          }))
+                        }
+                      >
+                        {INVENTORY_STATUS_OPTIONS.map((st) => (
+                          <option key={st} value={st}>
+                            {t.inventoryStatuses[st]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="field" style={{ flex: '1 1 240px' }}>
+                      <label className="field-label" htmlFor={`asset-note-${asset.id}`}>
+                        {t.maintenanceNoteLabel}
+                      </label>
+                      <input
+                        id={`asset-note-${asset.id}`}
+                        type="text"
+                        className="input"
+                        value={draft.maintenance_note}
+                        onChange={(e) =>
+                          setAssetDrafts((prev) => ({
+                            ...prev,
+                            [asset.id]: { ...draft, maintenance_note: e.target.value },
+                          }))
+                        }
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      style={{ alignSelf: 'flex-end' }}
+                      disabled={busyId === `asset-${asset.id}`}
+                      onClick={() => saveAsset(asset.id)}
+                    >
+                      {t.saveChanges}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* TAB 4: USERS */}
+      {activeTab === 'users' && (
+        <section className="stack-lg">
+          <h2>{t.usersTitle}</h2>
+
+          <form onSubmit={handleCreateUser} className="card stack-md">
+            <div className="row-wrap" style={{ gap: 'var(--espacio-2)' }}>
+              <UserPlus size={20} aria-hidden="true" />
+              <h3>{t.createUserTitle}</h3>
+            </div>
+
+            <div className="schedule-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+              <div className="field">
+                <label className="field-label" htmlFor="new-user-name">
+                  {t.fullNameLabel}
+                </label>
+                <input
+                  id="new-user-name"
+                  type="text"
+                  className="input"
+                  value={newFullName}
+                  onChange={(e) => setNewFullName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="new-user-email">
+                  {t.emailLabel}
+                </label>
+                <input
+                  id="new-user-email"
+                  type="email"
+                  className="input"
+                  placeholder={t.emailPlaceholder}
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="new-user-pass">
+                  {t.passwordLabel}
+                </label>
+                <input
+                  id="new-user-pass"
+                  type="password"
+                  className="input"
+                  minLength={6}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="new-user-role">
+                  {t.roleLabel}
+                </label>
+                <select
+                  id="new-user-role"
+                  className="select"
+                  value={newRole}
+                  onChange={(e) => setNewRole(e.target.value as 'usuario' | 'admin')}
+                >
+                  <option value="usuario">{t.roleStudent}</option>
+                  <option value="admin">{t.roleAdmin}</option>
+                </select>
+              </div>
+            </div>
+
+            <label className="row-wrap" style={{ cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={newIsProfessor}
+                onChange={(e) => setNewIsProfessor(e.target.checked)}
+                style={{ width: '20px', height: '20px' }}
+              />
+              <span>{t.isProfessorCheck}</span>
+            </label>
+
+            <div>
+              <button type="submit" className="btn btn-primary" disabled={creatingUser}>
+                {creatingUser ? t.sending : t.createUserBtn}
+              </button>
+            </div>
+          </form>
+
+          <p className="helper-text">{t.activeAdminsHint}</p>
+
+          <div className="card">
+            <div className="admin-table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Nombre / Name</th>
+                    <th>Correo / Email</th>
+                    <th>Rol / Role</th>
+                    <th>Notas / Status</th>
+                    <th>Acciones / Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((u) => {
+                    const hasProf = Boolean(
+                      u.isProfessor ||
+                        u.admin_notes?.some((n) => n.toLowerCase().includes('profesor'))
+                    );
+                    const blocked = Boolean(
+                      u.isBlocked ||
+                        (u.blocked_until && new Date(u.blocked_until) > new Date())
+                    );
+
+                    return (
+                      <tr key={u.id}>
+                        <td>{u.full_name}</td>
+                        <td>{u.email}</td>
+                        <td>
+                          <span className={`pill ${u.role === 'admin' ? 'pill-info' : 'pill-neutro'}`}>
+                            {u.role}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="row-wrap">
+                            {hasProf && <span className="pill pill-ok">Profesor</span>}
+                            {blocked && u.blocked_until && (
+                              <span className="pill pill-error">
+                                Bloqueado ({formatShortDate(u.blocked_until, lang)})
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td>
+                          <div className="row-wrap">
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              disabled={busyId === u.id}
+                              onClick={() => toggleProfessorNote(u)}
+                            >
+                              {hasProf ? '− Profesor' : '+ Profesor'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              disabled={busyId === u.id}
+                              onClick={() => toggleRole(u)}
+                            >
+                              {u.role === 'admin' ? '→ Usuario' : '→ Admin'}
+                            </button>
+                            {blocked ? (
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                disabled={busyId === u.id}
+                                onClick={() => toggleUserBlock(u, false)}
+                              >
+                                {t.unblockUser}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn btn-danger btn-sm"
+                                disabled={busyId === u.id}
+                                onClick={() => setBlockConfirmUser(u)}
+                              >
+                                {t.block14Days}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="admin-cards-wrap">
+              {users.map((u) => {
+                const hasProf = Boolean(
+                  u.isProfessor ||
+                    u.admin_notes?.some((n) => n.toLowerCase().includes('profesor'))
+                );
+                const blocked = Boolean(
+                  u.isBlocked ||
+                    (u.blocked_until && new Date(u.blocked_until) > new Date())
+                );
+                return (
+                  <div key={u.id} className="cart-item-row">
+                    <strong>{u.full_name}</strong>
+                    <span className="helper-text">{u.email}</span>
+                    <div className="row-wrap">
+                      <span className="pill pill-neutro">{u.role}</span>
+                      {hasProf && <span className="pill pill-ok">Profesor</span>}
+                      {blocked && <span className="pill pill-error">Bloqueado</span>}
+                    </div>
+                    <div className="row-wrap">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => toggleProfessorNote(u)}
+                      >
+                        {t.toggleProfessor}
+                      </button>
+                      {blocked ? (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => toggleUserBlock(u, false)}
+                        >
+                          {t.unblockUser}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          onClick={() => setBlockConfirmUser(u)}
+                        >
+                          {t.block14Days}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* TAB 5: REPORTS & SECURITY CONTACTS */}
+      {activeTab === 'reports' && (
+        <section className="stack-lg">
+          <h2>{t.reportsTitle}</h2>
+
+          <div className="card stack-md">
+            <div className="row-wrap">
+              <button type="button" className="btn btn-primary" onClick={exportMostRented}>
+                <Download size={18} aria-hidden="true" />
+                <span>{t.exportMostRentedBtn}</span>
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={exportByUser}>
+                <Download size={18} aria-hidden="true" />
+                <span>{t.exportByUserBtn}</span>
+              </button>
+            </div>
+
+            <div className="stack-sm">
+              {reservations.slice(0, 15).map((r) => (
+                <div key={r.id} className="row-between cart-item-row">
+                  <div className="row-wrap">
+                    <strong>{r.code}</strong>
+                    <ReservationStatusPill status={r.status} lang={lang} />
+                    <span className="helper-text">{r.profiles?.full_name}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => exportReceipt(r)}
+                  >
+                    <Download size={14} aria-hidden="true" />
+                    <span>{t.exportReceiptBtn}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="card stack-md">
+            <div className="row-wrap" style={{ gap: 'var(--espacio-2)' }}>
+              <Shield size={20} aria-hidden="true" />
+              <h3>{t.securityContactsTitle}</h3>
+            </div>
+
+            <form onSubmit={handleAddContact} className="row-wrap">
+              <div className="field" style={{ flex: '1 1 200px' }}>
+                <label className="field-label" htmlFor="sec-name">
+                  {t.contactNameLabel}
+                </label>
+                <input
+                  id="sec-name"
+                  type="text"
+                  className="input"
+                  value={contactName}
+                  onChange={(e) => setContactName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field" style={{ flex: '1 1 220px' }}>
+                <label className="field-label" htmlFor="sec-email">
+                  {t.contactEmailLabel}
+                </label>
+                <input
+                  id="sec-email"
+                  type="email"
+                  className="input"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                className="btn btn-secondary"
+                style={{ alignSelf: 'flex-end' }}
+              >
+                <Plus size={16} aria-hidden="true" />
+                <span>{t.addContactBtn}</span>
+              </button>
+            </form>
+
+            <div className="stack-sm">
+              {contacts.map((c) => (
+                <div key={c.id} className="row-between cart-item-row">
+                  <span>
+                    <strong>{c.name}</strong> · {c.email}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-text btn-sm"
+                    onClick={() => handleDeleteContact(c.id)}
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                    <span>{t.removeContactBtn}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Reject Reason Modal */}
+      {rejectModalRes && (
+        <div className="modal-backdrop" role="presentation">
+          <form onSubmit={handleRejectSubmit} className="modal-panel stack-md" role="dialog" aria-modal="true">
+            <h2>
+              {t.rejectBtn} · {rejectModalRes.code}
+            </h2>
+            <div className="field">
+              <label className="field-label" htmlFor="reject-reason">
+                {t.rejectReasonLabel}
+              </label>
+              <textarea
+                id="reject-reason"
+                className="textarea"
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+              />
+            </div>
+            <div className="row-between">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setRejectModalRes(null)}
+              >
+                {t.back}
+              </button>
+              <button type="submit" className="btn btn-danger" disabled={busyId === rejectModalRes.id}>
+                {t.rejectBtn}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Confirm Cancel Modal */}
+      {cancelConfirmRes && (
+        <div className="modal-backdrop" role="presentation">
+          <div className="modal-panel stack-md" role="dialog" aria-modal="true">
+            <h2>{t.cancelConfirmTitle}</h2>
+            <p className="helper-text">
+              {cancelConfirmRes.code} — {t.cancelConfirmBody}
+            </p>
+            <div className="row-between">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setCancelConfirmRes(null)}
+              >
+                {t.back}
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => handleStatusChange(cancelConfirmRes, 'cancelada')}
+              >
+                {t.confirm}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Block User Modal */}
+      {blockConfirmUser && (
+        <div className="modal-backdrop" role="presentation">
+          <div className="modal-panel stack-md" role="dialog" aria-modal="true">
+            <h2>{t.block14Days}</h2>
+            <p className="helper-text">
+              {blockConfirmUser.full_name} ({blockConfirmUser.email})
+            </p>
+            <div className="row-between">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setBlockConfirmUser(null)}
+              >
+                {t.back}
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => toggleUserBlock(blockConfirmUser, true)}
+              >
+                {t.confirm}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Rate User Modal */}
+      {ratingTarget && (
+        <RatingModal
+          lang={lang}
+          reservationId={ratingTarget.id}
+          reservationCode={ratingTarget.code}
+          targetType="user"
+          subjectLabel={ratingTarget.profiles?.full_name}
+          onClose={() => setRatingTarget(null)}
+          onSubmitted={async () => {
+            setRatingTarget(null);
+            await loadAll();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+

@@ -1,0 +1,175 @@
+import { AlertCircle, CheckCircle2, Clock, ShoppingCart, Trash2 } from 'lucide-react';
+import { formatT, translations } from '../i18n/translations';
+import { formatRangeDisplay } from '../lib/dateFormat';
+import type { CartItem, Language } from '../types';
+
+interface CartPanelProps {
+  lang: Language;
+  items: CartItem[];
+  pickupIso: string | null;
+  returnIso: string | null;
+  reasonNote: string;
+  onChangeReason: (val: string) => void;
+  onRemoveItem: (cartKey: string) => void;
+  onSubmit: () => void;
+  submitting: boolean;
+  submitError: string;
+  submittedCode: string | null;
+  onNewReservation: () => void;
+  isBlocked: boolean;
+  nowMs: number;
+}
+
+const ONE_HOUR_MS = 60 * 60 * 1000;
+
+export function CartPanel({
+  lang,
+  items,
+  pickupIso,
+  returnIso,
+  reasonNote,
+  onChangeReason,
+  onRemoveItem,
+  onSubmit,
+  submitting,
+  submitError,
+  submittedCode,
+  onNewReservation,
+  isBlocked,
+  nowMs,
+}: CartPanelProps) {
+  const t = translations[lang];
+
+  if (submittedCode) {
+    return (
+      <div className="card stack-md" role="status">
+        <div className="banner banner-ok">
+          <CheckCircle2 size={24} aria-hidden="true" style={{ flexShrink: 0 }} />
+          <div className="stack-sm">
+            <h3>{t.orderSubmittedTitle}</h3>
+            <p>
+              <strong>{t.orderCodeLabel}:</strong> {submittedCode}
+            </p>
+            <p className="helper-text" style={{ color: 'var(--estado-ok)' }}>
+              {t.orderSubmittedBody}
+            </p>
+          </div>
+        </div>
+        <button type="button" className="btn btn-secondary" onClick={onNewReservation}>
+          {t.newReservationBtn}
+        </button>
+      </div>
+    );
+  }
+
+  // Earliest expiration among cart items
+  const earliestExpiryMs =
+    items.length > 0
+      ? Math.min(...items.map((item) => item.addedAt + ONE_HOUR_MS))
+      : null;
+  const remainingMs = earliestExpiryMs !== null ? Math.max(0, earliestExpiryMs - nowMs) : null;
+  const remainingMins = remainingMs !== null ? Math.floor(remainingMs / 60000) : null;
+  const remainingSecs = remainingMs !== null ? Math.floor((remainingMs % 60000) / 1000) : null;
+  const countdownText =
+    remainingMins !== null && remainingSecs !== null
+      ? `${String(remainingMins).padStart(2, '0')}:${String(remainingSecs).padStart(2, '0')}`
+      : '';
+
+  return (
+    <div className="card stack-md">
+      <div className="row-between">
+        <div className="row-wrap" style={{ gap: 'var(--espacio-2)' }}>
+          <ShoppingCart size={20} aria-hidden="true" />
+          <h2>{t.cartTitle}</h2>
+        </div>
+        {items.length > 0 && <span className="pill pill-neutro">{items.length}</span>}
+      </div>
+
+      {pickupIso && returnIso && (
+        <p className="helper-text">{formatRangeDisplay(pickupIso, returnIso, lang)}</p>
+      )}
+
+      {items.length > 0 && remainingMs !== null && (
+        <div
+          className={`banner ${remainingMs <= 10 * 60 * 1000 ? 'banner-aviso' : 'banner-info'}`}
+          role="status"
+        >
+          <Clock size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+          <div className="stack-sm">
+            <span style={{ fontSize: 'var(--texto-ayuda)', fontWeight: 600 }}>
+              {formatT(t.cartExpirySoon, { time: countdownText })}
+            </span>
+            <span className="helper-text">{t.cartExpiryInfo}</span>
+          </div>
+        </div>
+      )}
+
+      {submitError && (
+        <div className="banner banner-error" role="alert">
+          <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+          <span>{submitError}</span>
+        </div>
+      )}
+
+      {items.length === 0 ? (
+        <p className="helper-text">{t.cartEmpty}</p>
+      ) : (
+        <>
+          <div className="stack-sm">
+            {items.map((item) => (
+              <div key={item.cartKey} className="cart-item-row">
+                <div className="row-between">
+                  <div>
+                    <strong>{item.name}</strong>
+                    {item.subtitle && <div className="helper-text">{item.subtitle}</div>}
+                    <div className="helper-text">
+                      {t.quantityLabel}: {item.quantity}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-text btn-sm"
+                    onClick={() => onRemoveItem(item.cartKey)}
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                    <span>{t.cartRemove}</span>
+                  </button>
+                </div>
+                {item.conflictError && (
+                  <div className="field-error-msg" role="alert">
+                    <AlertCircle size={14} aria-hidden="true" />
+                    <span>{item.conflictError}</span>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="field">
+            <label className="field-label" htmlFor="cart-reason">
+              {t.reasonLabel}
+            </label>
+            <textarea
+              id="cart-reason"
+              className="textarea"
+              placeholder={t.reasonPlaceholder}
+              value={reasonNote}
+              onChange={(e) => onChangeReason(e.target.value)}
+            />
+          </div>
+
+          {/* Single primary crimson action in the catalog/cart view */}
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={submitting || !pickupIso || !returnIso || isBlocked}
+            onClick={onSubmit}
+          >
+            {submitting ? t.submittingReservation : t.submitReservation}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+

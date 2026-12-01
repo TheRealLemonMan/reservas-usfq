@@ -1267,6 +1267,434 @@ app.patch('/api/admin/reservations/:id/status', requireAuth, requireAdmin, async
 });
 
 // ---------------------------------------------------------------------------
+// Supporting Authenticated & Admin Endpoints (Catalog Availability, Cancel,
+// Notifications, Ratings, Inventory, Reports & Security Contacts)
+// ---------------------------------------------------------------------------
+
+app.get('/api/availability', requireAuth, async (req, res) => {
+  try {
+    const { pickup_at, return_at } = req.query;
+    if (!pickup_at || !return_at) {
+      return res.status(400).json({
+        error: 'Se requieren pickup_at y return_at.',
+        error_en: 'pickup_at and return_at are required.',
+      });
+    }
+    const pickupDate = new Date(String(pickup_at));
+    const returnDate = new Date(String(return_at));
+    if (Number.isNaN(pickupDate.getTime()) || Number.isNaN(returnDate.getTime()) || returnDate <= pickupDate) {
+      return res.status(400).json({
+        error: 'Rango de fechas inválido.',
+        error_en: 'Invalid date range.',
+      });
+    }
+
+    const conflicts = await fetchConflictingReservations(pickupDate, returnDate);
+    const unavailableAssetIds = new Set();
+    const unavailableSpaceIds = new Set();
+    const reservedStockById = {};
+    const reservedKitsById = {};
+
+    for (const r of conflicts) {
+      for (const ri of r.reservation_items || []) {
+        if (ri.item_type === 'asset' && ri.asset_id) {
+          unavailableAssetIds.add(Number(ri.asset_id));
+        } else if (ri.item_type === 'space' && ri.space_id) {
+          unavailableSpaceIds.add(Number(ri.space_id));
+        } else if (ri.item_type === 'stock' && ri.stock_item_id) {
+          const k = String(ri.stock_item_id);
+          reservedStockById[k] = (reservedStockById[k] || 0) + (ri.quantity || 1);
+        } else if (ri.item_type === 'kit' && ri.kit_id) {
+          const k = String(ri.kit_id);
+          reservedKitsById[k] = (reservedKitsById[k] || 0) + (ri.quantity || 1);
+        }
+      }
+    }
+
+    return res.json({
+      unavailableAssetIds: Array.from(unavailableAssetIds),
+      unavailableSpaceIds: Array.from(unavailableSpaceIds),
+      reservedStockById,
+      reservedKitsById,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/reservations/:id/submitted', requireAuth, async (req, res) => {
+  try {
+    const { data: reservation, error } = await supabaseAdmin
+      .from('reservations')
+      .select('id, code, user_id')
+      .eq('id', req.params.id)
+      .maybeSingle();
+
+    if (error) return res.status(500).json({ error: error.message });
+    if (!reservation || reservation.user_id !== req.profile.id) {
+      return res.status(404).json({ error: 'Reserva no encontrada.' });
+    }
+
+    const notification = await createNotification({
+      userId: req.profile.id,
+      reservationId: reservation.id,
+      type: 'reservation_submitted',
+      titleEs: 'Solicitud recibida',
+      bodyEs: `Tu solicitud ${reservation.code} está en revisión. Te avisaremos cuando el administrador la apruebe.`,
+      titleEn: 'Request received',
+      bodyEn: `Your request ${reservation.code} is under review. We will notify you once the administrator approves it.`,
+    });
+
+    return res.json({ notification });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/reservations/:id/cancel', requireAuth, async (req, res) => {
+  try {
+    const { data: reservation, error: fetchErr } = await supabaseAdmin
+      .from('reservations')
+      .select('*')
+      .eq('id', req.params.id)
+      .maybeSingle();
+
+    if (fetchErr) return res.status(500).json({ error: fetchErr.message });
+    if (!reservation || reservation.user_id !== req.profile.id) {
+      return res.status(404).json({
+        error: 'Reserva no encontrada.',
+        error_en: 'Reservation not found.',
+      });
+    }
+
+    if (reservation.status !== 'en_revision' && reservation.status !== 'aprobada') {
+      return res.status(400).json({
+        error: 'Solo puedes cancelar reservas en revisión o aprobadas.',
+        error_en: 'You can only cancel reservations that are under review or approved.',
+      });
+    }
+
+    // Rule D9: Student can cancel up to 1 hour before pickup
+    const oneHourMs = 60 * 60 * 1000;
+    if (new Date(reservation.pickup_at).getTime() - Date.now() < oneHourMs) {
+      return res.status(400).json({
+        error: 'Solo puedes cancelar hasta 1 hora antes de la hora de retiro.',
+        error_en: 'You can only cancel up to 1 hour before the scheduled pickup time.',
+      });
+    }
+
+    const { data: updated, error: updateErr } = await supabaseAdmin
+      .from('reservations')
+      .update({ status: 'cancelada', updated_at: new Date().toISOString() })
+      .eq('id', reservation.id)
+      .select('*')
+      .single();
+
+    if (updateErr) return res.status(400).json({ error: updateErr.message });
+
+    const notification = await createNotification({
+      userId: req.profile.id,
+      reservationId: updated.id,
+      type: 'reservation_cancelled_by_user',
+      titleEs: 'Reserva cancelada',
+      bodyEs: `Cancelaste tu reserva ${updated.code} correctamente.`,
+      titleEn: 'Reservation cancelled',
+      bodyEn: `You cancelled your reservation ${updated.code}.`,
+    });
+
+    return res.json({ reservation: updated, notification });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/notifications/read-all', requireAuth, async (req, res) => {
+  try {
+    const { error } = await supabaseAdmin
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('user_id', req.profile.id)
+      .eq('is_read', false);
+
+    if (error) return res.status(500).json({ error: error.message });
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/notifications/:id/read', requireAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('id', req.params.id)
+      .eq('user_id', req.profile.id)
+      .select('*')
+      .maybeSingle();
+
+    if (error) return res.status(500).json({ error: error.message });
+    return res.json({ notification: data });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/ratings', requireAuth, async (req, res) => {
+  try {
+    let query = supabaseAdmin.from('ratings').select('*').order('created_at', { ascending: false });
+    if (req.profile.role !== 'admin') {
+      query = query.eq('rater_id', req.profile.id);
+    }
+    const { data, error } = await query;
+    if (error) return res.status(500).json({ error: error.message });
+    return res.json({ ratings: data || [] });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/ratings', requireAuth, async (req, res) => {
+  try {
+    const { reservation_id, target_type, score, comment } = req.body || {};
+    const numScore = Number(score);
+
+    if (!reservation_id || !['service', 'user'].includes(target_type)) {
+      return res.status(400).json({
+        error: 'reservation_id y target_type (service | user) son obligatorios.',
+        error_en: 'reservation_id and target_type (service | user) are required.',
+      });
+    }
+    if (!Number.isInteger(numScore) || numScore < 1 || numScore > 5) {
+      return res.status(400).json({
+        error: 'La calificación debe ser un número entero entre 1 y 5.',
+        error_en: 'Score must be an integer between 1 and 5.',
+      });
+    }
+    if (target_type === 'user' && req.profile.role !== 'admin') {
+      return res.status(403).json({
+        error: 'Solo el administrador puede calificar al usuario.',
+        error_en: 'Only administrators can rate users.',
+      });
+    }
+
+    const { data: reservation, error: resErr } = await supabaseAdmin
+      .from('reservations')
+      .select('id, user_id, status')
+      .eq('id', reservation_id)
+      .maybeSingle();
+
+    if (resErr) return res.status(500).json({ error: resErr.message });
+    if (!reservation) return res.status(404).json({ error: 'Reserva no encontrada.' });
+
+    if (target_type === 'service' && reservation.user_id !== req.profile.id) {
+      return res.status(403).json({ error: 'Solo puedes calificar tus propias reservas.' });
+    }
+
+    const { data: existing } = await supabaseAdmin
+      .from('ratings')
+      .select('id')
+      .eq('reservation_id', reservation_id)
+      .eq('rater_id', req.profile.id)
+      .eq('target_type', target_type)
+      .maybeSingle();
+
+    if (existing) {
+      return res.status(409).json({
+        error: 'Ya registraste una calificación para esta reserva.',
+        error_en: 'You already submitted a rating for this reservation.',
+      });
+    }
+
+    const { data: rating, error: insErr } = await supabaseAdmin
+      .from('ratings')
+      .insert({
+        reservation_id,
+        rater_id: req.profile.id,
+        target_type,
+        score: numScore,
+        comment: comment ? String(comment).trim() : null,
+      })
+      .select('*')
+      .single();
+
+    if (insErr) return res.status(400).json({ error: insErr.message });
+    return res.status(201).json({ rating });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/admin/reservations', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('reservations')
+      .select(`
+        *,
+        profiles:user_id (id, full_name, email, admin_notes, blocked_until),
+        reservation_items (
+          *,
+          products:product_id (id, name),
+          assets:asset_id (id, name, serial_number),
+          stock_items:stock_item_id (id, name),
+          kits:kit_id (id, name),
+          spaces:space_id (id, name)
+        )
+      `)
+      .order('created_at', { ascending: false });
+
+    if (error) return res.status(500).json({ error: error.message });
+    return res.json({ reservations: data || [] });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+const VALID_INVENTORY_STATUSES = new Set([
+  'disponible',
+  'no_disponible',
+  'mantenimiento',
+  'danado',
+  'extraviado',
+]);
+
+app.patch('/api/admin/assets/:id', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const assetId = req.params.id;
+    const updates = {};
+    if (req.body.status !== undefined) {
+      if (!VALID_INVENTORY_STATUSES.has(req.body.status)) {
+        return res.status(400).json({ error: 'Estado de equipo inválido.' });
+      }
+      updates.status = req.body.status;
+    }
+    if (req.body.maintenance_note !== undefined) {
+      updates.maintenance_note =
+        req.body.maintenance_note === null ? null : String(req.body.maintenance_note);
+    }
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ error: 'Sin cambios que aplicar.' });
+    }
+
+    const { data: updated, error } = await supabaseAdmin
+      .from('assets')
+      .update(updates)
+      .eq('id', assetId)
+      .select('*')
+      .single();
+
+    if (error) return res.status(400).json({ error: error.message });
+
+    // Rule D21 / P6: Notify last user & admin if asset is marked 'danado'
+    if (updates.status === 'danado') {
+      const { data: lastItem } = await supabaseAdmin
+        .from('reservation_items')
+        .select('reservation_id, reservations(id, code, user_id)')
+        .eq('asset_id', assetId)
+        .order('id', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (lastItem?.reservations?.user_id) {
+        await createNotification({
+          userId: lastItem.reservations.user_id,
+          reservationId: lastItem.reservations.id,
+          type: 'equipment_damaged',
+          titleEs: 'Aviso de equipo dañado',
+          bodyEs: `El equipo "${updated.name}" de tu reserva ${lastItem.reservations.code} fue reportado como dañado. Comunícate con administración.`,
+          titleEn: 'Damaged equipment notice',
+          bodyEn: `Equipment "${updated.name}" from your reservation ${lastItem.reservations.code} was reported as damaged. Please contact administration.`,
+        });
+      }
+    }
+
+    return res.json({ asset: updated });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/admin/spaces/:id', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const spaceId = req.params.id;
+    const updates = {};
+    if (req.body.status !== undefined) {
+      if (!VALID_INVENTORY_STATUSES.has(req.body.status)) {
+        return res.status(400).json({ error: 'Estado de espacio inválido.' });
+      }
+      updates.status = req.body.status;
+    }
+    if (req.body.maintenance_note !== undefined) {
+      updates.maintenance_note =
+        req.body.maintenance_note === null ? null : String(req.body.maintenance_note);
+    }
+    if (req.body.custom_schedule !== undefined) {
+      updates.custom_schedule = req.body.custom_schedule;
+    }
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ error: 'Sin cambios que aplicar.' });
+    }
+
+    const { data: updated, error } = await supabaseAdmin
+      .from('spaces')
+      .update(updates)
+      .eq('id', spaceId)
+      .select('*')
+      .single();
+
+    if (error) return res.status(400).json({ error: error.message });
+    return res.json({ space: updated });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/admin/security-contacts', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('security_contacts')
+      .select('*')
+      .order('id', { ascending: true });
+    if (error) return res.status(500).json({ error: error.message });
+    return res.json({ contacts: data || [] });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/admin/security-contacts', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const name = String(req.body?.name || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    if (!name || !email) {
+      return res.status(400).json({ error: 'Nombre y correo son obligatorios.' });
+    }
+    const { data, error } = await supabaseAdmin
+      .from('security_contacts')
+      .insert({ name, email, is_active: true })
+      .select('*')
+      .single();
+    if (error) return res.status(400).json({ error: error.message });
+    return res.status(201).json({ contact: data });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/admin/security-contacts/:id', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { error } = await supabaseAdmin
+      .from('security_contacts')
+      .delete()
+      .eq('id', req.params.id);
+    if (error) return res.status(400).json({ error: error.message });
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// ---------------------------------------------------------------------------
 // Cron Job: Every minute (Rules D8, D13)
 // ---------------------------------------------------------------------------
 

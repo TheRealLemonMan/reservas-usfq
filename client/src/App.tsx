@@ -1,122 +1,239 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  Boxes,
+  CalendarDays,
+  ClipboardList,
+  FileSpreadsheet,
+  Inbox,
+  PackageCheck,
+  Users,
+} from 'lucide-react';
+import { translations } from './i18n/translations';
+import { api } from './lib/api.js';
+import { supabase } from './lib/supabase.js';
+import type { Language, MeResponse, NotificationItem } from './types';
+import { AdminDashboard, type AdminTab } from './components/AdminDashboard';
+import { LoginView } from './components/LoginView';
+import { StudentDashboard } from './components/StudentDashboard';
+import { TopBar } from './components/TopBar';
 
-function App() {
-  const [count, setCount] = useState(0)
+export function App() {
+  const [lang, setLang] = useState<Language>('es');
+  const [me, setMe] = useState<MeResponse | null>(null);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authError, setAuthError] = useState('');
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+
+  const [studentTab, setStudentTab] = useState<'catalog' | 'reservations'>('catalog');
+  const [adminTab, setAdminTab] = useState<AdminTab>('inbox');
+
+  const t = translations[lang];
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const loadNotifications = useCallback(async (userId: string) => {
+    const { data, error } = await supabase
+      .from('notifications')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(30);
+
+    if (!error && data) {
+      setNotifications(data as NotificationItem[]);
+    }
+  }, []);
+
+  const loadMe = useCallback(async () => {
+    setAuthError('');
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData?.session) {
+        setMe(null);
+        setNotifications([]);
+        return;
+      }
+
+      const meData = (await api.get('/api/me')) as MeResponse;
+      setMe(meData);
+      await loadNotifications(meData.profile.id);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : String(err));
+      setMe(null);
+    } finally {
+      setAuthChecking(false);
+    }
+  }, [loadNotifications]);
+
+  useEffect(() => {
+    loadMe();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        setMe(null);
+        setNotifications([]);
+        setAuthChecking(false);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [loadMe]);
+
+  async function handleMarkAllRead() {
+    if (!me) return;
+    try {
+      await api.patch('/api/notifications/read-all', {});
+      await loadNotifications(me.profile.id);
+    } catch {
+      // Keep non-blocking
+    }
+  }
+
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    setMe(null);
+    setNotifications([]);
+  }
+
+  if (authChecking) {
+    return (
+      <div className="login-shell">
+        <TopBar
+          lang={lang}
+          onToggleLang={() => setLang((prev) => (prev === 'es' ? 'en' : 'es'))}
+          profile={null}
+          isProfessor={false}
+        />
+        <main className="page-wrap">
+          <div className="card skeleton" style={{ height: '160px' }} />
+        </main>
+      </div>
+    );
+  }
+
+  if (!me) {
+    return (
+      <>
+        {authError && (
+          <div className="page-wrap" style={{ paddingBottom: 0 }}>
+            <div className="banner banner-error" role="alert">
+              <AlertCircle size={18} aria-hidden="true" />
+              <span>{authError}</span>
+            </div>
+          </div>
+        )}
+        <LoginView
+          lang={lang}
+          onToggleLang={() => setLang((prev) => (prev === 'es' ? 'en' : 'es'))}
+          onSignedIn={loadMe}
+        />
+      </>
+    );
+  }
+
+  const isAdmin = me.profile.role === 'admin';
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div>
+      <TopBar
+        lang={lang}
+        onToggleLang={() => setLang((prev) => (prev === 'es' ? 'en' : 'es'))}
+        profile={me.profile}
+        isProfessor={me.isProfessor}
+        notifications={notifications}
+        onMarkAllRead={handleMarkAllRead}
+        onLogout={handleLogout}
+      />
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+      <nav className="subnav" aria-label="Main navigation">
+        <div className="subnav-inner">
+          {isAdmin ? (
+            <>
+              <button
+                type="button"
+                className={`nav-tab ${adminTab === 'inbox' ? 'active' : ''}`}
+                onClick={() => setAdminTab('inbox')}
+              >
+                <Inbox size={18} aria-hidden="true" />
+                <span>{t.navAdminInbox}</span>
+              </button>
+              <button
+                type="button"
+                className={`nav-tab ${adminTab === 'deliveries' ? 'active' : ''}`}
+                onClick={() => setAdminTab('deliveries')}
+              >
+                <PackageCheck size={18} aria-hidden="true" />
+                <span>{t.navAdminDeliveries}</span>
+              </button>
+              <button
+                type="button"
+                className={`nav-tab ${adminTab === 'inventory' ? 'active' : ''}`}
+                onClick={() => setAdminTab('inventory')}
+              >
+                <Boxes size={18} aria-hidden="true" />
+                <span>{t.navAdminInventory}</span>
+              </button>
+              <button
+                type="button"
+                className={`nav-tab ${adminTab === 'users' ? 'active' : ''}`}
+                onClick={() => setAdminTab('users')}
+              >
+                <Users size={18} aria-hidden="true" />
+                <span>{t.navAdminUsers}</span>
+              </button>
+              <button
+                type="button"
+                className={`nav-tab ${adminTab === 'reports' ? 'active' : ''}`}
+                onClick={() => setAdminTab('reports')}
+              >
+                <FileSpreadsheet size={18} aria-hidden="true" />
+                <span>{t.navAdminReports}</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={`nav-tab ${studentTab === 'catalog' ? 'active' : ''}`}
+                onClick={() => setStudentTab('catalog')}
+              >
+                <CalendarDays size={18} aria-hidden="true" />
+                <span>{t.navCatalog}</span>
+              </button>
+              <button
+                type="button"
+                className={`nav-tab ${studentTab === 'reservations' ? 'active' : ''}`}
+                onClick={() => setStudentTab('reservations')}
+              >
+                <ClipboardList size={18} aria-hidden="true" />
+                <span>{t.navMyReservations}</span>
+              </button>
+            </>
+          )}
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      </nav>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <main>
+        {isAdmin ? (
+          <AdminDashboard lang={lang} activeTab={adminTab} />
+        ) : (
+          <StudentDashboard
+            lang={lang}
+            profile={me.profile}
+            isProfessor={me.isProfessor}
+            isBlocked={me.isBlocked}
+            activeTab={studentTab}
+            onChangeTab={setStudentTab}
+            notifications={notifications}
+            onRefreshNotifications={() => loadNotifications(me.profile.id)}
+          />
+        )}
+      </main>
+    </div>
+  );
 }
 
-export default App
+export default App;
