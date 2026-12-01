@@ -1,0 +1,49 @@
+:root {
+    /* Marca */
+    --color-primario: #e11b22;
+    --color-primario-hover: #b3151b;
+    --color-enlace: #c41b1e;
+    --color-texto: #231f20;
+    --color-texto-secundario: #5c5f62;
+    --color-fondo: #f5f5f5;
+    --color-superficie: #ffffff;
+    --color-borde: #d9dadb;
+    --color-borde-campo: #767779;
+    --color-foco: #1d4f91;
+
+    /* Estados */
+    --estado-ok: #1b6b3a;
+    --estado-ok-fondo: #e3f3e8;
+    --estado-aviso: #7a4a00;
+    --estado-aviso-fondo: #fbf1df;
+    --estado-error: #b3261e;
+    --estado-error-fondo: #fbecea;
+    --estado-info: #1d4f91;
+    --estado-info-fondo: #e6eef8;
+    --estado-neutro: #3f4245;
+    --estado-neutro-fondo: #ecedee;
+
+    /* Tipografía */
+    --fuente-base: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --texto-pantalla: 2rem;
+    --texto-seccion: 1.5rem;
+    --texto-destacado: 1.125rem;
+    --texto-base: 1rem;
+    --texto-ayuda: 0.875rem;
+
+    /* Espacio */
+    --espacio-1: 4px;
+    --espacio-2: 8px;
+    --espacio-3: 12px;
+    --espacio-4: 16px;
+    --espacio-5: 24px;
+    --espacio-6: 32px;
+    --espacio-7: 48px;
+
+    /* Forma */
+    --radio-control: 8px;
+    --radio-tarjeta: 12px;
+    --radio-pastilla: 999px;
+    --sombra-tarjeta: 0 1px 3px rgba(35, 31, 32, 0.12);
+    --area-tactil: 44px;
+}

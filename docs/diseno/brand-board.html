@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reservas USFQ — Brand board</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --p: #e11b22;
+            --ph: #b3151b;
+            --en: #c41b1e;
+            --tx: #231f20;
+            --t2: #5c5f62;
+            --bg: #f5f5f5;
+            --su: #fff;
+            --bd: #d9dadb;
+            --bc: #767779;
+            --fo: #1d4f91;
+            --ok: #1b6b3a;
+            --okf: #e3f3e8;
+            --av: #7a4a00;
+            --avf: #fbf1df;
+            --er: #b3261e;
+            --erf: #fbecea;
+            --in: #1d4f91;
+            --inf: #e6eef8;
+            --ne: #3f4245;
+            --nef: #ecedee;
+            --f: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            --r: 8px;
+            --rt: 12px
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            font: 400 16px/1.5 var(--f);
+            color: var(--tx);
+            background: var(--bg)
+        }
+
+        header {
+            background: var(--p);
+            color: #fff;
+            padding: 48px 24px
+        }
+
+        .w {
+            max-width: 1040px;
+            margin: 0 auto
+        }
+
+        .logo {
+            display: inline-block;
+            font: 700 28px/1 Georgia, "Libre Baskerville", serif;
+            letter-spacing: .04em;
+            border: 2px solid #fff;
+            padding: 8px 14px;
+            margin-bottom: 24px
+        }
+
+        .note {
+            font-size: 14px
+        }
+
+        h1 {
+            font-size: 40px;
+            line-height: 1.2;
+            margin: 0 0 8px
+        }
+
+        h2 {
+            font-size: 24px;
+            line-height: 1.2;
+            margin: 0 0 16px
+        }
+
+        h3 {
+            font-size: 18px;
+            margin: 0 0 8px
+        }
+
+        section {
+            padding: 40px 24px;
+            border-bottom: 1px solid var(--bd)
+        }
+
+        .kw {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 16px
+        }
+
+        .kw span {
+            background: #fff;
+            color: var(--tx);
+            border-radius: 999px;
+            padding: 4px 16px;
+            font-weight: 600
+        }
+
+        .g {
+            display: grid;
+            gap: 16px;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))
+        }
+
+        .sw {
+            background: var(--su);
+            border: 1px solid var(--bd);
+            border-radius: var(--rt);
+            overflow: hidden
+        }
+
+        .sw i {
+            display: block;
+            height: 64px
+        }
+
+        .sw div {
+            padding: 12px;
+            font-size: 14px
+        }
+
+        .sw b {
+            display: block;
+            font-size: 16px
+        }
+
+        .t2 {
+            color: var(--t2);
+            font-size: 14px
+        }
+
+        .card {
+            background: var(--su);
+            border: 1px solid var(--bd);
+            border-radius: var(--rt);
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(35, 31, 32, .12)
+        }
+
+        .btn {
+            font: 600 18px var(--f);
+            min-height: 44px;
+            padding: 12px 24px;
+            border-radius: var(--r);
+            border: 1px solid transparent;
+            cursor: pointer
+        }
+
+        .b1 {
+            background: var(--p);
+            color: #fff
+        }
+
+        .b2 {
+            background: #fff;
+            color: var(--tx);
+            border-color: var(--tx)
+        }
+
+        .b3 {
+            background: var(--er);
+            color: #fff
+        }
+
+        .b4 {
+            background: var(--nef);
+            color: var(--t2);
+            cursor: not-allowed
+        }
+
+        .btn:focus-visible,
+        input:focus-visible,
+        select:focus-visible {
+            outline: 3px solid var(--fo);
+            outline-offset: 2px
+        }
+
+        label {
+            display: block;
+            font: 500 14px var(--f);
+            margin-bottom: 8px
+        }
+
+        input,
+        select {
+            font: 400 16px var(--f);
+            min-height: 44px;
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--bc);
+            border-radius: var(--r);
+            background: #fff;
+            color: var(--tx)
+        }
+
+        .err input {
+            border-color: var(--er)
+        }
+
+        .msg {
+            font-size: 14px;
+            color: var(--er);
+            margin-top: 8px
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border-radius: 999px;
+            padding: 4px 12px;
+            font: 600 14px var(--f)
+        }
+
+        .ok {
+            background: var(--okf);
+            color: var(--ok)
+        }
+
+        .av {
+            background: var(--avf);
+            color: var(--av)
+        }
+
+        .er {
+            background: var(--erf);
+            color: var(--er)
+        }
+
+        .in {
+            background: var(--inf);
+            color: var(--in)
+        }
+
+        .ne {
+            background: var(--nef);
+            color: var(--ne)
+        }
+
+        .so {
+            background: var(--er);
+            color: #fff
+        }
+
+        .row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center
+        }
+
+        .ph {
+            width: 340px;
+            max-width: 100%;
+            margin: 0 auto;
+            background: #fff;
+            border: 8px solid var(--tx);
+            border-radius: 32px;
+            overflow: hidden
+        }
+
+        .ph .top {
+            background: var(--p);
+            color: #fff;
+            padding: 12px 16px;
+            font-weight: 700
+        }
+
+        .ph .in2 {
+            padding: 16px;
+            background: var(--bg)
+        }
+
+        .ph .it {
+            background: #fff;
+            border: 1px solid var(--bd);
+            border-radius: var(--rt);
+            padding: 12px;
+            margin-top: 12px;
+            display: flex;
+            gap: 12px
+        }
+
+        .ph .img {
+            width: 64px;
+            height: 64px;
+            border-radius: var(--r);
+            background: var(--nef);
+            flex: none
+        }
+
+        .bar {
+            background: #fff;
+            border-top: 1px solid var(--bd);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 -1px 3px rgba(35, 31, 32, .12)
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border-radius: var(--rt);
+            overflow: hidden
+        }
+
+        td,
+        th {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--bd);
+            vertical-align: top
+        }
+
+        th {
+            background: var(--nef)
+        }
+
+        .good {
+            border-left: 4px solid var(--ok)
+        }
+
+        .bad {
+            border-left: 4px solid var(--er)
+        }
+
+        .sc {
+            overflow-x: auto
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="w">
+            <div class="logo" role="img" aria-label="Logotipo USFQ (sustituir por el logo oficial)">USFQ</div>
+            <p class="note">Marcador de posición: reemplazar por el logotipo oficial con siglas del Manual de Identidad
+                USFQ 2024.</p>
+            <h1>Reservas USFQ</h1>
+            <p style="font-size:20px;margin:0">Reservar un equipo o un espacio debe sentirse como pedir algo en una
+                tienda en línea: claro, rápido y sin sorpresas.</p>
+            <div class="kw"><span>Claro</span><span>Rápido</span><span>Confiable</span></div>
+            <p class="note" style="margin-top:16px">Nombre de trabajo, provisional. Dirección visual: moderna y
+                funcional, dentro de la marca USFQ.</p>
+        </div>
+    </header>
+
+    <section>
+        <div class="w">
+            <h2>Paleta</h2>
+            <p class="t2">Rojo, negro y blanco del manual USFQ 2024. Todo texto cumple 4,5:1 o más sobre su fondo.</p>
+            <div class="g">
+                <div class="sw"><i style="background:var(--p)"></i>
+                    <div><b>Rojo USFQ</b>#E11B22<br>Botón primario, barra superior. Blanco encima: 4,79:1</div>
+                </div>
+                <div class="sw"><i style="background:var(--ph)"></i>
+                    <div><b>Rojo oscuro</b>#B3151B<br>Hover y presionado. Blanco encima: 6,9:1</div>
+                </div>
+                <div class="sw"><i style="background:var(--en)"></i>
+                    <div><b>Rojo enlace</b>#C41B1E<br>Enlaces y texto rojo. Sobre blanco: 5,96:1</div>
+                </div>
+                <div class="sw"><i style="background:var(--tx)"></i>
+                    <div><b>Negro USFQ</b>#231F20<br>Texto principal. Sobre blanco: 16,3:1</div>
+                </div>
+                <div class="sw"><i style="background:var(--t2)"></i>
+                    <div><b>Gris tinta</b>#5C5F62<br>Ayudas y fechas. Sobre blanco: 6,43:1</div>
+                </div>
+                <div class="sw"><i style="background:var(--bg);border-bottom:1px solid var(--bd)"></i>
+                    <div><b>Gris claro</b>#F5F5F5<br>Fondo de página</div>
+                </div>
+                <div class="sw"><i style="background:#fff;border-bottom:1px solid var(--bd)"></i>
+                    <div><b>Blanco</b>#FFFFFF<br>Tarjetas y formularios</div>
+                </div>
+                <div class="sw"><i style="background:var(--fo)"></i>
+                    <div><b>Azul foco</b>#1D4F91<br>Anillo de foco del teclado</div>
+                </div>
+            </div>
+            <h3 style="margin-top:24px">Estados</h3>
+            <div class="row"><span class="pill ok">Éxito / Disponible</span><span class="pill av">Aviso / En
+                    revisión</span><span class="pill er">Error / Rechazada</span><span class="pill in">En
+                    curso</span><span class="pill ne">Neutro</span></div>
+            <p class="t2">El rojo de marca nunca indica error. Los errores usan #B3261E.</p>
+        </div>
+    </section>
+
+    <section>
+        <div class="w">
+            <h2>Tipografía</h2>
+            <p class="t2">Inter (Google Fonts), sustituta web de Helvetica Neue del manual. Baskerville queda solo para
+                el logotipo.</p>
+            <div class="card sc">
+                <div style="font:700 32px/1.2 var(--f)">Título de pantalla — 32 px · 700</div>
+                <div style="font:700 24px/1.2 var(--f);margin-top:12px">Título de sección — 24 px · 700</div>
+                <div style="font:600 18px/1.5 var(--f);margin-top:12px">Destacado y botones — 18 px · 600</div>
+                <div style="margin-top:12px">Texto general y campos — 16 px · 400. Interlineado 1,5.</div>
+                <div class="t2" style="margin-top:12px">Ayudas, fechas y etiquetas — 14 px · 400/500 (mínimo)</div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="w">
+            <h2>Componentes</h2>
+            <h3>Botones</h3>
+            <div class="row"><button class="btn b1">Enviar solicitud</button><button class="btn b2">Cambiar
+                    fecha</button><button class="btn b3">Cancelar reserva</button><button class="btn b4"
+                    disabled>Agregar (no disponible)</button></div>
+            <p class="t2">Un solo botón primario por pantalla. Altura mínima 44 px.</p>
+
+            <h3 style="margin-top:24px">Campos</h3>
+            <div class="g" style="max-width:640px">
+                <div><label for="a">Fecha de retiro</label><input id="a" value="mié 2 dic"></div>
+                <div class="err"><label for="b">Hora de retiro</label><input id="b" value="18:00" aria-describedby="m">
+                    <div class="msg" id="m">⚠ Elige una hora entre 8:00 y 17:20.</div>
+                </div>
+            </div>
+
+            <h3 style="margin-top:24px">Tarjeta de equipo y de espacio</h3>
+            <div class="g">
+                <div class="card">
+                    <div class="img" style="height:96px;background:var(--nef);border-radius:8px;margin-bottom:12px">
+                    </div><b>Cámara Sony FX3</b>
+                    <div class="t2">3 de 5 disponibles</div>
+                    <div style="margin:8px 0"><span class="pill ok">✓ Disponible</span></div><button class="btn b1"
+                        style="width:100%">Agregar a la reserva</button>
+                </div>
+                <div class="card">
+                    <div style="height:96px;background:var(--nef);border-radius:8px;margin-bottom:12px"></div><b>Oculus
+                        Quest</b>
+                    <div class="t2">Elige el número de dispositivo</div>
+                    <div style="margin:8px 0"><select aria-label="Número de dispositivo">
+                            <option>Dispositivo 2</option>
+                        </select></div><button class="btn b1" style="width:100%">Agregar a la reserva</button>
+                </div>
+                <div class="card">
+                    <div style="height:96px;background:var(--nef);border-radius:8px;margin-bottom:12px"></div><b>Estudio
+                        de TV Miguel de Santiago</b>
+                    <div class="t2">Solo para profesores</div>
+                    <div style="margin:8px 0"><span class="pill ne">No disponible para tu perfil</span></div><button
+                        class="btn b4" disabled style="width:100%">Reservar</button>
+                </div>
+            </div>
+
+            <h3 style="margin-top:24px">Estados de una reserva</h3>
+            <div class="row">
+                <span class="pill av">⏱ En revisión</span><span class="pill ok">✓ Aprobada</span><span class="pill er">✕
+                    Rechazada</span><span class="pill in">▣ Retirada</span><span class="pill ne">✓✓ Devuelta</span><span
+                    class="pill ne">⊘ Cancelada</span><span class="pill ne">⏱ Vencida (no retirada)</span><span
+                    class="pill so">⚠ Devolución tardía</span>
+            </div>
+            <h3 style="margin-top:16px">Estados de un ítem</h3>
+            <div class="row"><span class="pill ok">✓ Disponible</span><span class="pill ne">No disponible</span>
+                <span class="pill av">🔧 Mantenimiento · solo admin</span><span class="pill er">✕ Dañado · solo
+                    admin</span><span class="pill ne" style="border:1px solid var(--er)">? Extraviado · solo
+                    admin</span>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="w">
+            <h2>Pantalla de ejemplo: catálogo con fecha elegida</h2>
+            <p class="t2">Móvil de 360 px. Primero la fecha, luego los equipos, el carrito siempre visible.</p>
+            <div class="ph" role="img"
+                aria-label="Pantalla móvil del catálogo con fecha mié 2 dic 8:00 a 12:00 y carrito de 2 ítems">
+                <div class="top">Reservas USFQ</div>
+                <div class="in2">
+                    <div class="card" style="padding:12px">
+                        <div class="t2">Retiro y devolución</div><b>mié 2 dic · 8:00–12:00</b>
+                        <div class="t2">Menos de un mes · <a href="#" style="color:var(--en)">Cambiar</a></div>
+                    </div>
+                    <div class="it">
+                        <div class="img"></div>
+                        <div><b>Cámara Sony FX3</b>
+                            <div class="t2">3 de 5 disponibles</div><span class="pill ok">✓ Disponible</span>
+                        </div>
+                    </div>
+                    <div class="it">
+                        <div class="img"></div>
+                        <div><b>Trípode Manfrotto</b>
+                            <div class="t2">Mantenimiento</div><span class="pill ne">No disponible</span>
+                        </div>
+                    </div>
+                    <div class="it">
+                        <div class="img"></div>
+                        <div><b>Oculus Quest</b>
+                            <div class="t2">Dispositivo 2</div><span class="pill ok">✓ Disponible</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bar">
+                    <div><b>2 ítems</b>
+                        <div class="t2">Se vacía en 59 min</div>
+                    </div><button class="btn b1" style="font-size:16px">Enviar solicitud</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="w">
+            <h2>Tono de voz</h2>
+            <p class="t2">Directo, amable y concreto. Se habla de «tú». Se dice qué pasó y qué sigue.</p>
+            <div class="sc">
+                <table>
+                    <tr>
+                        <th>Así sí</th>
+                        <th>Así no</th>
+                    </tr>
+                    <tr>
+                        <td class="good">Tu solicitud está en revisión. Te avisaremos por correo.</td>
+                        <td class="bad">Solicitud pendiente de procesamiento.</td>
+                    </tr>
+                    <tr>
+                        <td class="good">Esa cámara ya está reservada de 10:00 a 12:00. Prueba otro horario.</td>
+                        <td class="bad">Error 409: conflicto.</td>
+                    </tr>
+                    <tr>
+                        <td class="good">Pasaron 15 minutos. Acércate a retirar tu reserva antes de las 8:30.</td>
+                        <td class="bad">¡Llegas tarde!</td>
+                    </tr>
+                    <tr>
+                        <td class="good">Tienes un bloqueo hasta el 9 de diciembre por una devolución tardía.</td>
+                        <td class="bad">Usuario sancionado.</td>
+                    </tr>
+                    <tr>
+                        <td class="good">Solo los profesores pueden reservar este espacio.</td>
+                        <td class="bad">Acceso denegado.</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </section>
+</body>
+
+</html>
