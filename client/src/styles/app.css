@@ -615,6 +615,7 @@ h3 {
   border-radius: var(--radio-tarjeta);
   font-size: var(--texto-base);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: background-color var(--duracion-media) var(--curva-entrada), color var(--duracion-media) var(--curva-entrada);
 }
 
 .banner-ok {
@@ -844,6 +845,7 @@ h3 {
   padding: var(--espacio-3) var(--espacio-4);
   padding-bottom: calc(var(--espacio-3) + env(safe-area-inset-bottom, 0px));
   background-color: var(--vidrio-denso);
+  animation: elevar var(--duracion-larga) var(--curva-panel);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -874,7 +876,7 @@ h3 {
   background-color: rgba(35, 31, 32, 0.32);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  animation: aparecer 0.2s var(--curva-entrada);
+  animation: velo var(--duracion-media) var(--curva-entrada);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -889,12 +891,43 @@ h3 {
   background-color: var(--vidrio-denso);
   border-radius: var(--radio-mosaico);
   padding: var(--espacio-5);
-  animation: elevar 0.35s var(--curva-entrada);
+  box-shadow: var(--vidrio-brillo), 0 24px 64px -12px rgba(35, 31, 32, 0.28);
+  animation: panel var(--duracion-media) var(--curva-panel);
 }
 
-@keyframes aparecer {
+/* En el celular el diálogo es una hoja que sube desde abajo */
+@media (max-width: 639px) {
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-panel {
+    max-width: none;
+    max-height: 88vh;
+    border-radius: 22px 22px 0 0;
+    border-bottom: 0;
+    padding-bottom: calc(var(--espacio-5) + env(safe-area-inset-bottom, 0px));
+    animation: hoja var(--duracion-larga) var(--curva-panel);
+  }
+}
+
+@keyframes velo {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes panel {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes hoja {
+  from {
+    transform: translateY(100%);
   }
 }
 
@@ -924,7 +957,7 @@ h3 {
   color: var(--color-texto);
   border-radius: var(--radio-mosaico);
   padding: var(--espacio-4);
-  animation: elevar 0.3s var(--curva-entrada);
+  animation: elevar var(--duracion-media) var(--curva-entrada);
 }
 
 .notif-item {
