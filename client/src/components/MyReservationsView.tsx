@@ -5,6 +5,7 @@ import { api } from '../lib/api.js';
 import { formatRangeDisplay } from '../lib/dateFormat';
 import type { Language, RatingItem, Reservation } from '../types';
 import { RatingModal } from './RatingModal';
+import { ReceivedRating } from './ReceivedRating';
 import { ReservationStatusPill } from './StatusPill';
 
 interface MyReservationsViewProps {
@@ -81,6 +82,9 @@ export function MyReservationsView({
             const canCancelByTime = msUntilPickup >= ONE_HOUR_MS;
             const myRating = ratings.find(
               (r) => r.reservation_id === res.id && r.target_type === 'service'
+            );
+            const receivedRating = ratings.find(
+              (r) => r.reservation_id === res.id && r.target_type === 'user'
             );
             const canRate =
               (res.status === 'devuelta' || res.status === 'devolucion_tardia') &&
@@ -166,6 +170,13 @@ export function MyReservationsView({
                     </span>
                   )}
                 </div>
+
+                {receivedRating && (
+                  <ReceivedRating
+                    label={formatT(t.receivedUserRating, { score: receivedRating.score })}
+                    rating={receivedRating}
+                  />
+                )}
               </article>
             );
           })}
