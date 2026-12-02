@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { translations } from '../i18n/translations';
 import { getTodayQuitoDateStr, isWeekdayDateStr, QUITO_TIME_SLOTS } from '../lib/dateFormat';
 import type { DurationType, Language } from '../types';
@@ -104,7 +105,12 @@ export function ScheduleFields({ lang, idPrefix, value, onChange }: ScheduleFiel
           <span className="field-label" id={id('duration-label')}>
             {t.durationLabel}
           </span>
-          <div className="seg-control" role="group" aria-labelledby={id('duration-label')}>
+          <div
+            className="seg-control"
+            role="group"
+            aria-labelledby={id('duration-label')}
+            style={{ '--activo': value.durationType === 'durante_el_semestre' ? 1 : 0 } as CSSProperties}
+          >
             {(
               [
                 ['menos_de_un_mes', t.durationLessMonth],

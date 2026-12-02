@@ -9,3 +9,8 @@ Thumbs.db
 
 ._*
 
+# Skills locales del agente (no versionar)
+agent/
+.agents/
+.claude/skills/
+skills-lock.json
