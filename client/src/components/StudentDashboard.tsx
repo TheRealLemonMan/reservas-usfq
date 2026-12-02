@@ -660,7 +660,7 @@ export function StudentDashboard({
                           setSelectedCategory('ALL');
                         }}
                       >
-                        {t.changeDate}
+                        {t.clearFilters}
                       </button>
                     </div>
                   </div>

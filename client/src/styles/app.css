@@ -48,8 +48,7 @@ body {
 .subnav,
 .cart-mobile-bar,
 .modal-panel,
-.notif-popover,
-.seg-tabs-glass {
+.notif-popover {
   background-color: var(--vidrio);
   -webkit-backdrop-filter: var(--vidrio-desenfoque);
   backdrop-filter: var(--vidrio-desenfoque);
@@ -180,11 +179,6 @@ h3 {
   font-weight: 700;
   font-size: var(--texto-destacado);
   line-height: 1.2;
-}
-
-.brand-subtitle {
-  font-size: var(--texto-ayuda);
-  opacity: 0.92;
 }
 
 .topbar-actions {
@@ -543,6 +537,7 @@ h3 {
 .schedule-grid {
   display: grid;
   grid-template-columns: 1fr;
+  align-items: end;
   gap: var(--espacio-3);
 }
 
@@ -735,11 +730,16 @@ h3 {
 }
 
 .item-body {
-  padding: var(--espacio-4) var(--espacio-5) var(--espacio-5);
+  padding: var(--espacio-4) 20px 20px;
   display: flex;
   flex-direction: column;
   gap: var(--espacio-3);
   flex: 1;
+}
+
+.item-footer .btn {
+  padding-inline: var(--espacio-4);
+  white-space: nowrap;
 }
 
 .item-body h3,
@@ -820,6 +820,26 @@ h3 {
 
 .seg-tab.active {
   color: var(--color-superficie);
+}
+
+/* En pantallas angostas las pestañas miden lo que su texto; el indicador no se desliza */
+@media (max-width: 639px) {
+  .seg-tabs {
+    grid-auto-columns: auto;
+  }
+
+  .seg-tabs::before {
+    display: none;
+  }
+
+  .seg-tab {
+    padding-inline: var(--espacio-3);
+  }
+
+  .seg-tab.active {
+    background-color: var(--color-texto);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(35, 31, 32, 0.2);
+  }
 }
 
 /* Cart desktop & mobile */

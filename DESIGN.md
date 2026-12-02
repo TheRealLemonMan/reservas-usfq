@@ -128,7 +128,7 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 
 **Movimiento:**
 - **Catálogo:** al cambiar de pestaña o categoría, los mosaicos entran escalonados (subiendo 12 px y apareciendo, 40 ms entre cada uno, solo las primeras 12). Al pasar el cursor el mosaico sube 3 px con `--sombra-elevada-hover` y la foto (o el icono de respaldo) crece al 103 %.
-- **Pestañas en pastilla:** un indicador negro se desliza bajo la pestaña activa con `--curva-panel`.
+- **Pestañas en pastilla:** un indicador negro se desliza bajo la pestaña activa con `--curva-panel`. Bajo 640 px las pestañas miden lo que su texto y la activa se rellena de negro sin deslizar, para que «Productos (18)» quepa en 360 px.
 - **Diálogos:** el fondo aparece y se desenfoca; el panel pasa de 97 % a 100 % con `--curva-panel`. En el celular (<640 px) el diálogo es una hoja que sube desde abajo, con radio de 22 px arriba.
 - **Notificaciones y barra del carrito:** suben 12–16 px al aparecer.
 - **Botones:** se reducen al 98 % al presionarlos.

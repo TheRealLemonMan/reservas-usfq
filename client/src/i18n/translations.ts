@@ -62,6 +62,7 @@ export const translations = {
     scheduleReady: 'Horario válido. Ya puedes agregar equipos disponibles a tu reserva.',
     schedulePickFirst: 'Elige un horario válido arriba para habilitar el botón de reserva.',
     changeDate: 'Cambiar fecha',
+    clearFilters: 'Limpiar filtros',
     // Catalog tabs & cards
     tabProducts: 'Equipos',
     tabKits: 'Kits',
@@ -241,6 +242,7 @@ export const translations = {
     scheduleReady: 'Valid schedule. You can now add available items to your reservation.',
     schedulePickFirst: 'Choose a valid schedule above to enable the reserve button.',
     changeDate: 'Change date',
+    clearFilters: 'Clear filters',
     // Catalog tabs & cards
     tabProducts: 'Equipment',
     tabKits: 'Kits',
