@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -544,7 +544,16 @@ export function StudentDashboard({
             {/* STEP 2: Catalog Section */}
             <section className="stack-md">
               <div className="row-between">
-                <div className="seg-tabs" role="tablist" aria-label={t.navCatalog}>
+                <div
+                  className="seg-tabs"
+                  role="tablist"
+                  aria-label={t.navCatalog}
+                  style={
+                    {
+                      '--activo': ['products', 'kits', 'spaces'].indexOf(catalogSection),
+                    } as CSSProperties
+                  }
+                >
                   <button
                     type="button"
                     role="tab"
@@ -655,7 +664,7 @@ export function StudentDashboard({
                     </div>
                   </div>
                 ) : (
-                  <div className="items-grid">
+                  <div className="items-grid" key={`${catalogSection}-${selectedCategory}`}>
                     {filteredProducts.map((product) => {
                       const productAssets = assets.filter((a) => a.product_id === product.id);
                       const productStock = stockItems.filter((s) => s.product_id === product.id);
@@ -808,7 +817,7 @@ export function StudentDashboard({
                     <p className="helper-text">{t.noItemsMatch}</p>
                   </div>
                 ) : (
-                  <div className="items-grid">
+                  <div className="items-grid" key={`${catalogSection}-${selectedCategory}`}>
                     {filteredKits.map((kit) => {
                       const totalCap = Number(kit.available_count ?? 1);
                       const reservedKits = availability?.reservedKitsById[String(kit.id)] || 0;
@@ -887,7 +896,7 @@ export function StudentDashboard({
                   <p className="helper-text">{t.noItemsMatch}</p>
                 </div>
               ) : (
-                <div className="items-grid">
+                <div className="items-grid" key={`${catalogSection}-${selectedCategory}`}>
                   {filteredSpaces.map((space) => {
                     const isSlotBusy = unavailableSpaceIds.has(space.id);
                     const isInCart = cart.some((c) => c.space_id === space.id);

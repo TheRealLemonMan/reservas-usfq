@@ -131,6 +131,7 @@ h3 {
 
   .item-card:hover,
   .item-card:hover .item-media img,
+  .item-card:hover .item-media-fallback svg,
   .btn:active:not(:disabled) {
     transform: none !important;
   }
@@ -660,12 +661,37 @@ h3 {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: transform 0.3s var(--curva-entrada), box-shadow 0.3s var(--curva-entrada);
+  transition: transform var(--duracion-media) var(--curva-entrada), box-shadow var(--duracion-media) var(--curva-entrada);
 }
 
 .item-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--vidrio-brillo), var(--sombra-mosaico-hover);
+  transform: translateY(-3px);
+  box-shadow: var(--vidrio-brillo), var(--sombra-elevada-hover);
+}
+
+/* Entrada escalonada al cambiar de pestaña o categoría; solo las 12 primeras esperan */
+.items-grid > * {
+  animation: entrar var(--duracion-larga) var(--curva-entrada) backwards;
+  animation-delay: calc(var(--n, 0) * 40ms);
+}
+
+.items-grid > :nth-child(2) { --n: 1; }
+.items-grid > :nth-child(3) { --n: 2; }
+.items-grid > :nth-child(4) { --n: 3; }
+.items-grid > :nth-child(5) { --n: 4; }
+.items-grid > :nth-child(6) { --n: 5; }
+.items-grid > :nth-child(7) { --n: 6; }
+.items-grid > :nth-child(8) { --n: 7; }
+.items-grid > :nth-child(9) { --n: 8; }
+.items-grid > :nth-child(10) { --n: 9; }
+.items-grid > :nth-child(11) { --n: 10; }
+.items-grid > :nth-child(12) { --n: 11; }
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 
 /* Las fotos del catálogo vienen sobre blanco: la foto vive en un panel blanco sólido */
@@ -679,15 +705,20 @@ h3 {
   padding: var(--espacio-4);
 }
 
+.item-media img,
+.item-media-fallback svg {
+  transition: transform var(--duracion-larga) var(--curva-entrada);
+}
+
 .item-media img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   display: block;
-  transition: transform 0.4s var(--curva-entrada);
 }
 
-.item-card:hover .item-media img {
+.item-card:hover .item-media img,
+.item-card:hover .item-media-fallback svg {
   transform: scale(1.03);
 }
 
@@ -732,39 +763,61 @@ h3 {
   gap: var(--espacio-2);
 }
 
-/* Segmented tabs */
+/* Pestañas en pastilla con indicador deslizante (--activo lo fija el componente: 0, 1 o 2) */
 .seg-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-2);
+  --activo: 0;
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: var(--radio-pastilla);
+  border: 1px solid var(--vidrio-borde);
+  background-color: var(--vidrio-denso);
+  -webkit-backdrop-filter: var(--vidrio-desenfoque);
+  backdrop-filter: var(--vidrio-desenfoque);
+  box-shadow: var(--vidrio-brillo), var(--sombra-elevada);
+  isolation: isolate;
+}
+
+.seg-tabs::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: var(--radio-pastilla);
+  background-color: var(--color-texto);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(35, 31, 32, 0.2);
+  transform: translateX(calc(var(--activo) * 100%));
+  transition: transform var(--duracion-media) var(--curva-panel);
 }
 
 .seg-tab {
   min-height: var(--area-tactil);
   padding: var(--espacio-2) var(--espacio-4);
   border-radius: var(--radio-pastilla);
-  border: 1px solid var(--color-borde-campo);
-  background-color: var(--vidrio-denso);
-  -webkit-backdrop-filter: var(--vidrio-desenfoque);
-  backdrop-filter: var(--vidrio-desenfoque);
-  box-shadow: var(--vidrio-brillo);
-  color: var(--color-texto);
+  border: 0;
+  background: transparent;
+  color: var(--color-texto-secundario);
   font-family: var(--fuente-base);
   font-size: var(--texto-ayuda);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.2s var(--curva-entrada), color 0.2s var(--curva-entrada), border-color 0.2s var(--curva-entrada);
+  transition: color var(--duracion-media) var(--curva-entrada);
 }
 
 .seg-tab:hover:not(.active) {
-  border-color: var(--color-texto);
+  color: var(--color-texto);
 }
 
 .seg-tab.active {
-  background-color: var(--color-texto);
-  border-color: var(--color-texto);
   color: var(--color-superficie);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(35, 31, 32, 0.2);
 }
 
 /* Cart desktop & mobile */
