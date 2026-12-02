@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-02T03:18:36.129Z",
+        "reason": "DESIGN.md: Inter es la sustituta web de Helvetica Neue del Manual USFQ 2024 (compromiso de marca); superficie Operate"
+      }
+    ]
+  }
+}
