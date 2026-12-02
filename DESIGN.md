@@ -97,7 +97,7 @@ Interlineado 1,55 en el cuerpo (1,1 en h1, 1,3 en h3). Los títulos llevan espac
 
 - **Radios:** `--radio-pastilla` 999 px (botones, pastillas de hora, chips, etiquetas de estado); `--radio-control` 8 px (opciones de controles segmentados); `--radio-tarjeta` 12 px (campos y modales); `--radio-mosaico` 18 px (mosaicos, resúmenes, tarjetas de pedido, tablas). Los mosaicos de día y de dispositivo usan 14 px.
 - **Sombras:** elevaciones sutiles con Negro USFQ, nunca bordes pesados: `--sombra-elevada` (`0 1px 2px` al 4 % + `0 8px 24px -4px` al 6 %) en reposo y `--sombra-elevada-hover` al pasar el cursor sobre un mosaico. Las superficies de vidrio usan `--sombra-vidrio` (= `--sombra-elevada`) junto con `--vidrio-brillo`. Fuera de eso se separa con espacio y bordes de 1 px.
-- **Movimiento:** dos curvas y tres duraciones. `--curva-entrada` (`cubic-bezier(0.22, 1, 0.36, 1)`) para entradas y hover; `--curva-panel` (`cubic-bezier(0.32, 0.72, 0, 1)`) para modales, hojas e indicadores que se deslizan. `--duracion-corta` 180 ms (botones, colores), `--duracion-media` 320 ms (hover, pestañas, estados), `--duracion-larga` 480 ms (entradas y hojas). Solo se animan `transform` y `opacity` (y el color de las pastillas al cambiar de estado). Con `prefers-reduced-motion` nada se desplaza ni escala: los cambios de color y opacidad duran 150 ms y las animaciones se omiten.
+- **Movimiento:** dos curvas y tres duraciones. `--curva-entrada` (`cubic-bezier(0.22, 1, 0.36, 1)`) para entradas y hover; `--curva-panel` (`cubic-bezier(0.32, 0.72, 0, 1)`) para modales, hojas e indicadores que se deslizan. `--duracion-corta` 180 ms (botones, colores), `--duracion-media` 320 ms (hover, pestañas, estados), `--duracion-larga` 480 ms (entradas). Además, `--duracion-presion` 120 ms con `--escala-presion` 0,97 para el feedback al presionar y `--duracion-salida` 160 ms para cerrar diálogos (cerrar siempre es más rápido que abrir). Solo se animan `transform` y `opacity` (y el color de las pastillas al cambiar de estado). Con `prefers-reduced-motion` nada se desplaza ni escala: los cambios de color y opacidad duran 150 ms y las animaciones se omiten.
 - **Área táctil:** todo elemento interactivo mide al menos 44 × 44 px.
 - **Ancho:** móvil desde 360 px; contenido centrado con un máximo de 1168 px. La rejilla de equipos tiene 1 columna en el celular, 2 desde 640 px y 3 desde 1280 px (entre 1024 y 1279 px el carrito lateral la deja angosta). Las tarjetas llevan 28 px de relleno (24 px bajo 640 px), el cuerpo de cada mosaico 16/20 px y la página deja 112 px abajo para la barra del carrito móvil.
 
@@ -129,6 +129,7 @@ Se mueven como una lámpara de lava: solo `transform: translate3d() scale()`, `e
 **Dónde va:**
 - Tarjetas, mosaicos de ítem, panel del carrito y panel del login: `--vidrio-tarjeta`. Subnavegación: `--vidrio`.
 - Campos, botón secundario, pestañas segmentadas, barra flotante del carrito en el celular, diálogos y notificaciones: `--vidrio-denso`.
+- Bajo 640 px los mosaicos no desenfocan el fondo (al 86 % de blanco no se nota y cada desenfoque es una capa de GPU), y la hoja inferior es blanca sólida.
 - **No va** en la barra superior (es Rojo USFQ sólido con borde de luz, para que el texto blanco mantenga 4,5:1), ni debajo de las fotos (la foto vive en un panel blanco sólido), ni dentro de otro vidrio: una tarjeta dentro de otra es blanca plana con borde `--color-borde`.
 
 **Contraste:** el texto nunca va sobre un vidrio con menos del 68 % de blanco. Sobre la luz ambiental más intensa, el Gris tinta sigue por encima de 4,5:1.
@@ -137,11 +138,13 @@ Se mueven como una lámpara de lava: solo `transform: translate3d() scale()`, `e
 
 **Movimiento:**
 - **Catálogo:** al cambiar de pestaña o categoría, los mosaicos entran escalonados (subiendo 12 px y apareciendo, 40 ms entre cada uno, solo las primeras 12). Al pasar el cursor el mosaico sube 3 px con `--sombra-elevada-hover` y la foto (o el icono de respaldo) crece al 103 %.
-- **Pestañas en pastilla:** un indicador negro se desliza bajo la pestaña activa con `--curva-panel`. Bajo 640 px las pestañas miden lo que su texto y la activa se rellena de negro sin deslizar, para que «Productos (18)» quepa en 360 px.
-- **Diálogos:** el fondo aparece y se desenfoca; el panel pasa de 97 % a 100 % con `--curva-panel`. En el celular (<640 px) el diálogo es una hoja que sube desde abajo, con radio de 22 px arriba.
+- **Pestañas en pastilla:** un indicador negro se desliza bajo la pestaña activa con `--curva-panel` en 260 ms. Bajo 640 px las pestañas miden lo que su texto y la activa se rellena de negro (transición de color de 180 ms) sin deslizar, para que «Productos (18)» quepa en 360 px.
+- **Control segmentado (duración):** dos columnas iguales y una lámina blanca que se desliza bajo la opción elegida con `--curva-panel` en 240 ms. Ambas opciones van en 600 (solo cambia el color) para que el texto no cambie de ancho; «During the semester» cabe en una línea desde 360 px.
+- **Diálogos:** el velo y el panel entran juntos en 280 ms con `--curva-entrada`; el panel pasa de 97 % a 100 % con opacidad. Al cerrar (botón, Escape o tocar fuera) salen juntos en 160 ms (el panel al 98 % y transparente) y luego se desmontan. En el celular (<640 px) el diálogo es una hoja blanca sólida que sube desde abajo en 400 ms con `--curva-panel` (sin rebote) y baja en 200 ms, con radio de 22 px arriba, respeta el área segura y el velo se desenfoca 4 px. La hoja del carrito se cierra igual que el detalle.
 - **Notificaciones y barra del carrito:** suben 12–16 px al aparecer.
-- **Fondo:** la malla ambiental deriva en ciclos de 24–34 s (ver «Vidrio líquido»); es lo único que se mueve sin que el usuario haga nada, y se detiene con `prefers-reduced-motion`.
-- **Botones:** se reducen al 98 % al presionarlos.
+- **Fondo:** la malla ambiental deriva en ciclos de 24–34 s (ver «Vidrio líquido»); es lo único que se mueve sin que el usuario haga nada, y se detiene con `prefers-reduced-motion`. Bajo 640 px las luces son más pequeñas (48 vmax) y menos difuminadas (64–72 px), y con un diálogo abierto la malla se pausa.
+- **Presión:** botones, pestañas, opciones del control segmentado, unidades, − / + y el botón de cerrar se reducen al 97 % en 120 ms; los mosaicos, al 98 %. Los efectos de hover solo existen con ratón (`hover: hover` y `pointer: fine`), para que en el celular nada quede «levantado» tras un toque.
+- **Sin saltos en el carrito:** el aviso de estado («Elige horario», «Consultando…», «Todo disponible», conflictos) ocupa una ranura de alto fijo y la línea del rango de fechas se reserva mientras haya ítems, así elegir horario o consultar disponibilidad no desplaza el motivo ni «Confirmar reserva». En escritorio el carrito lateral nunca supera el alto de la ventana: se desplaza por dentro.
 - **Carga:** los esqueletos tienen un brillo que los recorre; mientras se consulta disponibilidad, la rejilla se atenúa al 55 % con `aria-busy` en vez de mostrar «Cargando…».
 - **Estados:** las pastillas cambian de color con transición (En revisión → Aprobada → Retirada → Devuelta); el aviso del carrito pasa de azul a ámbar a los 10 minutos sin salto.
 
@@ -266,7 +269,7 @@ Todos usan solo variables. Toda lista, formulario o acción tiene los cuatro est
 | Texto | Sin borde, texto `--color-enlace` subrayado en reposo (también en pantallas táctiles) | «Cambiar horario», «Quitar», «¿Olvidaste tu contraseña?». Las destructivas («Rechazar», «Cancelar») van en `--estado-error` |
 
 - Forma de pastilla (`--radio-pastilla`), texto 16 px 600, altura mínima 44 px, relleno lateral 22 px (16 px en la versión pequeña, que mantiene los 44 px de alto).
-- Al presionar se reducen al 98 %.
+- Al presionar se reducen al 97 % en 120 ms.
 - Hover: primario pasa a `--color-primario-hover`. Foco: anillo de 3 px `--color-foco` con separación de 2 px.
 - **Cargando:** el botón queda deshabilitado, muestra un indicador y cambia el texto a «Enviando…». No cambia de tamaño.
 - **Deshabilitado:** fondo `--estado-neutro-fondo`, texto `--color-texto-secundario`, con la razón escrita al lado.
@@ -275,7 +278,7 @@ Todos usan solo variables. Toda lista, formulario o acción tiene los cuatro est
 
 - Etiqueta siempre visible arriba (no solo placeholder), 14 px 600. Borde 1 px `--color-borde-campo` (`--color-texto` al hover), radio `--radio-tarjeta`, altura 44 px, relleno `--vidrio-denso` con una sombra interior leve; al enfocar pasa a blanco sólido. El cursor de escritura es Rojo USFQ.
 - **Pestañas en pastilla** (Productos, Kits, Espacios): vidrio `--vidrio-denso` con borde `--color-borde-campo`; la activa es Negro USFQ con texto blanco.
-- **Control segmentado** para elegir entre pocas opciones (duración de la reserva, pestañas): fondo `--estado-neutro-fondo`, la opción elegida en blanco con texto 600 y `aria-pressed`. Cada opción mide 44 px de alto.
+- **Control segmentado** para elegir entre pocas opciones (duración de la reserva, pestañas): fondo `--estado-neutro-fondo`, columnas iguales, una lámina blanca que se desliza bajo la opción elegida (texto `--color-texto`; las demás en `--color-texto-secundario`, todas en 600) y `aria-pressed`. Cada opción mide 44 px de alto.
 - Obligatorios se marcan con la palabra «(obligatorio)»; los opcionales, con «(opcional)». La nota del motivo es opcional.
 - **Error:** borde y mensaje en `--estado-error`, con icono, debajo del campo y enlazado con `aria-describedby`. El mensaje dice qué pasó y cómo arreglarlo.
 - **Éxito:** solo se confirma al enviar, no campo por campo.
@@ -375,7 +378,7 @@ Pastilla con icono + texto, 14 px 600, fondo y texto de la tabla de estados. Nun
 ### Mensajes y notificaciones
 
 - Mensaje en pantalla: bloque con icono, fondo del estado, borde de luz arriba, texto 16 px, radio `--radio-tarjeta`, `role="status"` (o `role="alert"` para errores).
-- **Diálogos:** panel de vidrio `--vidrio-denso` con radio `--radio-mosaico`; el fondo se oscurece al 32 % con Negro USFQ y se desenfoca 8 px.
+- **Diálogos:** panel de vidrio `--vidrio-denso` con radio `--radio-mosaico`; el fondo se oscurece al 32 % con Negro USFQ y se desenfoca 8 px (4 px en el celular, donde el panel es una hoja blanca sólida). Una tarjeta dentro de un diálogo pierde su vidrio, borde y relleno.
 - **Notificaciones:** panel de vidrio `--vidrio-denso` bajo la campana; las no leídas con fondo `--estado-info-fondo`.
 - Confirmaciones breves («Agregado al carrito», «Cambios guardados»): aviso flotante negro con texto blanco, en pastilla, abajo al centro, con `role="status"`.
 - Toda notificación por correo se muestra también dentro de la aplicación, con fecha y estado de envío.

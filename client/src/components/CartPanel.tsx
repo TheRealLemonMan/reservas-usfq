@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AlertCircle, CalendarClock, CheckCircle2, Clock, ShoppingCart, Trash2 } from 'lucide-react';
+import { AlertCircle, CalendarClock, CheckCircle2, Clock, Loader2, ShoppingCart, Trash2 } from 'lucide-react';
 import { formatT, translations } from '../i18n/translations';
 import { formatRangeDisplay } from '../lib/dateFormat';
 import type { CartItem, Language } from '../types';
@@ -94,8 +94,11 @@ export function CartPanel({
         {items.length > 0 && <span className="pill pill-neutro num">{items.length}</span>}
       </div>
 
-      {pickupIso && returnIso && (
-        <p className="helper-text num">{formatRangeDisplay(pickupIso, returnIso, lang)}</p>
+      {/* La línea del rango se reserva mientras haya ítems: al elegir horario aparece sin empujar el carrito */}
+      {(items.length > 0 || (pickupIso && returnIso)) && (
+        <p className="helper-text num cart-rango">
+          {pickupIso && returnIso ? formatRangeDisplay(pickupIso, returnIso, lang) : null}
+        </p>
       )}
 
       {items.length > 0 && remainingMs !== null && (
@@ -159,34 +162,41 @@ export function CartPanel({
 
       {schedule}
 
-      {scheduleError ? (
-        <div className="banner banner-error" role="alert">
-          <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
-          <span>{scheduleError}</span>
+      {/* Una sola ranura de estado con alto estable: elegir horario y consultar disponibilidad
+          cambian el aviso sin mover el motivo ni el botón de confirmar */}
+      {(items.length > 0 || scheduleError) && (
+        <div className="cart-estado">
+          {scheduleError ? (
+            <div className="banner banner-error" role="alert">
+              <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+              <span>{scheduleError}</span>
+            </div>
+          ) : !pickupIso || !returnIso ? (
+            items.length > 0 && (
+              <div className="banner banner-aviso" role="status">
+                <CalendarClock size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+                <span>{t.schedulePickFirst}</span>
+              </div>
+            )
+          ) : checkingAvailability ? (
+            <div className="banner banner-info" role="status">
+              <Loader2 size={18} aria-hidden="true" className="girar" style={{ flexShrink: 0 }} />
+              <span>{t.loading}</span>
+            </div>
+          ) : conflictKeys.size > 0 ? (
+            <div className="banner banner-error" role="alert">
+              <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+              <span>{t.scheduleConflicts}</span>
+            </div>
+          ) : (
+            items.length > 0 && (
+              <div className="banner banner-ok" role="status">
+                <CheckCircle2 size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+                <span>{t.scheduleReady}</span>
+              </div>
+            )
+          )}
         </div>
-      ) : !pickupIso || !returnIso ? (
-        items.length > 0 && (
-          <div className="banner banner-aviso" role="status">
-            <CalendarClock size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
-            <span>{t.schedulePickFirst}</span>
-          </div>
-        )
-      ) : checkingAvailability ? (
-        <p className="helper-text" role="status">
-          {t.loading}
-        </p>
-      ) : conflictKeys.size > 0 ? (
-        <div className="banner banner-error" role="alert">
-          <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
-          <span>{t.scheduleConflicts}</span>
-        </div>
-      ) : (
-        items.length > 0 && (
-          <div className="banner banner-ok" role="status">
-            <CheckCircle2 size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
-            <span>{t.scheduleReady}</span>
-          </div>
-        )
       )}
 
       {items.length > 0 && (

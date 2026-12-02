@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Check, Lock, Minus, Plus, Wrench, X } from 'lucide-react';
 import { formatT, translations } from '../i18n/translations';
+import { useCierreAnimado } from '../lib/useCierreAnimado';
 import type { AssetUnit, Language } from '../types';
 import { InventoryStatusPill } from './StatusPill';
 
@@ -52,6 +53,7 @@ export function ItemDetailModal({
   onClose,
 }: ItemDetailModalProps) {
   const t = translations[lang];
+  const { cerrando, cerrar } = useCierreAnimado(onClose);
   const [imgBroken, setImgBroken] = useState(!imageUrl);
   const [quantity, setQuantity] = useState(1);
 
@@ -64,11 +66,11 @@ export function ItemDetailModal({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') cerrar();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [cerrar]);
 
   const qtyMax = Math.max(1, Math.min(maxQuantity ?? 1, availableNow));
   const qty = Math.min(quantity, qtyMax);
@@ -79,8 +81,9 @@ export function ItemDetailModal({
     <div
       className="modal-backdrop"
       role="presentation"
+      data-cerrando={cerrando || undefined}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) cerrar();
       }}
     >
       <div
@@ -89,7 +92,7 @@ export function ItemDetailModal({
         aria-modal="true"
         aria-labelledby="detalle-titulo"
       >
-        <button type="button" className="detalle-cerrar" aria-label={t.close} onClick={onClose}>
+        <button type="button" className="detalle-cerrar" aria-label={t.close} onClick={() => cerrar()}>
           <X size={18} aria-hidden="true" />
         </button>
 
@@ -205,7 +208,11 @@ export function ItemDetailModal({
               type="button"
               className="btn btn-primary"
               disabled={!canAdd}
-              onClick={() => onAdd({ unit: selectedUnit ?? undefined, quantity: qty })}
+              onClick={() => {
+                const seleccion = { unit: selectedUnit ?? undefined, quantity: qty };
+                // El ítem llega al carrito justo cuando termina la salida del diálogo
+                cerrar(() => onAdd(seleccion));
+              }}
             >
               {t.addToCart}
             </button>

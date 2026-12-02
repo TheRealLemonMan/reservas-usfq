@@ -88,6 +88,29 @@ body {
   animation-direction: alternate-reverse;
 }
 
+/* El fondo no afecta el layout ni la pintura del resto de la página */
+.fondo-ambiental {
+  contain: strict;
+}
+
+/* Celular: luces más pequeñas y menos difuminadas (el coste del blur crece con el radio) */
+@media (max-width: 639px) {
+  .fondo-ambiental span {
+    width: 48vmax;
+    filter: blur(64px);
+  }
+
+  .fondo-ambiental span:nth-child(4) {
+    width: 40vmax;
+    filter: blur(72px);
+  }
+}
+
+/* Con un diálogo abierto el fondo ya está desenfocado: la malla se detiene y libera la GPU */
+body:has(.modal-backdrop) .fondo-ambiental span {
+  animation-play-state: paused;
+}
+
 @keyframes deriva-a {
   to {
     transform: translate3d(14vw, 10vh, 0) scale(1.18);
@@ -204,9 +227,56 @@ h3 {
   .item-card:hover,
   .item-card:hover .item-media img,
   .item-card:hover .item-media-fallback svg,
-  .btn:active:not(:disabled) {
+  .item-card:active,
+  .btn:active:not(:disabled),
+  .topbar-btn:active,
+  .seg-tab:active,
+  .seg-control button:active,
+  .cantidad button:active:not(:disabled),
+  .unidad-opcion:active:not(:disabled),
+  .detalle-cerrar:active {
     transform: none !important;
   }
+
+  /* El control segmentado marca la opción con color, sin indicador que se deslice */
+  .seg-control::before {
+    display: none;
+  }
+
+  .seg-control button[aria-pressed='true'] {
+    background-color: var(--color-superficie);
+    box-shadow: 0 1px 3px rgba(35, 31, 32, 0.12);
+  }
+}
+
+/* Presión: respuesta inmediata al toque (120 ms al 97 %) y liberación con la misma curva de desaceleración */
+.btn,
+.topbar-btn,
+.seg-tab,
+.seg-control button,
+.cantidad button,
+.unidad-opcion,
+.detalle-cerrar,
+.item-card {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.topbar-btn,
+.cantidad button,
+.detalle-cerrar {
+  transition: transform var(--duracion-presion) var(--curva-entrada),
+    background-color var(--duracion-corta) var(--curva-entrada);
+}
+
+.btn:active:not(:disabled),
+.topbar-btn:active,
+.seg-tab:active,
+.seg-control button:active,
+.cantidad button:active:not(:disabled),
+.unidad-opcion:active:not(:disabled),
+.detalle-cerrar:active {
+  transform: scale(var(--escala-presion));
 }
 
 /* Header / Topbar */
@@ -462,12 +532,8 @@ h3 {
   cursor: pointer;
   border: 1px solid transparent;
   transition: background-color var(--duracion-corta) var(--curva-entrada), border-color var(--duracion-corta) var(--curva-entrada),
-    box-shadow 0.2s var(--curva-entrada), transform var(--duracion-corta) var(--curva-entrada);
+    box-shadow var(--duracion-corta) var(--curva-entrada), transform var(--duracion-presion) var(--curva-entrada);
   text-decoration: none;
-}
-
-.btn:active:not(:disabled) {
-  transform: scale(0.98);
 }
 
 .btn:disabled {
@@ -498,9 +564,11 @@ h3 {
   box-shadow: var(--vidrio-brillo), 0 1px 3px rgba(35, 31, 32, 0.08);
 }
 
-.btn-secondary:hover:not(:disabled) {
-  border-color: var(--color-texto);
-  background-color: var(--color-superficie);
+@media (hover: hover) and (pointer: fine) {
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--color-texto);
+    background-color: var(--color-superficie);
+  }
 }
 
 .btn-danger {
@@ -741,9 +809,23 @@ h3 {
   transition: transform var(--duracion-media) var(--curva-entrada), box-shadow var(--duracion-media) var(--curva-entrada);
 }
 
-.item-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--vidrio-brillo), var(--sombra-elevada-hover);
+/* Hover solo con ratón: en pantallas táctiles el mosaico no queda «levantado» después del toque */
+@media (hover: hover) and (pointer: fine) {
+  .item-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--vidrio-brillo), var(--sombra-elevada-hover);
+  }
+
+  .item-card:hover .item-media img,
+  .item-card:hover .item-media-fallback svg {
+    transform: scale(1.03);
+  }
+}
+
+/* Al presionar el mosaico se hunde un poco y responde de inmediato */
+.item-card:active {
+  transform: scale(0.98);
+  transition-duration: var(--duracion-presion);
 }
 
 /* Entrada escalonada al cambiar de pestaña o categoría; solo las 12 primeras esperan */
@@ -793,11 +875,6 @@ h3 {
   height: 100%;
   object-fit: contain;
   display: block;
-}
-
-.item-card:hover .item-media img,
-.item-card:hover .item-media-fallback svg {
-  transform: scale(1.03);
 }
 
 .item-media-fallback {
@@ -919,11 +996,14 @@ h3 {
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--duracion-corta) var(--curva-entrada), background-color var(--duracion-corta) var(--curva-entrada);
+  transition: border-color var(--duracion-corta) var(--curva-entrada), background-color var(--duracion-corta) var(--curva-entrada),
+    transform var(--duracion-presion) var(--curva-entrada);
 }
 
-.unidad-opcion:hover:not(:disabled) {
-  border-color: var(--color-texto);
+@media (hover: hover) and (pointer: fine) {
+  .unidad-opcion:hover:not(:disabled) {
+    border-color: var(--color-texto);
+  }
 }
 
 .unidad-opcion.seleccionada {
@@ -974,37 +1054,61 @@ h3 {
   font-weight: 600;
 }
 
-/* Control segmentado (duración): la opción elegida en blanco, 600 */
+/* Control segmentado (duración): una lámina blanca se desliza bajo la opción elegida (--activo: 0 o 1).
+   Columnas iguales para que la lámina mida lo mismo en ES y EN; el texto puede partirse en dos líneas
+   antes que recortarse («During the semester» en 360 px). */
 .seg-control {
+  --activo: 0;
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: auto; /* cada opción toma su texto; el sobrante se reparte */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2px;
   padding: 3px;
   border-radius: var(--radio-tarjeta);
   background-color: var(--estado-neutro-fondo);
 }
 
+.seg-control::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 8px) / 2);
+  border-radius: var(--radio-control);
+  background-color: var(--color-superficie);
+  box-shadow: 0 1px 3px rgba(35, 31, 32, 0.12), 0 1px 1px rgba(35, 31, 32, 0.04);
+  transform: translateX(calc(var(--activo) * (100% + 2px)));
+  transition: transform 240ms var(--curva-panel);
+}
+
 .seg-control button {
   min-height: 44px;
-  padding: 0 6px;
+  padding: var(--espacio-1) 2px;
   border: 0;
   border-radius: var(--radio-control);
-  white-space: nowrap;
   background: transparent;
   font: inherit;
   font-size: var(--texto-ayuda);
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-wrap: balance;
   color: var(--color-texto-secundario);
   cursor: pointer;
-  transition: background-color var(--duracion-corta) var(--curva-entrada), color var(--duracion-corta) var(--curva-entrada);
+  transition: color var(--duracion-corta) var(--curva-entrada), transform var(--duracion-presion) var(--curva-entrada);
 }
 
 .seg-control button[aria-pressed='true'] {
-  background-color: var(--color-superficie);
   color: var(--color-texto);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(35, 31, 32, 0.12);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .seg-control button:hover:not([aria-pressed='true']) {
+    color: var(--color-texto);
+  }
 }
 
 /* Horario dentro del carrito */
@@ -1034,6 +1138,21 @@ h3 {
 
 .cart-schedule-full {
   grid-column: 1 / -1;
+}
+
+/* Ranura de estado del carrito: reserva el alto de un aviso de dos líneas para que el cambio
+   «Elige horario» → «Consultando…» → «Todo disponible» no desplace lo de abajo */
+.cart-estado {
+  display: grid;
+  min-height: calc(2 * 1.55em + 2 * var(--espacio-4));
+}
+
+.cart-estado > .banner {
+  align-items: center;
+}
+
+.cart-rango {
+  min-height: 1.45em;
 }
 
 .cart-item-row.en-conflicto {
@@ -1071,7 +1190,7 @@ h3 {
   background-color: var(--color-texto);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(35, 31, 32, 0.2);
   transform: translateX(calc(var(--activo) * 100%));
-  transition: transform var(--duracion-media) var(--curva-panel);
+  transition: transform 260ms var(--curva-panel);
 }
 
 .seg-tab {
@@ -1087,11 +1206,14 @@ h3 {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: pointer;
-  transition: color var(--duracion-media) var(--curva-entrada);
+  transition: color var(--duracion-corta) var(--curva-entrada), background-color var(--duracion-corta) var(--curva-entrada),
+    transform var(--duracion-presion) var(--curva-entrada);
 }
 
-.seg-tab:hover:not(.active) {
-  color: var(--color-texto);
+@media (hover: hover) and (pointer: fine) {
+  .seg-tab:hover:not(.active) {
+    color: var(--color-texto);
+  }
 }
 
 .seg-tab.active {
@@ -1128,6 +1250,11 @@ h3 {
     display: block;
     position: sticky;
     top: 84px;
+    /* El carrito nunca es más alto que la ventana: «Confirmar reserva» siempre se alcanza */
+    max-height: calc(100vh - 84px - var(--espacio-5));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--radio-mosaico);
   }
 }
 
@@ -1173,7 +1300,8 @@ h3 {
   background-color: rgba(35, 31, 32, 0.32);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  animation: velo var(--duracion-media) var(--curva-entrada);
+  /* Velo y panel entran juntos, con la misma curva de desaceleración y duración */
+  animation: velo 280ms var(--curva-entrada);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1184,33 +1312,78 @@ h3 {
   width: 100%;
   max-width: 540px;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background-color: var(--vidrio-denso);
   border-radius: var(--radio-mosaico);
   padding: var(--espacio-5);
   box-shadow: var(--vidrio-brillo), 0 24px 64px -12px rgba(35, 31, 32, 0.28);
-  animation: panel var(--duracion-media) var(--curva-panel);
+  animation: panel 280ms var(--curva-entrada);
 }
 
-/* En el celular el diálogo es una hoja que sube desde abajo */
+/* Salida: más rápida que la entrada; el velo y el panel se van a la vez */
+.modal-backdrop[data-cerrando] {
+  pointer-events: none;
+  animation: velo-salida var(--duracion-salida) var(--curva-entrada) forwards;
+}
+
+.modal-backdrop[data-cerrando] .modal-panel {
+  animation: panel-salida var(--duracion-salida) var(--curva-entrada) forwards;
+}
+
+/* Dentro de un diálogo o una hoja, una tarjeta no repite el vidrio (sin vidrio dentro de vidrio) */
+.modal-panel .card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* En el celular el diálogo es una hoja que sube desde abajo, sin rebote */
 @media (max-width: 639px) {
   .modal-backdrop {
     align-items: flex-end;
     padding: 0;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    animation-duration: 400ms;
   }
 
+  /* La hoja cubre casi toda la pantalla: blanco sólido sin desenfoque (contraste y una capa GPU menos) */
   .modal-panel {
+    background-color: var(--color-superficie);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     max-width: none;
     max-height: 88vh;
+    max-height: 88dvh;
     border-radius: 22px 22px 0 0;
     border-bottom: 0;
     padding-bottom: calc(var(--espacio-5) + env(safe-area-inset-bottom, 0px));
-    animation: hoja var(--duracion-larga) var(--curva-panel);
+    animation: hoja 400ms var(--curva-panel);
+  }
+
+  .modal-backdrop[data-cerrando] {
+    animation-duration: 200ms;
+  }
+
+  .modal-backdrop[data-cerrando] .modal-panel {
+    animation: hoja-salida 200ms var(--curva-entrada) forwards;
   }
 }
 
 @keyframes velo {
   from {
+    opacity: 0;
+  }
+}
+
+@keyframes velo-salida {
+  to {
     opacity: 0;
   }
 }
@@ -1222,8 +1395,21 @@ h3 {
   }
 }
 
+@keyframes panel-salida {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
 @keyframes hoja {
   from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes hoja-salida {
+  to {
     transform: translateY(100%);
   }
 }
@@ -1327,6 +1513,17 @@ h3 {
 @media (prefers-reduced-motion: reduce) {
   .skeleton::after {
     display: none;
+  }
+}
+
+/* Indicador de consulta: giro rápido y lineal (un giro ágil hace sentir la espera más corta) */
+.girar {
+  animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
   }
 }
 

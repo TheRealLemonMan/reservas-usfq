@@ -13,6 +13,7 @@ import { formatT, translations } from '../i18n/translations';
 import { api } from '../lib/api.js';
 import { formatShortDate, isWeekdayDateStr, toQuitoIso } from '../lib/dateFormat';
 import { supabase } from '../lib/supabase.js';
+import { useCierreAnimado } from '../lib/useCierreAnimado';
 import type {
   AssetUnit,
   AvailabilitySnapshot,
@@ -888,18 +889,7 @@ export function StudentDashboard({
 
       {/* Mobile cart sheet modal */}
       {mobileCartOpen && (
-        <div className="modal-backdrop" role="presentation">
-          <div className="modal-panel stack-md" role="dialog" aria-modal="true">
-            <div className="row-between">
-              <h3>{t.cartTitle}</h3>
-              <button
-                type="button"
-                className="btn btn-text btn-sm"
-                onClick={() => setMobileCartOpen(false)}
-              >
-                {t.close}
-              </button>
-            </div>
+        <CarritoHoja title={t.cartTitle} closeLabel={t.close} onClose={() => setMobileCartOpen(false)}>
             <CartPanel
               lang={lang}
               items={cart}
@@ -924,11 +914,54 @@ export function StudentDashboard({
               isBlocked={isBlocked}
               nowMs={nowMs}
             />
-          </div>
-        </div>
+        </CarritoHoja>
       )}
 
       {renderDetail()}
+    </div>
+  );
+}
+
+/** Hoja del carrito en el celular: sube desde abajo y baja al cerrar (Escape, tocar fuera o «Cerrar»). */
+function CarritoHoja({
+  title,
+  closeLabel,
+  onClose,
+  children,
+}: {
+  title: string;
+  closeLabel: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const { cerrando, cerrar } = useCierreAnimado(onClose);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') cerrar();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [cerrar]);
+
+  return (
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      data-cerrando={cerrando || undefined}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) cerrar();
+      }}
+    >
+      <div className="modal-panel stack-md" role="dialog" aria-modal="true" aria-label={title}>
+        {/* El título visible lo pone el propio carrito; aquí solo queda «Cerrar» */}
+        <div className="row-wrap" style={{ justifyContent: 'flex-end', marginBottom: 'calc(-1 * var(--espacio-4))' }}>
+          <button type="button" className="btn btn-text btn-sm" onClick={() => cerrar()}>
+            {closeLabel}
+          </button>
+        </div>
+        {children}
+      </div>
     </div>
   );
 }
