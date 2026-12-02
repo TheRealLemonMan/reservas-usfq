@@ -54,16 +54,24 @@
     --radio-mosaico: 18px;
     --sombra-mosaico: 0 2px 12px rgba(35, 31, 32, 0.06);
     --sombra-mosaico-hover: 0 10px 30px rgba(35, 31, 32, 0.12);
-    --curva-salida: cubic-bezier(0.16, 1, 0.3, 1);
+    --sombra-elevada: 0 1px 2px rgba(35, 31, 32, 0.04), 0 8px 24px -4px rgba(35, 31, 32, 0.06);
+    --sombra-elevada-hover: 0 2px 4px rgba(35, 31, 32, 0.05), 0 16px 36px -6px rgba(35, 31, 32, 0.12);
+
+    /* Movimiento: entradas y hover / paneles, modales y hojas */
+    --curva-entrada: cubic-bezier(0.22, 1, 0.36, 1);
+    --curva-panel: cubic-bezier(0.32, 0.72, 0, 1);
+    --duracion-corta: 180ms;
+    --duracion-media: 320ms;
+    --duracion-larga: 480ms;
 
     /* Vidrio líquido: Blanco y Negro USFQ con transparencia, nunca colores nuevos */
     --vidrio: rgba(255, 255, 255, 0.68);
     --vidrio-denso: rgba(255, 255, 255, 0.84);
     --vidrio-borde: rgba(255, 255, 255, 0.72);
     --vidrio-hundido: rgba(35, 31, 32, 0.16);
-    --vidrio-desenfoque: blur(22px) saturate(170%);
+    --vidrio-desenfoque: blur(16px) saturate(180%);
     --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(35, 31, 32, 0.05);
-    --sombra-vidrio: 0 8px 32px rgba(35, 31, 32, 0.08), 0 1px 2px rgba(35, 31, 32, 0.06);
+    --sombra-vidrio: var(--sombra-elevada);
 }
 
 @media (max-width: 640px) {

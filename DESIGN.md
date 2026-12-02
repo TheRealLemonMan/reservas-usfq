@@ -96,8 +96,8 @@ Interlineado 1,5 (1,1–1,2 en títulos). Los títulos grandes llevan espaciado 
 | `--espacio-8` | 72 px (56 px en móvil) | Entre secciones grandes de una pantalla |
 
 - **Radios:** `--radio-pastilla` 999 px (botones, pastillas de hora, chips, etiquetas de estado); `--radio-control` 8 px (opciones de controles segmentados); `--radio-tarjeta` 12 px (campos y modales); `--radio-mosaico` 18 px (mosaicos, resúmenes, tarjetas de pedido, tablas). Los mosaicos de día y de dispositivo usan 14 px.
-- **Sombras:** las superficies de vidrio usan `--sombra-vidrio` junto con `--vidrio-brillo`; `--sombra-mosaico-hover` al pasar el cursor sobre un mosaico. Fuera de eso se separa con espacio y bordes de 1 px.
-- **Movimiento:** una sola curva, `--curva-salida`, de 150 a 350 ms, solo para hover, la elevación de los mosaicos, la entrada de diálogos y notificaciones y la aparición del catálogo al confirmar el horario. Con `prefers-reduced-motion` no hay animaciones ni transiciones.
+- **Sombras:** elevaciones sutiles con Negro USFQ, nunca bordes pesados: `--sombra-elevada` (`0 1px 2px` al 4 % + `0 8px 24px -4px` al 6 %) en reposo y `--sombra-elevada-hover` al pasar el cursor sobre un mosaico. Las superficies de vidrio usan `--sombra-vidrio` (= `--sombra-elevada`) junto con `--vidrio-brillo`. Fuera de eso se separa con espacio y bordes de 1 px.
+- **Movimiento:** dos curvas y tres duraciones. `--curva-entrada` (`cubic-bezier(0.22, 1, 0.36, 1)`) para entradas y hover; `--curva-panel` (`cubic-bezier(0.32, 0.72, 0, 1)`) para modales, hojas e indicadores que se deslizan. `--duracion-corta` 180 ms (botones, colores), `--duracion-media` 320 ms (hover, pestañas, estados), `--duracion-larga` 480 ms (entradas y hojas). Solo se animan `transform` y `opacity` (y el color de las pastillas al cambiar de estado). Con `prefers-reduced-motion` nada se desplaza ni escala: los cambios de color y opacidad duran 150 ms y las animaciones se omiten.
 - **Área táctil:** todo elemento interactivo mide al menos 44 × 44 px.
 - **Ancho:** móvil desde 360 px; contenido centrado con un máximo de 1168 px. La rejilla de equipos tiene 2 columnas en el celular y 4 en escritorio.
 
@@ -110,9 +110,9 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 | Capa | Token | Valor |
 |---|---|---|
 | Relleno | `--vidrio` (tarjetas, mosaicos, subnavegación) / `--vidrio-denso` (campos, botón secundario, carrito móvil, diálogos, notificaciones) | Blanco al 68 % / al 84 % |
-| Desenfoque del fondo | `--vidrio-desenfoque` | `blur(22px) saturate(170%)` |
+| Desenfoque del fondo | `--vidrio-desenfoque` | `blur(16px) saturate(180%)` |
 | Borde de luz | `--vidrio-borde` + `--vidrio-brillo` | Borde blanco al 72 % y una línea blanca de 1 px arriba (y una sombra negra de 1 px abajo) |
-| Sombra | `--sombra-vidrio` | Negro USFQ al 8 %, desplazada hacia abajo y difusa |
+| Sombra | `--sombra-vidrio` | `= --sombra-elevada`: Negro USFQ al 4 % y al 6 %, desplazada hacia abajo y difusa |
 | Vidrio sobre rojo | `--vidrio-hundido` | Negro USFQ al 16 %: botones de la barra superior |
 
 **Luz ambiental:** el fondo de la página es Gris claro con tres luces suaves y fijas: Rojo USFQ al 20 % arriba a la izquierda, Negro USFQ al 10 % a la derecha y Rojo USFQ al 16 % abajo. Es lo que el vidrio deja ver desenfocado.
@@ -126,7 +126,14 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 
 **Sin vidrio cuando se pide:** con `prefers-reduced-transparency`, `prefers-contrast: more` o un navegador sin `backdrop-filter`, los tokens de vidrio pasan a Blanco sólido y bordes `--color-borde`. La interfaz se ve igual de ordenada, solo opaca.
 
-**Movimiento del vidrio:** los diálogos y las notificaciones entran subiendo 12 px con `--curva-salida` mientras el fondo se desenfoca; los mosaicos se elevan 2 px al pasar el cursor y la foto crece al 103 %. Nada más se mueve.
+**Movimiento:**
+- **Catálogo:** al cambiar de pestaña o categoría, los mosaicos entran escalonados (subiendo 12 px y apareciendo, 40 ms entre cada uno, solo las primeras 12). Al pasar el cursor el mosaico sube 3 px con `--sombra-elevada-hover` y la foto (o el icono de respaldo) crece al 103 %.
+- **Pestañas en pastilla:** un indicador negro se desliza bajo la pestaña activa con `--curva-panel`.
+- **Diálogos:** el fondo aparece y se desenfoca; el panel pasa de 97 % a 100 % con `--curva-panel`. En el celular (<640 px) el diálogo es una hoja que sube desde abajo, con radio de 22 px arriba.
+- **Notificaciones y barra del carrito:** suben 12–16 px al aparecer.
+- **Botones:** se reducen al 98 % al presionarlos.
+- **Carga:** los esqueletos tienen un brillo que los recorre; mientras se consulta disponibilidad, la rejilla se atenúa al 55 % con `aria-busy` en vez de mostrar «Cargando…».
+- **Estados:** las pastillas cambian de color con transición (En revisión → Aprobada → Retirada → Devuelta); el aviso del carrito pasa de azul a ámbar a los 10 minutos sin salto.
 
 ## Tokens en CSS
 
@@ -186,19 +193,25 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --sombra-tarjeta: 0 1px 3px rgba(35, 31, 32, 0.12);
   --sombra-mosaico: 0 2px 12px rgba(35, 31, 32, 0.06);
   --sombra-mosaico-hover: 0 10px 30px rgba(35, 31, 32, 0.12);
+  --sombra-elevada: 0 1px 2px rgba(35, 31, 32, 0.04), 0 8px 24px -4px rgba(35, 31, 32, 0.06);
+  --sombra-elevada-hover: 0 2px 4px rgba(35, 31, 32, 0.05), 0 16px 36px -6px rgba(35, 31, 32, 0.12);
   --area-tactil: 44px;
 
   /* Movimiento */
-  --curva-salida: cubic-bezier(0.16, 1, 0.3, 1);
+  --curva-entrada: cubic-bezier(0.22, 1, 0.36, 1);
+  --curva-panel: cubic-bezier(0.32, 0.72, 0, 1);
+  --duracion-corta: 180ms;
+  --duracion-media: 320ms;
+  --duracion-larga: 480ms;
 
   /* Vidrio líquido: Blanco y Negro USFQ con transparencia, nunca colores nuevos */
   --vidrio: rgba(255, 255, 255, 0.68);
   --vidrio-denso: rgba(255, 255, 255, 0.84);
   --vidrio-borde: rgba(255, 255, 255, 0.72);
   --vidrio-hundido: rgba(35, 31, 32, 0.16);
-  --vidrio-desenfoque: blur(22px) saturate(170%);
+  --vidrio-desenfoque: blur(16px) saturate(180%);
   --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(35, 31, 32, 0.05);
-  --sombra-vidrio: 0 8px 32px rgba(35, 31, 32, 0.08), 0 1px 2px rgba(35, 31, 32, 0.06);
+  --sombra-vidrio: var(--sombra-elevada);
 }
 
 @media (max-width: 640px) {

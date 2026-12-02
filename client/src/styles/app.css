@@ -99,12 +99,20 @@ h3 {
   outline-offset: 2px;
 }
 
+/* Movimiento reducido: nada se desplaza ni escala; color y opacidad cambian en 150 ms */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition-property: opacity, color, background-color, border-color !important;
+    transition-duration: 150ms !important;
+  }
+
+  .item-card:hover,
+  .item-card:hover .item-media img,
+  .btn:active:not(:disabled) {
+    transform: none !important;
   }
 }
 
@@ -244,7 +252,7 @@ h3 {
   border: none;
   border-bottom: 3px solid transparent;
   background: transparent;
-  transition: color 0.15s var(--curva-salida), border-color 0.15s var(--curva-salida);
+  transition: color 0.15s var(--curva-entrada), border-color 0.15s var(--curva-entrada);
   color: var(--color-texto-secundario);
   font-family: var(--fuente-base);
   font-size: var(--texto-base);
@@ -358,8 +366,8 @@ h3 {
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: background-color 0.15s var(--curva-salida), border-color 0.15s var(--curva-salida),
-    box-shadow 0.2s var(--curva-salida), transform 0.15s var(--curva-salida);
+  transition: background-color 0.15s var(--curva-entrada), border-color 0.15s var(--curva-entrada),
+    box-shadow 0.2s var(--curva-entrada), transform 0.15s var(--curva-entrada);
   text-decoration: none;
 }
 
@@ -459,7 +467,7 @@ h3 {
   color: var(--color-texto);
   font-family: var(--fuente-base);
   font-size: var(--texto-base);
-  transition: border-color 0.15s var(--curva-salida), background-color 0.15s var(--curva-salida);
+  transition: border-color 0.15s var(--curva-entrada), background-color 0.15s var(--curva-entrada);
 }
 
 .input:hover,
@@ -624,7 +632,7 @@ h3 {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: transform 0.3s var(--curva-salida), box-shadow 0.3s var(--curva-salida);
+  transition: transform 0.3s var(--curva-entrada), box-shadow 0.3s var(--curva-entrada);
 }
 
 .item-card:hover {
@@ -648,7 +656,7 @@ h3 {
   height: 100%;
   object-fit: contain;
   display: block;
-  transition: transform 0.4s var(--curva-salida);
+  transition: transform 0.4s var(--curva-entrada);
 }
 
 .item-card:hover .item-media img {
@@ -710,7 +718,7 @@ h3 {
   font-size: var(--texto-ayuda);
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s var(--curva-salida), color 0.2s var(--curva-salida), border-color 0.2s var(--curva-salida);
+  transition: background-color 0.2s var(--curva-entrada), color 0.2s var(--curva-entrada), border-color 0.2s var(--curva-entrada);
 }
 
 .seg-tab:hover:not(.active) {
@@ -778,7 +786,7 @@ h3 {
   background-color: rgba(35, 31, 32, 0.32);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  animation: aparecer 0.2s var(--curva-salida);
+  animation: aparecer 0.2s var(--curva-entrada);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -793,7 +801,7 @@ h3 {
   background-color: var(--vidrio-denso);
   border-radius: var(--radio-mosaico);
   padding: var(--espacio-5);
-  animation: elevar 0.35s var(--curva-salida);
+  animation: elevar 0.35s var(--curva-entrada);
 }
 
 @keyframes aparecer {
@@ -828,7 +836,7 @@ h3 {
   color: var(--color-texto);
   border-radius: var(--radio-mosaico);
   padding: var(--espacio-4);
-  animation: elevar 0.3s var(--curva-salida);
+  animation: elevar 0.3s var(--curva-entrada);
 }
 
 .notif-item {
@@ -932,7 +940,7 @@ h3 {
 }
 
 .data-table tbody tr {
-  transition: background-color 0.15s var(--curva-salida);
+  transition: background-color 0.15s var(--curva-entrada);
 }
 
 .data-table tbody tr:hover {
