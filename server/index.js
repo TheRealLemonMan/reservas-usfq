@@ -1442,9 +1442,14 @@ app.patch('/api/notifications/:id/read', requireAuth, async (req, res) => {
 
 app.get('/api/ratings', requireAuth, async (req, res) => {
   try {
-    let query = supabaseAdmin.from('ratings').select('*').order('created_at', { ascending: false });
-    if (req.profile.role !== 'admin') {
-      query = query.eq('rater_id', req.profile.id);
+    // Admin: todas. Usuario: las de sus reservas (las que dio y la que el admin le dio).
+    const isAdmin = req.profile.role === 'admin';
+    let query = supabaseAdmin
+      .from('ratings')
+      .select(isAdmin ? '*' : '*, reservations!inner(user_id)')
+      .order('created_at', { ascending: false });
+    if (!isAdmin) {
+      query = query.eq('reservations.user_id', req.profile.id);
     }
     const { data, error } = await query;
     if (error) return res.status(500).json({ error: error.message });
