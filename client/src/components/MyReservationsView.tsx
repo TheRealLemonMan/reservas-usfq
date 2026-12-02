@@ -94,12 +94,12 @@ export function MyReservationsView({
               <article key={res.id} className="card stack-sm">
                 <div className="row-between">
                   <div className="row-wrap">
-                    <strong style={{ fontSize: 'var(--texto-destacado)' }}>
+                    <strong className="texto-destacado num">
                       {res.code}
                     </strong>
                     <ReservationStatusPill status={res.status} lang={lang} />
                   </div>
-                  <span className="helper-text">
+                  <span className="helper-text num">
                     {formatRangeDisplay(res.pickup_at, res.return_at, lang)}
                   </span>
                 </div>

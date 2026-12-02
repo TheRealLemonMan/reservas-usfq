@@ -524,13 +524,13 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                   <article key={res.id} className="card stack-sm">
                     <div className="row-between">
                       <div className="row-wrap">
-                        <strong>{res.code}</strong>
+                        <strong className="num">{res.code}</strong>
                         <ReservationStatusPill status={res.status} lang={lang} />
                         <span>
                           {res.profiles?.full_name} ({res.profiles?.email})
                         </span>
                       </div>
-                      <span className="helper-text">
+                      <span className="helper-text num">
                         {formatRangeDisplay(res.pickup_at, res.return_at, lang)}
                       </span>
                     </div>
@@ -664,13 +664,13 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                   <article key={res.id} className="card stack-sm">
                     <div className="row-between">
                       <div className="row-wrap">
-                        <strong>{res.code}</strong>
+                        <strong className="num">{res.code}</strong>
                         <ReservationStatusPill status={res.status} lang={lang} />
                         <span>
                           {res.profiles?.full_name} ({res.profiles?.email})
                         </span>
                       </div>
-                      <span className="helper-text">
+                      <span className="helper-text num">
                         {formatRangeDisplay(res.pickup_at, res.return_at, lang)}
                       </span>
                     </div>
@@ -1178,7 +1178,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
               {reservations.slice(0, 15).map((r) => (
                 <div key={r.id} className="row-between cart-item-row">
                   <div className="row-wrap">
-                    <strong>{r.code}</strong>
+                    <strong className="num">{r.code}</strong>
                     <ReservationStatusPill status={r.status} lang={lang} />
                     <span className="helper-text">{r.profiles?.full_name}</span>
                   </div>

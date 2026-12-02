@@ -82,11 +82,11 @@ export function CartPanel({
           <ShoppingCart size={20} aria-hidden="true" />
           <h2>{t.cartTitle}</h2>
         </div>
-        {items.length > 0 && <span className="pill pill-neutro">{items.length}</span>}
+        {items.length > 0 && <span className="pill pill-neutro num">{items.length}</span>}
       </div>
 
       {pickupIso && returnIso && (
-        <p className="helper-text">{formatRangeDisplay(pickupIso, returnIso, lang)}</p>
+        <p className="helper-text num">{formatRangeDisplay(pickupIso, returnIso, lang)}</p>
       )}
 
       {items.length > 0 && remainingMs !== null && (
@@ -96,7 +96,7 @@ export function CartPanel({
         >
           <Clock size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
           <div className="stack-sm">
-            <span style={{ fontSize: 'var(--texto-ayuda)', fontWeight: 600 }}>
+            <span className="etiqueta-fuerte num">
               {formatT(t.cartExpirySoon, { time: countdownText })}
             </span>
             <span className="helper-text">{t.cartExpiryInfo}</span>
