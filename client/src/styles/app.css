@@ -268,7 +268,7 @@ h3 {
   border: none;
   border-bottom: 3px solid transparent;
   background: transparent;
-  transition: color 0.15s var(--curva-entrada), border-color 0.15s var(--curva-entrada);
+  transition: color var(--duracion-corta) var(--curva-entrada), border-color var(--duracion-corta) var(--curva-entrada);
   color: var(--color-texto-secundario);
   font-family: var(--fuente-base);
   font-size: var(--texto-base);
@@ -388,8 +388,8 @@ h3 {
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: background-color 0.15s var(--curva-entrada), border-color 0.15s var(--curva-entrada),
-    box-shadow 0.2s var(--curva-entrada), transform 0.15s var(--curva-entrada);
+  transition: background-color var(--duracion-corta) var(--curva-entrada), border-color var(--duracion-corta) var(--curva-entrada),
+    box-shadow 0.2s var(--curva-entrada), transform var(--duracion-corta) var(--curva-entrada);
   text-decoration: none;
 }
 
@@ -489,7 +489,7 @@ h3 {
   color: var(--color-texto);
   font-family: var(--fuente-base);
   font-size: var(--texto-base);
-  transition: border-color 0.15s var(--curva-entrada), background-color 0.15s var(--curva-entrada);
+  transition: border-color var(--duracion-corta) var(--curva-entrada), background-color var(--duracion-corta) var(--curva-entrada);
 }
 
 .input:hover,
@@ -647,7 +647,8 @@ h3 {
   }
 }
 
-@media (min-width: 1024px) {
+/* 3 columnas solo desde 1280 px: entre 1024 y 1279 el carrito lateral deja mosaicos demasiado angostos para «Agregar a la reserva» */
+@media (min-width: 1280px) {
   .items-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1057,7 +1058,6 @@ h3 {
 /* Mientras se consulta disponibilidad, la rejilla se atenúa en vez de mostrar «Cargando…» */
 .items-grid.cargando {
   opacity: 0.55;
-  pointer-events: none;
 }
 
 .items-grid {
@@ -1106,7 +1106,7 @@ h3 {
 }
 
 .data-table tbody tr {
-  transition: background-color 0.15s var(--curva-entrada);
+  transition: background-color var(--duracion-corta) var(--curva-entrada);
 }
 
 .data-table tbody tr:hover {

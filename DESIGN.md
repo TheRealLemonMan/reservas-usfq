@@ -80,7 +80,7 @@ Fuente web gratuita de Google Fonts, sustituta de Helvetica Neue (la tipografía
 | Texto general, botones y campos | `--texto-base` | 16 px | 400 (600 en botones) |
 | Ayudas, fechas, pastillas y etiquetas (mínimo) | `--texto-ayuda` | 14 px | 400, 500 o 600 |
 
-Interlineado 1,5 (1,1–1,2 en títulos). Los títulos grandes llevan espaciado de letra negativo (−0,02 a −0,03 em) y `text-wrap: balance`. Fechas, horas, cantidades y códigos (`R-00482`) usan cifras tabulares (`font-variant-numeric: tabular-nums`). Ningún texto por debajo de 14 px; la única excepción son los números de los contadores (carrito, pestañas) y las iniciales del avatar, que repiten información que ya está en texto. Los campos de formulario usan 16 px para que el celular no haga zoom. El serif Baskerville del manual se reserva para el logotipo; no se usa en la interfaz.
+Interlineado 1,55 en el cuerpo (1,1 en h1, 1,3 en h3). Los títulos llevan espaciado de letra negativo: −0,035 em en h1, −0,025 em en h2 y −0,015 em en h3, y `text-wrap: balance`. Fechas, horas, cantidades y códigos (`R-00482`) usan cifras tabulares (`font-variant-numeric: tabular-nums`). Ningún texto por debajo de 14 px; la única excepción son los números de los contadores (carrito, pestañas) y las iniciales del avatar, que repiten información que ya está en texto. Los campos de formulario usan 16 px para que el celular no haga zoom. El serif Baskerville del manual se reserva para el logotipo; no se usa en la interfaz.
 
 ## Espacio y forma
 
@@ -99,7 +99,7 @@ Interlineado 1,5 (1,1–1,2 en títulos). Los títulos grandes llevan espaciado 
 - **Sombras:** elevaciones sutiles con Negro USFQ, nunca bordes pesados: `--sombra-elevada` (`0 1px 2px` al 4 % + `0 8px 24px -4px` al 6 %) en reposo y `--sombra-elevada-hover` al pasar el cursor sobre un mosaico. Las superficies de vidrio usan `--sombra-vidrio` (= `--sombra-elevada`) junto con `--vidrio-brillo`. Fuera de eso se separa con espacio y bordes de 1 px.
 - **Movimiento:** dos curvas y tres duraciones. `--curva-entrada` (`cubic-bezier(0.22, 1, 0.36, 1)`) para entradas y hover; `--curva-panel` (`cubic-bezier(0.32, 0.72, 0, 1)`) para modales, hojas e indicadores que se deslizan. `--duracion-corta` 180 ms (botones, colores), `--duracion-media` 320 ms (hover, pestañas, estados), `--duracion-larga` 480 ms (entradas y hojas). Solo se animan `transform` y `opacity` (y el color de las pastillas al cambiar de estado). Con `prefers-reduced-motion` nada se desplaza ni escala: los cambios de color y opacidad duran 150 ms y las animaciones se omiten.
 - **Área táctil:** todo elemento interactivo mide al menos 44 × 44 px.
-- **Ancho:** móvil desde 360 px; contenido centrado con un máximo de 1168 px. La rejilla de equipos tiene 2 columnas en el celular y 4 en escritorio.
+- **Ancho:** móvil desde 360 px; contenido centrado con un máximo de 1168 px. La rejilla de equipos tiene 1 columna en el celular, 2 desde 640 px y 3 desde 1280 px (entre 1024 y 1279 px el carrito lateral la deja angosta). Las tarjetas llevan 28 px de relleno (24 px bajo 640 px), el cuerpo de cada mosaico 16/20 px y la página deja 112 px abajo para la barra del carrito móvil.
 
 ## Vidrio líquido
 
@@ -283,7 +283,7 @@ Mosaico blanco con `--radio-mosaico` y `--sombra-mosaico`: foto grande arriba (r
 - **Mantenimiento:** al estudiante se le muestra «No disponible» con la nota de mantenimiento en `--estado-aviso`. Dañado y extraviado se ven solo como «No disponible», sin nota.
 - **Espacio (aulas, estudios, laboratorios):** si el usuario no es profesor, pastilla «Solo profesores», sin botón, y la línea «Tu perfil es de estudiante».
 - **Sin foto:** marcador honesto con icono y «Foto pendiente», nunca una imagen inventada.
-- **Cargando:** mosaicos esqueleto con las mismas medidas. **Vacío:** «No hay equipos disponibles en ese horario. Prueba otra fecha o franja.» con botón secundario «Cambiar fecha».
+- **Cargando:** mosaicos esqueleto con las mismas medidas. **Vacío:** «No hay equipos disponibles en ese horario. Prueba otra fecha o franja.» con botón secundario «Limpiar filtros».
 
 ### Detalle de producto
 
