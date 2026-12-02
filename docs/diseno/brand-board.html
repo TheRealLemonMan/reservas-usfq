@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        /* Mismos valores que DESIGN.md › Tokens en CSS (nombres cortos solo en este archivo) */
         :root {
             --p: #e11b22;
             --ph: #b3151b;
@@ -31,314 +32,188 @@
             --nef: #ecedee;
             --f: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
             --r: 8px;
-            --rt: 12px
+            --rt: 12px;
+            --rm: 18px;
+            --sm: 0 2px 12px rgba(35, 31, 32, .06);
+            --smh: 0 10px 30px rgba(35, 31, 32, .12);
+            --curva: cubic-bezier(.16, 1, .3, 1);
+            --vd: rgba(255, 255, 255, .68);
+            --vdd: rgba(255, 255, 255, .84);
+            --vb: rgba(255, 255, 255, .72);
+            --vh: rgba(35, 31, 32, .16);
+            --vblur: blur(22px) saturate(170%);
+            --vbr: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(35, 31, 32, .05);
+            --sv: 0 8px 32px rgba(35, 31, 32, .08), 0 1px 2px rgba(35, 31, 32, .06);
+            --vitrina: 3.5rem;
+            --titular: 1.75rem
         }
 
-        * {
-            box-sizing: border-box
+        * { box-sizing: border-box }
+
+        body { margin: 0; font: 400 16px/1.5 var(--f); color: var(--tx); caret-color: var(--p); background: radial-gradient(44vmax 34vmax at 4% 8%, rgba(225, 27, 34, .2), transparent 70%), radial-gradient(40vmax 30vmax at 96% 30%, rgba(35, 31, 32, .1), transparent 70%), radial-gradient(48vmax 34vmax at 66% 104%, rgba(225, 27, 34, .16), transparent 70%), var(--bg); background-attachment: fixed }
+
+        ::selection { background: rgba(225, 27, 34, .18); color: var(--tx) }
+
+        header { background: var(--p); color: #fff; padding: 48px 24px }
+
+        .w { max-width: 1040px; margin: 0 auto }
+
+        .logo { display: inline-block; font: 700 28px/1 Georgia, "Libre Baskerville", serif; letter-spacing: .04em; border: 2px solid #fff; padding: 8px 14px; margin-bottom: 24px }
+
+        .note { font-size: 14px }
+
+        h1 { font-size: var(--vitrina); line-height: 1.05; letter-spacing: -.03em; margin: 0 0 8px }
+
+        h2 { font-size: var(--titular); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 16px }
+
+        h2 span, .dos { color: var(--t2) }
+
+        h3 { font-size: 20px; letter-spacing: -.015em; margin: 32px 0 12px }
+
+        section { padding: 56px 24px }
+
+        .num { font-variant-numeric: tabular-nums }
+
+        .kw { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px }
+
+        .kw span { background: #fff; color: var(--tx); border-radius: 999px; padding: 4px 16px; font-weight: 600 }
+
+        .g { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) }
+
+        .sw { background: var(--vd); -webkit-backdrop-filter: var(--vblur); backdrop-filter: var(--vblur); border: 1px solid var(--vb); box-shadow: var(--vbr), var(--sv); border-radius: var(--rm); overflow: hidden }
+
+        .sw i { display: block; height: 64px }
+
+        .sw div { padding: 12px 14px; font-size: 14px }
+
+        .sw b { display: block; font-size: 16px }
+
+        .t2 { color: var(--t2); font-size: 14px }
+
+        .card { background: var(--vd); -webkit-backdrop-filter: var(--vblur); backdrop-filter: var(--vblur); border: 1px solid var(--vb); box-shadow: var(--vbr), var(--sv); border-radius: var(--rm); padding: 24px }
+
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 600 16px var(--f); min-height: 44px; padding: 0 22px; border-radius: 999px; border: 1px solid transparent; cursor: pointer; transition: background-color .15s, border-color .15s, transform .15s }
+
+        .btn:active { transform: scale(.98) }
+
+        .b1 { background: var(--p); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), inset 0 -1px 0 rgba(35, 31, 32, .2), 0 6px 18px rgba(225, 27, 34, .28) }
+        .b1:hover { background: var(--ph) }
+        .bo { background: var(--tx); color: #fff }
+        .b2 { background: var(--vdd); -webkit-backdrop-filter: var(--vblur); backdrop-filter: var(--vblur); box-shadow: var(--vbr); color: var(--tx); border-color: var(--bc) }
+        .b2:hover { border-color: var(--tx) }
+        .b3 { background: var(--er); color: #fff }
+        .b4 { background: var(--nef); color: var(--t2); cursor: not-allowed }
+        .bs { padding: 0 16px; font-size: 14px }
+
+        .link { color: var(--en); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; background: none; border: 0; padding: 0; min-height: 44px; font: inherit; cursor: pointer }
+        .link.er { color: var(--er); background: none }
+
+        :focus-visible { outline: 3px solid var(--fo); outline-offset: 2px }
+        header :focus-visible { outline-color: #fff }
+
+        label { display: block; font: 600 14px var(--f); margin-bottom: 8px }
+
+        input { font: 400 16px var(--f); min-height: 44px; width: 100%; padding: 8px 14px; border: 1px solid var(--bc); border-radius: var(--rt); background: var(--vdd); box-shadow: inset 0 1px 2px rgba(35, 31, 32, .06); color: var(--tx) }
+
+        .err input { border-color: var(--er) }
+
+        .msg { font-size: 14px; color: var(--er); margin-top: 8px }
+
+        .pill { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 4px 12px; font: 600 14px var(--f); white-space: nowrap }
+        .ok { background: var(--okf); color: var(--ok) }
+        .av { background: var(--avf); color: var(--av) }
+        .er { background: var(--erf); color: var(--er) }
+        .in { background: var(--inf); color: var(--in) }
+        .ne { background: var(--nef); color: var(--ne) }
+        .so { background: var(--er); color: #fff }
+
+        .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center }
+
+        .seg { display: inline-grid; grid-auto-flow: column; max-width: 100%; overflow-x: auto; background: var(--vdd); -webkit-backdrop-filter: var(--vblur); backdrop-filter: var(--vblur); box-shadow: var(--vbr); border: 1px solid var(--vb); border-radius: 10px; padding: 3px; gap: 3px }
+        .seg button { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--r); background: transparent; font: 500 14px var(--f); color: var(--t2); cursor: pointer }
+        .seg button[aria-pressed="true"] { background: #fff; color: var(--tx); font-weight: 600; box-shadow: 0 1px 3px rgba(35, 31, 32, .14) }
+        .seg .cuenta { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; background: var(--p); color: #fff; font-size: 11px; font-weight: 700; margin-left: 6px; padding: 0 5px }
+
+        .dia { width: 72px; padding: 12px 0; text-align: center; background: #fff; border: 1px solid var(--bc); border-radius: 14px; display: inline-grid; gap: 2px; font: inherit; color: var(--tx); cursor: pointer }
+        .dia .s { font-size: 14px; color: var(--t2) }
+        .dia .d { font-size: 22px; font-weight: 700; letter-spacing: -.02em }
+        .hora { min-height: 44px; min-width: 76px; padding: 0 14px; background: #fff; border: 1px solid var(--bc); border-radius: 999px; font: 500 16px var(--f); color: var(--tx); cursor: pointer }
+        .dia[aria-pressed="true"], .hora[aria-pressed="true"] { border: 2px solid var(--p); box-shadow: 0 0 0 1px var(--p) inset }
+        .dia[disabled], .hora[disabled] { opacity: .45; cursor: not-allowed }
+
+        .mos { background: var(--vd); -webkit-backdrop-filter: var(--vblur); backdrop-filter: var(--vblur); border: 1px solid var(--vb); box-shadow: var(--vbr), var(--sv); border-radius: var(--rm); overflow: hidden; display: flex; flex-direction: column; transition: box-shadow .3s var(--curva), transform .3s var(--curva) }
+        .mos:hover { box-shadow: var(--smh); transform: translateY(-2px) }
+        .mos .foto { background: #fff; aspect-ratio: 4 / 3; display: grid; place-items: center; color: var(--t2); font-size: 14px; border-bottom: 1px solid var(--nef) }
+        .mos .cuerpo { padding: 16px 18px 18px; display: grid; gap: 8px }
+        .mos h4, .mos .nombre { margin: 0; font-weight: 700; font-size: 17px; letter-spacing: -.01em }
+
+        .unidad { text-align: left; min-height: 72px; padding: 12px 16px; background: #fff; border: 1px solid var(--bc); border-radius: 14px; display: grid; gap: 2px; font: inherit; color: var(--tx); cursor: pointer }
+        .unidad span { font-size: 14px; color: var(--t2) }
+        .unidad[aria-pressed="true"] { border: 2px solid var(--ok); background: var(--okf); box-shadow: 0 0 0 1px var(--ok) inset; color: var(--ok) }
+        .unidad[aria-pressed="true"] span { color: var(--ok); font-weight: 600 }
+        .unidad[disabled] { border-style: dashed; color: var(--t2); cursor: not-allowed }
+
+        .stepper { display: inline-flex; align-items: center; border: 1px solid var(--bc); border-radius: 999px; background: #fff }
+        .stepper button { width: 44px; height: 44px; border: 0; background: none; border-radius: 999px; font: 600 20px var(--f); color: var(--tx); cursor: pointer }
+        .stepper output { min-width: 28px; text-align: center; font-weight: 600 }
+
+        .pasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px }
+        .paso { position: relative; padding-top: 32px; font-size: 14px; color: var(--t2) }
+        .paso::before { content: ""; position: absolute; top: 11px; left: 24px; right: 0; height: 2px; background: var(--bd) }
+        .paso:last-child::before { display: none }
+        .paso.hecho::before { background: var(--tx) }
+        .paso .punto { position: absolute; top: 0; left: 0; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid var(--bc); display: grid; place-items: center; font-size: 12px; color: #fff }
+        .paso.hecho .punto { background: var(--tx); border-color: var(--tx) }
+        .paso.actual .punto { border-color: var(--p); border-width: 7px }
+        .paso.hecho, .paso.actual { color: var(--tx); font-weight: 600 }
+
+        .estrellas { color: var(--tx); letter-spacing: 2px }
+
+        .ph { width: 340px; max-width: 100%; margin: 0 auto; background: radial-gradient(240px 200px at 0% 0%, rgba(225, 27, 34, .2), transparent 70%), radial-gradient(260px 220px at 100% 100%, rgba(225, 27, 34, .16), transparent 70%), var(--bg); border: 8px solid var(--tx); border-radius: 32px; overflow: hidden }
+        .ph .top { background: var(--p); color: #fff; padding: 12px 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center }
+        .ph .top .lg { border: 1.5px solid #fff; font: 700 13px Georgia, serif; padding: 2px 6px; margin-right: 8px }
+        .ph .in2 { padding: 16px }
+        .ph .rej { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px }
+        .ph .mos .cuerpo { padding: 10px 12px 12px; gap: 6px }
+        .ph .mos .nombre { font-size: 15px }
+
+        .bar { background: var(--vdd); -webkit-backdrop-filter: var(--vblur); backdrop-filter: var(--vblur); box-shadow: var(--vbr); border: 1px solid var(--vb); margin: 0 10px 10px; border-radius: var(--rm); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(35, 31, 32, .12) }
+
+        table { width: 100%; border-collapse: collapse; background: var(--vd); -webkit-backdrop-filter: var(--vblur); backdrop-filter: var(--vblur); border: 1px solid var(--vb); box-shadow: var(--vbr), var(--sv); border-radius: var(--rm); overflow: hidden }
+        td, th { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--bd); vertical-align: top }
+        th { font-size: 14px; font-weight: 600; color: var(--t2) }
+        .good { border-left: 4px solid var(--ok) }
+        .bad { border-left: 4px solid var(--er) }
+
+        .sc { overflow-x: auto }
+
+        code { font-size: 14px; background: var(--nef); border-radius: 4px; padding: 1px 5px }
+
+        @media (max-width: 640px) {
+            :root { --vitrina: 2.5rem; --titular: 1.375rem }
+            section { padding: 40px 16px }
+            .pasos { grid-template-columns: repeat(2, 1fr); row-gap: 16px }
         }
 
-        body {
-            margin: 0;
-            font: 400 16px/1.5 var(--f);
-            color: var(--tx);
-            background: var(--bg)
+        @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+            :root { --vd: #fff; --vdd: #fff; --vb: var(--bd); --vblur: none }
         }
 
-        header {
-            background: var(--p);
-            color: #fff;
-            padding: 48px 24px
+        @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+            :root { --vd: #fff; --vdd: #fff; --vb: var(--bd) }
         }
 
-        .w {
-            max-width: 1040px;
-            margin: 0 auto
-        }
+        .vidrio-demo { position: relative; border-radius: 24px; padding: 40px 24px; overflow: hidden; background: radial-gradient(320px 240px at 12% 20%, rgba(225, 27, 34, .55), transparent 70%), radial-gradient(300px 240px at 88% 80%, rgba(35, 31, 32, .35), transparent 70%), var(--bg) }
+        .capa { border-radius: var(--rm); padding: 20px }
+        .capa b { display: block; font-size: 17px }
+        .capa.v1 { background: var(--vd); -webkit-backdrop-filter: var(--vblur); backdrop-filter: var(--vblur); border: 1px solid var(--vb); box-shadow: var(--vbr), var(--sv) }
+        .capa.v2 { background: var(--vdd); -webkit-backdrop-filter: var(--vblur); backdrop-filter: var(--vblur); box-shadow: var(--vbr); border: 1px solid var(--vb) }
+        .capa.v3 { background: var(--p); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(35, 31, 32, .18), 0 8px 24px rgba(225, 27, 34, .18) }
+        .capa.v3 .t2 { color: #fff }
+        .hund { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; margin-top: 10px; border-radius: 999px; background: var(--vh); border: 1px solid rgba(255, 255, 255, .34); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); color: #fff; font: 600 14px var(--f) }
 
-        .logo {
-            display: inline-block;
-            font: 700 28px/1 Georgia, "Libre Baskerville", serif;
-            letter-spacing: .04em;
-            border: 2px solid #fff;
-            padding: 8px 14px;
-            margin-bottom: 24px
-        }
-
-        .note {
-            font-size: 14px
-        }
-
-        h1 {
-            font-size: 40px;
-            line-height: 1.2;
-            margin: 0 0 8px
-        }
-
-        h2 {
-            font-size: 24px;
-            line-height: 1.2;
-            margin: 0 0 16px
-        }
-
-        h3 {
-            font-size: 18px;
-            margin: 0 0 8px
-        }
-
-        section {
-            padding: 40px 24px;
-            border-bottom: 1px solid var(--bd)
-        }
-
-        .kw {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-top: 16px
-        }
-
-        .kw span {
-            background: #fff;
-            color: var(--tx);
-            border-radius: 999px;
-            padding: 4px 16px;
-            font-weight: 600
-        }
-
-        .g {
-            display: grid;
-            gap: 16px;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))
-        }
-
-        .sw {
-            background: var(--su);
-            border: 1px solid var(--bd);
-            border-radius: var(--rt);
-            overflow: hidden
-        }
-
-        .sw i {
-            display: block;
-            height: 64px
-        }
-
-        .sw div {
-            padding: 12px;
-            font-size: 14px
-        }
-
-        .sw b {
-            display: block;
-            font-size: 16px
-        }
-
-        .t2 {
-            color: var(--t2);
-            font-size: 14px
-        }
-
-        .card {
-            background: var(--su);
-            border: 1px solid var(--bd);
-            border-radius: var(--rt);
-            padding: 24px;
-            box-shadow: 0 1px 3px rgba(35, 31, 32, .12)
-        }
-
-        .btn {
-            font: 600 18px var(--f);
-            min-height: 44px;
-            padding: 12px 24px;
-            border-radius: var(--r);
-            border: 1px solid transparent;
-            cursor: pointer
-        }
-
-        .b1 {
-            background: var(--p);
-            color: #fff
-        }
-
-        .b2 {
-            background: #fff;
-            color: var(--tx);
-            border-color: var(--tx)
-        }
-
-        .b3 {
-            background: var(--er);
-            color: #fff
-        }
-
-        .b4 {
-            background: var(--nef);
-            color: var(--t2);
-            cursor: not-allowed
-        }
-
-        .btn:focus-visible,
-        input:focus-visible,
-        select:focus-visible {
-            outline: 3px solid var(--fo);
-            outline-offset: 2px
-        }
-
-        label {
-            display: block;
-            font: 500 14px var(--f);
-            margin-bottom: 8px
-        }
-
-        input,
-        select {
-            font: 400 16px var(--f);
-            min-height: 44px;
-            width: 100%;
-            padding: 8px 12px;
-            border: 1px solid var(--bc);
-            border-radius: var(--r);
-            background: #fff;
-            color: var(--tx)
-        }
-
-        .err input {
-            border-color: var(--er)
-        }
-
-        .msg {
-            font-size: 14px;
-            color: var(--er);
-            margin-top: 8px
-        }
-
-        .pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            border-radius: 999px;
-            padding: 4px 12px;
-            font: 600 14px var(--f)
-        }
-
-        .ok {
-            background: var(--okf);
-            color: var(--ok)
-        }
-
-        .av {
-            background: var(--avf);
-            color: var(--av)
-        }
-
-        .er {
-            background: var(--erf);
-            color: var(--er)
-        }
-
-        .in {
-            background: var(--inf);
-            color: var(--in)
-        }
-
-        .ne {
-            background: var(--nef);
-            color: var(--ne)
-        }
-
-        .so {
-            background: var(--er);
-            color: #fff
-        }
-
-        .row {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            align-items: center
-        }
-
-        .ph {
-            width: 340px;
-            max-width: 100%;
-            margin: 0 auto;
-            background: #fff;
-            border: 8px solid var(--tx);
-            border-radius: 32px;
-            overflow: hidden
-        }
-
-        .ph .top {
-            background: var(--p);
-            color: #fff;
-            padding: 12px 16px;
-            font-weight: 700
-        }
-
-        .ph .in2 {
-            padding: 16px;
-            background: var(--bg)
-        }
-
-        .ph .it {
-            background: #fff;
-            border: 1px solid var(--bd);
-            border-radius: var(--rt);
-            padding: 12px;
-            margin-top: 12px;
-            display: flex;
-            gap: 12px
-        }
-
-        .ph .img {
-            width: 64px;
-            height: 64px;
-            border-radius: var(--r);
-            background: var(--nef);
-            flex: none
-        }
-
-        .bar {
-            background: #fff;
-            border-top: 1px solid var(--bd);
-            padding: 12px 16px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-shadow: 0 -1px 3px rgba(35, 31, 32, .12)
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            background: #fff;
-            border-radius: var(--rt);
-            overflow: hidden
-        }
-
-        td,
-        th {
-            padding: 12px;
-            text-align: left;
-            border-bottom: 1px solid var(--bd);
-            vertical-align: top
-        }
-
-        th {
-            background: var(--nef)
-        }
-
-        .good {
-            border-left: 4px solid var(--ok)
-        }
-
-        .bad {
-            border-left: 4px solid var(--er)
-        }
-
-        .sc {
-            overflow-x: auto
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition: none !important; animation: none !important }
         }
     </style>
 </head>
@@ -350,21 +225,25 @@
             <p class="note">Marcador de posición: reemplazar por el logotipo oficial con siglas del Manual de Identidad
                 USFQ 2024.</p>
             <h1>Reservas USFQ</h1>
-            <p style="font-size:20px;margin:0">Reservar un equipo o un espacio debe sentirse como pedir algo en una
+            <p style="font-size:20px;line-height:1.5;margin:0">Reservar un equipo o un espacio debe sentirse como pedir algo en una
                 tienda en línea: claro, rápido y sin sorpresas.</p>
             <div class="kw"><span>Claro</span><span>Rápido</span><span>Confiable</span></div>
-            <p class="note" style="margin-top:16px">Nombre de trabajo, provisional. Dirección visual: moderna y
-                funcional, dentro de la marca USFQ.</p>
+            <p class="note" style="margin-top:16px">Nombre de trabajo, provisional. Dirección visual «Tienda» en vidrio
+                líquido: fotos grandes, titulares en dos tonos y láminas de vidrio claro sobre una luz ambiental roja y
+                negra, dentro de la marca USFQ.
+                Prototipo: <code style="background:rgba(255,255,255,.18);color:#fff">docs/diseno/propuesta-tienda/</code>.</p>
         </div>
     </header>
 
     <section>
         <div class="w">
-            <h2>Paleta</h2>
-            <p class="t2">Rojo, negro y blanco del manual USFQ 2024. Todo texto cumple 4,5:1 o más sobre su fondo.</p>
+            <h2>Paleta. <span>Sin colores nuevos.</span></h2>
+            <p class="t2">Rojo, negro y blanco del manual USFQ 2024. Todo texto cumple 4,5:1 o más sobre su fondo. Las
+                sombras, el vidrio y la luz ambiental son el Blanco, el Negro y el Rojo USFQ con transparencia.</p>
             <div class="g">
                 <div class="sw"><i style="background:var(--p)"></i>
-                    <div><b>Rojo USFQ</b>#E11B22<br>Botón primario, barra superior. Blanco encima: 4,79:1</div>
+                    <div><b>Rojo USFQ</b>#E11B22<br>Barra superior, botón primario, día y hora elegidos, paso actual.
+                        Blanco encima: 4,79:1</div>
                 </div>
                 <div class="sw"><i style="background:var(--ph)"></i>
                     <div><b>Rojo oscuro</b>#B3151B<br>Hover y presionado. Blanco encima: 6,9:1</div>
@@ -373,88 +252,199 @@
                     <div><b>Rojo enlace</b>#C41B1E<br>Enlaces y texto rojo. Sobre blanco: 5,96:1</div>
                 </div>
                 <div class="sw"><i style="background:var(--tx)"></i>
-                    <div><b>Negro USFQ</b>#231F20<br>Texto principal. Sobre blanco: 16,3:1</div>
+                    <div><b>Negro USFQ</b>#231F20<br>Texto, botón oscuro, filtro activo, sombras. Sobre blanco: 16,3:1
+                    </div>
                 </div>
                 <div class="sw"><i style="background:var(--t2)"></i>
-                    <div><b>Gris tinta</b>#5C5F62<br>Ayudas y fechas. Sobre blanco: 6,43:1</div>
+                    <div><b>Gris tinta</b>#5C5F62<br>Segunda parte de los titulares, ayudas y fechas. Sobre blanco:
+                        6,43:1</div>
                 </div>
                 <div class="sw"><i style="background:var(--bg);border-bottom:1px solid var(--bd)"></i>
                     <div><b>Gris claro</b>#F5F5F5<br>Fondo de página</div>
                 </div>
                 <div class="sw"><i style="background:#fff;border-bottom:1px solid var(--bd)"></i>
-                    <div><b>Blanco</b>#FFFFFF<br>Tarjetas y formularios</div>
+                    <div><b>Blanco</b>#FFFFFF<br>Mosaicos, resúmenes y texto sobre la barra roja</div>
                 </div>
                 <div class="sw"><i style="background:var(--fo)"></i>
-                    <div><b>Azul foco</b>#1D4F91<br>Anillo de foco del teclado</div>
+                    <div><b>Azul foco</b>#1D4F91<br>Anillo de foco de 3 px (blanco dentro de la barra roja)</div>
                 </div>
             </div>
-            <h3 style="margin-top:24px">Estados</h3>
-            <div class="row"><span class="pill ok">Éxito / Disponible</span><span class="pill av">Aviso / En
-                    revisión</span><span class="pill er">Error / Rechazada</span><span class="pill in">En
+            <h3>Estados</h3>
+            <div class="row"><span class="pill ok">✓ Éxito / Disponible / Elegido</span><span class="pill av">⏱ Aviso / En
+                    revisión</span><span class="pill er">✕ Error / Rechazada</span><span class="pill in">▣ En
                     curso</span><span class="pill ne">Neutro</span></div>
-            <p class="t2">El rojo de marca nunca indica error. Los errores usan #B3261E.</p>
+            <p class="t2">El rojo de marca nunca indica error: los errores y las acciones destructivas usan #B3261E. El
+                dispositivo elegido va en verde «ok», no en rojo.</p>
         </div>
     </section>
 
     <section>
         <div class="w">
-            <h2>Tipografía</h2>
+            <h2>Tipografía. <span>Titulares en dos tonos.</span></h2>
             <p class="t2">Inter (Google Fonts), sustituta web de Helvetica Neue del manual. Baskerville queda solo para
-                el logotipo.</p>
+                el logotipo. Fechas, horas y códigos con cifras tabulares.</p>
             <div class="card sc">
-                <div style="font:700 32px/1.2 var(--f)">Título de pantalla — 32 px · 700</div>
-                <div style="font:700 24px/1.2 var(--f);margin-top:12px">Título de sección — 24 px · 700</div>
-                <div style="font:600 18px/1.5 var(--f);margin-top:12px">Destacado y botones — 18 px · 600</div>
-                <div style="margin-top:12px">Texto general y campos — 16 px · 400. Interlineado 1,5.</div>
-                <div class="t2" style="margin-top:12px">Ayudas, fechas y etiquetas — 14 px · 400/500 (mínimo)</div>
+                <div style="font:700 56px/1.05 var(--f);letter-spacing:-.03em">Reservas.</div>
+                <div class="t2">Vitrina — 56 px · 700 (40 px en móvil)</div>
+                <div style="font:700 28px/1.15 var(--f);letter-spacing:-.02em;margin-top:20px">Lo más pedido. <span
+                        class="dos">Libre en tu horario.</span></div>
+                <div class="t2">Titular en dos tonos — 28 px · 700 (22 px en móvil)</div>
+                <div style="font:700 20px/1.2 var(--f);margin-top:20px">Retiro. <span class="dos">¿Qué día pasas por el
+                        equipo?</span></div>
+                <div class="t2">Título de bloque — 20 px · 700</div>
+                <div style="font:600 18px/1.5 var(--f);margin-top:20px">Destacado — 18 px · 600</div>
+                <div style="margin-top:12px">Texto general, botones y campos — 16 px · 400 (600 en botones).
+                    Interlineado 1,5.</div>
+                <div class="t2" style="margin-top:12px">Ayudas, fechas, pastillas — 14 px · 400/500/600 (mínimo) · <span
+                        class="num">R-00482 · 9:00 → 16:00</span></div>
             </div>
         </div>
     </section>
 
     <section>
         <div class="w">
-            <h2>Componentes</h2>
-            <h3>Botones</h3>
-            <div class="row"><button class="btn b1">Enviar solicitud</button><button class="btn b2">Cambiar
-                    fecha</button><button class="btn b3">Cancelar reserva</button><button class="btn b4"
-                    disabled>Agregar (no disponible)</button></div>
-            <p class="t2">Un solo botón primario por pantalla. Altura mínima 44 px.</p>
-
-            <h3 style="margin-top:24px">Campos</h3>
-            <div class="g" style="max-width:640px">
-                <div><label for="a">Fecha de retiro</label><input id="a" value="mié 2 dic"></div>
-                <div class="err"><label for="b">Hora de retiro</label><input id="b" value="18:00" aria-describedby="m">
-                    <div class="msg" id="m">⚠ Elige una hora entre 8:00 y 17:20.</div>
+            <h2>Vidrio líquido. <span>Un material, una receta.</span></h2>
+            <p class="t2">Blanco translúcido, desenfoque del fondo (22 px, saturación 170 %) y un borde de luz arriba,
+                sobre una luz ambiental de Rojo USFQ al 20 % y 16 % y Negro USFQ al 10 %. Separa lo que flota y agrupa el
+                contenido sin cajas pesadas. Con «reducir transparencia», «más contraste» o sin soporte del navegador,
+                todo pasa a blanco sólido.</p>
+            <div class="vidrio-demo">
+                <div class="g">
+                    <div class="capa v1"><b>Vidrio · 68 %</b><span class="t2">Tarjetas, mosaicos, subnavegación,
+                            login. El texto nunca va sobre menos.</span></div>
+                    <div class="capa v2"><b>Vidrio denso · 84 %</b><span class="t2">Campos, botón secundario,
+                            pestañas, barra del carrito, diálogos y notificaciones.</span></div>
+                    <div class="capa v3"><b>Barra roja · sólida</b><span class="t2">Sin vidrio, para que el texto
+                            blanco mantenga 4,5:1. Sus botones son vidrio hundido.</span><br><span class="hund">EN</span>
+                    </div>
                 </div>
             </div>
+            <p class="t2">No va vidrio dentro de vidrio (la tarjeta interna es blanca plana), ni debajo de las fotos,
+                ni sobre la barra roja. Los diálogos entran subiendo 12 px mientras el fondo se desenfoca.</p>
+        </div>
+    </section>
 
-            <h3 style="margin-top:24px">Tarjeta de equipo y de espacio</h3>
+    <section>
+        <div class="w">
+            <h2>Forma y movimiento.</h2>
             <div class="g">
-                <div class="card">
-                    <div class="img" style="height:96px;background:var(--nef);border-radius:8px;margin-bottom:12px">
-                    </div><b>Cámara Sony FX3</b>
-                    <div class="t2">3 de 5 disponibles</div>
-                    <div style="margin:8px 0"><span class="pill ok">✓ Disponible</span></div><button class="btn b1"
-                        style="width:100%">Agregar a la reserva</button>
+                <div class="card"><b>Pastilla · 999 px</b>
+                    <p class="t2" style="margin:4px 0 0">Botones, horas, chips, etiquetas</p>
                 </div>
-                <div class="card">
-                    <div style="height:96px;background:var(--nef);border-radius:8px;margin-bottom:12px"></div><b>Oculus
-                        Quest</b>
-                    <div class="t2">Elige el número de dispositivo</div>
-                    <div style="margin:8px 0"><select aria-label="Número de dispositivo">
-                            <option>Dispositivo 2</option>
-                        </select></div><button class="btn b1" style="width:100%">Agregar a la reserva</button>
+                <div class="card"><b>Mosaico · 18 px</b>
+                    <p class="t2" style="margin:4px 0 0">Mosaicos, resúmenes, pedidos, tablas. Días y dispositivos:
+                        14 px</p>
                 </div>
-                <div class="card">
-                    <div style="height:96px;background:var(--nef);border-radius:8px;margin-bottom:12px"></div><b>Estudio
-                        de TV Miguel de Santiago</b>
-                    <div class="t2">Solo para profesores</div>
-                    <div style="margin:8px 0"><span class="pill ne">No disponible para tu perfil</span></div><button
-                        class="btn b4" disabled style="width:100%">Reservar</button>
+                <div class="card" style="box-shadow:var(--smh)"><b>Sombra mosaico</b>
+                    <p class="t2" style="margin:4px 0 0"><code>--sombra-mosaico</code> en reposo,
+                        <code>-hover</code> al pasar el cursor (esta)</p>
+                </div>
+                <div class="card"><b>Una curva</b>
+                    <p class="t2" style="margin:4px 0 0"><code>cubic-bezier(0.16, 1, 0.3, 1)</code>, 150–300 ms. Nada
+                        se mueve con reducción de movimiento.</p>
+                </div>
+            </div>
+            <p class="t2">Espacios de 4, 8, 12, 16, 24, 32, 48 y 72 px. Área táctil mínima de 44 × 44 px.</p>
+        </div>
+    </section>
+
+    <section>
+        <div class="w">
+            <h2>Componentes.</h2>
+            <h3>Botones</h3>
+            <div class="row"><button class="btn b1">Enviar solicitud</button><button class="btn bo">✓
+                    Aprobar</button><button class="btn b2">Modificar</button><button class="btn b2 bs">+
+                    Agregar</button><button class="btn b3">Cancelar reserva</button><button class="btn b4"
+                    disabled>Ver equipo</button><button class="link">Cambiar horario</button><button
+                    class="link er">Rechazar</button></div>
+            <p class="t2">Un solo botón rojo por pantalla. El oscuro es la acción que se repite en cada fila
+                («Aprobar»). Los enlaces van subrayados en reposo; los destructivos, en rojo de error.</p>
+
+            <h3>Campos y control segmentado</h3>
+            <div class="g" style="max-width:720px">
+                <div><label for="a">Motivo (opcional)</label><input id="a" value="Rodaje del corto final de Cine II">
+                </div>
+                <div class="err"><label for="b">Correo</label><input id="b" value="candrade@" aria-describedby="m">
+                    <div class="msg" id="m" role="alert">⚠ Escribe tu correo completo, por ejemplo
+                        nombre@estud.usfq.edu.ec.</div>
+                </div>
+            </div>
+            <div style="margin-top:16px"><span class="t2" style="display:block;margin-bottom:8px">Duración</span>
+                <div class="seg"><button aria-pressed="true">Menos de un mes</button><button aria-pressed="false">Durante
+                        el semestre</button></div>
+            </div>
+
+            <h3>Configurador de horario</h3>
+            <div class="row">
+                <button class="dia" aria-pressed="false"><span class="s">Hoy</span><span class="d">1</span><span
+                        class="s">dic</span></button>
+                <button class="dia" aria-pressed="true"><span class="s">Mié</span><span class="d">2</span><span
+                        class="s">dic</span></button>
+                <button class="dia" aria-pressed="false"><span class="s">Jue</span><span class="d">3</span><span
+                        class="s">dic</span></button>
+                <button class="dia" disabled><span class="s">Sáb</span><span class="d">5</span><span
+                        class="s">dic</span></button>
+            </div>
+            <div class="row" style="margin-top:12px"><button class="hora">8:00</button><button class="hora"
+                    aria-pressed="true">9:00</button><button class="hora">10:00</button><button class="hora"
+                    disabled>17:30</button></div>
+            <p class="t2">Día y hora elegidos con borde rojo de 2 px. Lo inválido (fin de semana, fuera de 8:00–17:20,
+                sin los 30 min de colchón) llega deshabilitado, sin error después.</p>
+
+            <h3>Mosaicos del catálogo</h3>
+            <div class="g">
+                <div class="mos">
+                    <div class="foto">Foto del equipo</div>
+                    <div class="cuerpo">
+                        <h4>Sony Lavalier UWP-D11</h4><span><span class="pill ok num">✓ 8 de 13 libres</span></span>
+                        <div><button class="btn b2 bs">+ Agregar</button></div>
+                    </div>
+                </div>
+                <div class="mos">
+                    <div class="foto">Foto del equipo</div>
+                    <div class="cuerpo">
+                        <h4>Oculus Quest</h4><span><span class="pill ok num">✓ 3 de 4 libres</span></span>
+                        <div><button class="btn b2 bs">Elegir</button></div>
+                    </div>
+                </div>
+                <div class="mos">
+                    <div class="foto">Foto del equipo</div>
+                    <div class="cuerpo">
+                        <h4>Atomos Ninja Flame</h4><span><span class="pill ne">No disponible</span></span>
+                        <div class="t2" style="color:var(--av)">En mantenimiento: revisión de pantalla hasta el 14 de
+                            diciembre.</div>
+                    </div>
+                </div>
+                <div class="mos">
+                    <div class="foto">▭ Foto del espacio pendiente</div>
+                    <div class="cuerpo">
+                        <h4>Estudio de TV Miguel de Santiago</h4><span><span class="pill ne">🔒 Solo
+                                profesores</span></span>
+                        <div class="t2">Tu perfil es de estudiante</div>
+                    </div>
                 </div>
             </div>
 
-            <h3 style="margin-top:24px">Estados de una reserva</h3>
+            <h3>Detalle de producto: dispositivo y cantidad</h3>
+            <div class="card">
+                <b style="font-size:20px">Dispositivo. <span class="dos">¿Cuál prefieres?</span></b>
+                <div class="g" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+                    <button class="unidad" aria-pressed="false"><strong>Dispositivo 1</strong><span>Libre</span></button>
+                    <button class="unidad" disabled><strong>Dispositivo 2</strong><span>Reservado en tu
+                            horario</span></button>
+                    <button class="unidad" aria-pressed="true"><strong>Dispositivo 3</strong><span>✓
+                            Elegido</span></button>
+                </div>
+                <div class="row" style="margin-top:20px"><b style="font-size:20px">Cantidad.</b>
+                    <div class="stepper" role="group" aria-label="Cantidad"><button aria-label="Quitar uno">−</button><output
+                            class="num">2</output><button aria-label="Agregar uno">+</button></div><span class="t2">de 13
+                        libres</span>
+                </div>
+                <p class="t2" style="margin-bottom:0">El dispositivo elegido va en verde «ok» con «✓ Elegido». En el
+                    celular, «Agregar al carrito» queda en una barra fija abajo.</p>
+            </div>
+
+            <h3>Estados de una reserva</h3>
             <div class="row">
                 <span class="pill av">⏱ En revisión</span><span class="pill ok">✓ Aprobada</span><span class="pill er">✕
                     Rechazada</span><span class="pill in">▣ Retirada</span><span class="pill ne">✓✓ Devuelta</span><span
@@ -467,44 +457,88 @@
                     admin</span><span class="pill ne" style="border:1px solid var(--er)">? Extraviado · solo
                     admin</span>
             </div>
+
+            <h3>Seguimiento y calificación (Mis reservas)</h3>
+            <div class="card">
+                <div class="row" style="justify-content:space-between"><b class="num" style="font-size:20px">R-00482</b><span
+                        class="pill ok">✓ Aprobada</span></div>
+                <p style="font-weight:600;font-size:17px;margin:12px 0 0">Retira el martes 8 de diciembre a las 10:00 en la
+                    bodega.</p>
+                <div class="pasos">
+                    <div class="paso hecho"><span class="punto">✓</span>En revisión</div>
+                    <div class="paso actual"><span class="punto"></span>Aprobada · Ahora</div>
+                    <div class="paso"><span class="punto"></span>Retirada</div>
+                    <div class="paso"><span class="punto"></span>Devuelta</div>
+                </div>
+                <div style="border-top:1px solid var(--bd);margin-top:20px;padding-top:16px" class="row">
+                    <span class="t2">Calificación que recibiste</span><span class="estrellas" aria-label="5 de 5">★★★★★</span><b
+                        class="num">5/5</b><span class="t2">«Equipo entregado limpio y a tiempo.»</span>
+                </div>
+            </div>
+            <p class="t2">El estudiante califica el servicio en la misma tarjeta, con estrellas de 44 px y comentario
+                opcional, sin modal. El administrador califica al usuario al registrar la devolución.</p>
+
+            <h3>Bandeja del administrador</h3>
+            <div class="seg" style="margin-bottom:16px"><button aria-pressed="true">Bandeja<span
+                        class="cuenta">3</span></button><button aria-pressed="false">Entregas</button><button
+                    aria-pressed="false">Inventario</button><button aria-pressed="false">Usuarios</button><button
+                    aria-pressed="false">Reportes</button></div>
+            <div class="card">
+                <div class="row" style="justify-content:space-between">
+                    <div><b>Camila Andrade</b>
+                        <div class="t2"><span class="num">R-00042</span> · Mié 2 dic, 9:00 → Vie 4 dic, 16:00</div>
+                    </div>
+                    <div class="row"><button class="btn bo">✓ Aprobar</button><button class="btn b2">Guardar
+                            cambios</button><button class="link er">Rechazar</button></div>
+                </div>
+                <div class="row" style="margin-top:12px;justify-content:space-between;border-top:1px solid var(--bd);padding-top:12px">
+                    <span>Sony Lavalier UWP-D11</span>
+                    <div class="row">
+                        <div class="stepper" role="group" aria-label="Cantidad de Sony Lavalier"><button
+                                aria-label="Quitar uno">−</button><output class="num">2</output><button
+                                aria-label="Agregar uno">+</button></div><span class="t2">de 3 pedidos</span><button
+                            class="link">Quitar</button>
+                    </div>
+                </div>
+            </div>
+            <p class="t2">«Modificar» abre en la misma tarjeta la cantidad de cada ítem (entre 1 y lo pedido) y
+                «Quitar». Así se bajan 3 micrófonos a 2 sin quitar el ítem.</p>
         </div>
     </section>
 
     <section>
         <div class="w">
-            <h2>Pantalla de ejemplo: catálogo con fecha elegida</h2>
-            <p class="t2">Móvil de 360 px. Primero la fecha, luego los equipos, el carrito siempre visible.</p>
+            <h2>Pantalla de ejemplo. <span>Catálogo con horario elegido.</span></h2>
+            <p class="t2">Móvil de 360 px. Primero el horario, luego los equipos; la barra del carrito aparece cuando hay
+                ítems.</p>
             <div class="ph" role="img"
-                aria-label="Pantalla móvil del catálogo con fecha mié 2 dic 8:00 a 12:00 y carrito de 2 ítems">
-                <div class="top">Reservas USFQ</div>
+                aria-label="Pantalla móvil del catálogo con horario mié 2 dic 9:00 a vie 4 dic 16:00 y carrito de 2 equipos">
+                <div class="top"><span><span class="lg">USFQ</span>Reservas</span><span>👜 2</span></div>
                 <div class="in2">
-                    <div class="card" style="padding:12px">
-                        <div class="t2">Retiro y devolución</div><b>mié 2 dic · 8:00–12:00</b>
-                        <div class="t2">Menos de un mes · <a href="#" style="color:var(--en)">Cambiar</a></div>
+                    <div style="font:700 32px/1.05 var(--f);letter-spacing:-.03em">Reservas.</div>
+                    <div class="card" style="padding:12px 14px;margin-top:12px;font-size:14px">
+                        <b class="num">Mié 2 dic, 9:00 → Vie 4 dic, 16:00</b><br><a href="#"
+                            style="color:var(--en)">Cambiar horario</a>
                     </div>
-                    <div class="it">
-                        <div class="img"></div>
-                        <div><b>Cámara Sony FX3</b>
-                            <div class="t2">3 de 5 disponibles</div><span class="pill ok">✓ Disponible</span>
+                    <div class="rej">
+                        <div class="mos">
+                            <div class="foto">Foto</div>
+                            <div class="cuerpo">
+                                <p class="nombre">Tascam DR-40</p><span class="pill ok num">✓ 6 de 9</span>
+                            </div>
                         </div>
-                    </div>
-                    <div class="it">
-                        <div class="img"></div>
-                        <div><b>Trípode Manfrotto</b>
-                            <div class="t2">Mantenimiento</div><span class="pill ne">No disponible</span>
-                        </div>
-                    </div>
-                    <div class="it">
-                        <div class="img"></div>
-                        <div><b>Oculus Quest</b>
-                            <div class="t2">Dispositivo 2</div><span class="pill ok">✓ Disponible</span>
+                        <div class="mos">
+                            <div class="foto">Foto</div>
+                            <div class="cuerpo">
+                                <p class="nombre">Oculus Quest</p><span class="pill ok num">✓ 3 de 4</span>
+                            </div>
                         </div>
                     </div>
                 </div>
                 <div class="bar">
-                    <div><b>2 ítems</b>
-                        <div class="t2">Se vacía en 59 min</div>
-                    </div><button class="btn b1" style="font-size:16px">Enviar solicitud</button>
+                    <div style="font-size:14px"><b>2 equipos en tu carrito</b>
+                        <div class="t2">Se liberan en 1 hora si no envías</div>
+                    </div><button class="btn b1 bs">Revisar</button>
                 </div>
             </div>
         </div>
@@ -512,7 +546,7 @@
 
     <section>
         <div class="w">
-            <h2>Tono de voz</h2>
+            <h2>Tono de voz.</h2>
             <p class="t2">Directo, amable y concreto. Se habla de «tú». Se dice qué pasó y qué sigue.</p>
             <div class="sc">
                 <table>

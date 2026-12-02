@@ -41,10 +41,7 @@ export function TopBar({
           <div className="usfq-logo-box" aria-label="USFQ">
             USFQ
           </div>
-          <div>
-            <div className="brand-title">{t.brand}</div>
-            <div className="brand-subtitle">{t.brandSubtitle}</div>
-          </div>
+          <div className="brand-title">{t.brand}</div>
         </div>
 
         <div className="topbar-actions">

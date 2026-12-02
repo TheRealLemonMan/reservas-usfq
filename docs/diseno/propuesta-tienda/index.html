@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reservas USFQ · Propuesta Tienda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  /* Tokens existentes de DESIGN.md */
+  --color-primario: #e11b22;
+  --color-primario-hover: #b3151b;
+  --color-enlace: #c41b1e;
+  --color-texto: #231f20;
+  --color-texto-secundario: #5c5f62;
+  --color-fondo: #f5f5f5;
+  --color-superficie: #ffffff;
+  --color-borde: #d9dadb;
+  --color-borde-campo: #767779;
+  --color-foco: #1d4f91;
+  --estado-ok: #1b6b3a; --estado-ok-fondo: #e3f3e8;
+  --estado-aviso: #7a4a00; --estado-aviso-fondo: #fbf1df;
+  --estado-error: #b3261e; --estado-error-fondo: #fbecea;
+  --estado-info: #1d4f91; --estado-info-fondo: #e6eef8;
+  --estado-neutro: #3f4245; --estado-neutro-fondo: #ecedee;
+  --fuente-base: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --espacio-1: 4px; --espacio-2: 8px; --espacio-3: 12px; --espacio-4: 16px;
+  --espacio-5: 24px; --espacio-6: 32px; --espacio-7: 48px;
+  --radio-control: 8px; --radio-tarjeta: 12px; --radio-pastilla: 999px;
+  --area-tactil: 44px;
+
+  /* Tokens nuevos que propone la dirección "Tienda" */
+  --espacio-8: 72px;
+  --radio-mosaico: 18px;
+  --sombra-mosaico: 0 2px 12px rgba(35, 31, 32, 0.06);
+  --sombra-mosaico-hover: 0 10px 30px rgba(35, 31, 32, 0.12);
+  --texto-vitrina: 3.5rem;
+  --texto-titular: 1.75rem;
+  --curva-salida: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--fuente-base);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--color-texto);
+  background: var(--color-fondo);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+::selection { background: rgba(225, 27, 34, 0.16); color: var(--color-texto); }
+img { display: block; max-width: 100%; }
+button, input, textarea, select { font: inherit; color: inherit; }
+textarea, input { caret-color: var(--color-primario); }
+:focus-visible { outline: 3px solid var(--color-foco); outline-offset: 2px; border-radius: 6px; }
+.nav :focus-visible { outline-color: var(--color-superficie); }
+.num { font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-sm { width: 16px; height: 16px; }
+
+/* ---------- Barra del prototipo (no es parte del producto) ---------- */
+.proto-bar {
+  background: var(--color-texto); color: var(--color-superficie); font-size: 0.875rem;
+  display: flex; gap: var(--espacio-4); align-items: center; justify-content: space-between;
+  padding: 6px var(--espacio-4); flex-wrap: wrap;
+}
+.proto-bar nav { display: flex; gap: 2px; flex-wrap: wrap; }
+.proto-bar a { color: var(--color-superficie); text-decoration: none; padding: 4px 10px; border-radius: var(--radio-pastilla); opacity: 0.78; }
+.proto-bar a[aria-current="page"] { background: rgba(255,255,255,0.16); opacity: 1; }
+.proto-bar a:hover { opacity: 1; }
+
+/* ---------- Navegación global ---------- */
+.nav {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--color-primario);
+  color: var(--color-superficie);
+}
+.nav .logo { color: var(--color-superficie); }
+.nav .logo-mark { border-color: var(--color-superficie); color: var(--color-superficie); }
+.nav-inner { max-width: 1200px; margin: 0 auto; padding: 0 var(--espacio-4); height: 64px; display: flex; align-items: center; gap: var(--espacio-5); }
+.logo { display: inline-flex; align-items: center; gap: var(--espacio-3); text-decoration: none; color: var(--color-texto); font-weight: 600; letter-spacing: -0.01em; }
+.logo-mark { border: 2px solid var(--color-primario); color: var(--color-primario); font: 700 0.875rem/1 Georgia, "Times New Roman", serif; letter-spacing: 0.06em; padding: 4px 6px; }
+.nav-links { display: flex; gap: var(--espacio-1); margin-left: var(--espacio-2); }
+.nav-links a { text-decoration: none; color: var(--color-superficie); font-size: 0.875rem; padding: 10px 12px; border-radius: var(--radio-pastilla); min-height: var(--area-tactil); display: inline-flex; align-items: center; }
+.nav-links a:hover { background: var(--color-primario-hover); }
+.nav-links a[aria-current="page"] { font-weight: 700; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.nav-tools { margin-left: auto; display: flex; align-items: center; gap: var(--espacio-1); }
+.icon-btn { position: relative; width: var(--area-tactil); height: var(--area-tactil); display: inline-grid; place-items: center; border: 0; background: transparent; border-radius: var(--radio-pastilla); color: var(--color-superficie); cursor: pointer; text-decoration: none; }
+.icon-btn:hover { background: var(--color-primario-hover); }
+.badge { position: absolute; top: 6px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--color-superficie); color: var(--color-primario); font-size: 0.6875rem; font-weight: 700; display: grid; place-items: center; }
+.badge.bump { animation: bump 0.5s var(--curva-salida); }
+@keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--color-texto); color: var(--color-superficie); font-size: 0.75rem; font-weight: 600; display: grid; place-items: center; }
+
+/* ---------- Layout ---------- */
+main { max-width: 1200px; margin: 0 auto; padding: var(--espacio-7) var(--espacio-4) var(--espacio-8); }
+.page-head { margin-bottom: var(--espacio-6); }
+.vitrina { font-size: var(--texto-vitrina); line-height: 1.05; letter-spacing: -0.035em; font-weight: 700; margin: 0; }
+.vitrina-sub { font-size: var(--texto-titular); line-height: 1.2; letter-spacing: -0.02em; font-weight: 600; color: var(--color-texto-secundario); margin: var(--espacio-2) 0 0; max-width: 34ch; text-wrap: balance; }
+.titular { font-size: var(--texto-titular); line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; margin: var(--espacio-8) 0 var(--espacio-5); text-wrap: balance; }
+.titular .gris { color: var(--color-texto-secundario); }
+.titular:first-child { margin-top: 0; }
+.ayuda { color: var(--color-texto-secundario); font-size: 0.875rem; }
+.demo-tag { display: inline-block; font-size: 0.875rem; color: var(--color-texto-secundario); border: 1px dashed var(--color-borde-campo); border-radius: var(--radio-pastilla); padding: 2px 10px; }
+
+/* ---------- Botones ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--espacio-2);
+  min-height: var(--area-tactil); padding: 0 22px; border-radius: var(--radio-pastilla);
+  font-size: 1rem; font-weight: 600; border: 1px solid transparent; cursor: pointer; text-decoration: none;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
+}
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: var(--color-primario); color: var(--color-superficie); }
+.btn-primary:hover { background: var(--color-primario-hover); }
+.btn-dark { background: var(--color-texto); color: var(--color-superficie); }
+.btn-dark:hover { background: var(--estado-neutro); }
+.btn-outline { background: var(--color-superficie); border-color: var(--color-borde-campo); color: var(--color-texto); }
+.btn-outline:hover { border-color: var(--color-texto); }
+.btn-sm { min-height: var(--area-tactil); padding: 0 16px; font-size: 0.875rem; }
+.btn-block { width: 100%; }
+.btn[disabled], .btn[aria-disabled="true"] { background: var(--estado-neutro-fondo); color: var(--color-texto-secundario); border-color: transparent; cursor: not-allowed; transform: none; }
+.link { color: var(--color-enlace); font-weight: 500; text-decoration: underline; text-decoration-color: currentColor; text-decoration-thickness: 1px; text-underline-offset: 4px; background: none; border: 0; padding: 0; cursor: pointer; min-height: var(--area-tactil); display: inline-flex; align-items: center; gap: 4px; }
+.link:hover { color: var(--color-primario-hover); }
+.link-danger { text-decoration-color: currentColor; }
+.mosaico .acciones .link { text-decoration: none; }
+.migas .link { text-decoration: none; }
+.link-danger { color: var(--estado-error); }
+
+/* ---------- Pastillas de estado ---------- */
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; font-weight: 600; padding: 4px 10px; border-radius: var(--radio-pastilla); white-space: nowrap; }
+.pill .icon { width: 14px; height: 14px; stroke-width: 2.4; }
+.pill-ok { color: var(--estado-ok); background: var(--estado-ok-fondo); }
+.pill-aviso { color: var(--estado-aviso); background: var(--estado-aviso-fondo); }
+.pill-error { color: var(--estado-error); background: var(--estado-error-fondo); }
+.pill-info { color: var(--estado-info); background: var(--estado-info-fondo); }
+.pill-neutro { color: var(--estado-neutro); background: var(--estado-neutro-fondo); }
+
+/* ---------- Configurador de horario (movimiento firma) ---------- */
+.config { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--espacio-6); align-items: start; }
+.config-paso + .config-paso { margin-top: var(--espacio-7); }
+.config-paso h2 { font-size: 1.25rem; letter-spacing: -0.015em; margin: 0 0 var(--espacio-1); }
+.config-paso h2 .gris { color: var(--color-texto-secundario); font-weight: 600; }
+.config-paso .ayuda { margin: 0 0 var(--espacio-4); }
+.rail { display: flex; gap: var(--espacio-2); overflow-x: auto; padding: 4px 2px 10px; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--color-borde) transparent; }
+.rail::-webkit-scrollbar { height: 6px; }
+.rail::-webkit-scrollbar-thumb { background: var(--color-borde); border-radius: 3px; }
+.dia {
+  flex: none; scroll-snap-align: start; width: 72px; padding: var(--espacio-3) 0; text-align: center;
+  background: var(--color-superficie); border: 1px solid var(--color-borde-campo); border-radius: 14px; cursor: pointer;
+  display: grid; gap: 2px; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.dia .w { font-size: 0.875rem; color: var(--color-texto-secundario); font-weight: 500; }
+.dia .d { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; }
+.dia .m { font-size: 0.875rem; color: var(--color-texto-secundario); }
+.dia:hover { border-color: var(--color-texto); }
+.dia[aria-pressed="true"], .hora[aria-pressed="true"] { border: 2px solid var(--color-primario); box-shadow: 0 0 0 1px var(--color-primario) inset; }
+.dia[disabled], .hora[disabled] { background: var(--color-fondo); border-style: dashed; color: var(--color-texto-secundario); cursor: not-allowed; }
+.dia[disabled] .d { color: var(--color-texto-secundario); }
+.horas { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+.hora { min-height: var(--area-tactil); min-width: 76px; padding: 0 14px; background: var(--color-superficie); border: 1px solid var(--color-borde-campo); border-radius: var(--radio-pastilla); cursor: pointer; font-weight: 500; }
+.hora:hover:not([disabled]) { border-color: var(--color-texto); }
+.resumen { position: sticky; top: 80px; background: var(--color-superficie); border-radius: var(--radio-mosaico); box-shadow: var(--sombra-mosaico); padding: var(--espacio-5); }
+.resumen h3 { margin: 0 0 var(--espacio-4); font-size: 1.125rem; letter-spacing: -0.01em; }
+.resumen dl { margin: 0 0 var(--espacio-5); display: grid; gap: var(--espacio-3); }
+.resumen dt { font-size: 0.875rem; color: var(--color-texto-secundario); }
+.resumen dd { margin: 2px 0 0; font-weight: 600; }
+.resumen dd.vacio { color: var(--color-texto-secundario); font-weight: 400; }
+.resumen .ayuda { margin: var(--espacio-3) 0 0; }
+
+.horario-fijo {
+  display: flex; align-items: center; gap: var(--espacio-3); flex-wrap: wrap;
+  background: var(--color-superficie); border-radius: var(--radio-mosaico); box-shadow: var(--sombra-mosaico);
+  padding: var(--espacio-3) var(--espacio-3) var(--espacio-3) var(--espacio-5); margin-bottom: var(--espacio-2);
+}
+.horario-fijo .icon { color: var(--color-texto-secundario); }
+.horario-fijo strong { font-weight: 600; }
+.horario-fijo .link { margin-left: auto; padding: 0 var(--espacio-3); }
+
+.revelar { animation: revelar 0.6s var(--curva-salida) both; }
+@keyframes revelar { from { opacity: 0.25; filter: blur(8px); transform: translateY(10px); } to { opacity: 1; filter: none; transform: none; } }
+
+/* ---------- Categorías ---------- */
+.categorias { display: flex; gap: var(--espacio-5); overflow-x: auto; padding: var(--espacio-2) 2px var(--espacio-3); scrollbar-width: none; }
+.categorias::-webkit-scrollbar { display: none; }
+.categoria { flex: none; width: 104px; text-align: center; text-decoration: none; color: var(--color-texto); font-size: 0.875rem; font-weight: 500; background: none; border: 0; cursor: pointer; padding: 0; }
+.categoria .foto { width: 104px; height: 80px; display: grid; place-items: center; margin-bottom: var(--espacio-2); }
+.categoria .foto img { max-height: 78px; max-width: 96px; object-fit: contain; mix-blend-mode: multiply; transition: transform 0.3s var(--curva-salida); }
+.categoria:hover .foto img { transform: translateY(-3px); }
+.categoria .foto .ph { width: 78px; height: 78px; border-radius: 16px; background: var(--color-superficie); display: grid; place-items: center; color: var(--color-texto-secundario); }
+.categoria .foto .icon { width: 32px; height: 32px; stroke-width: 1.5; }
+.categoria[aria-pressed="true"] { color: var(--color-enlace); font-weight: 700; }
+
+/* ---------- Mosaicos de producto ---------- */
+.carrusel { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 300px); gap: var(--espacio-5); overflow-x: auto; padding: 4px 2px var(--espacio-5); scroll-snap-type: x mandatory; scrollbar-width: none; }
+.carrusel::-webkit-scrollbar { display: none; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: var(--espacio-5); }
+.mosaico {
+  scroll-snap-align: start; background: var(--color-superficie); border-radius: var(--radio-mosaico); box-shadow: var(--sombra-mosaico);
+  display: flex; flex-direction: column; overflow: hidden; transition: box-shadow 0.3s var(--curva-salida), transform 0.3s var(--curva-salida);
+}
+.mosaico:hover { box-shadow: var(--sombra-mosaico-hover); transform: translateY(-2px); }
+.mosaico .foto { aspect-ratio: 4 / 3; display: block; padding: var(--espacio-5); background: var(--color-superficie); text-decoration: none; overflow: hidden; min-height: 0; }
+.mosaico .foto img { width: 100%; height: 100%; object-fit: contain; }
+.mosaico .foto.esp { padding: 0; }
+.mosaico.grande .foto { aspect-ratio: 1 / 1; }
+.mosaico .cuerpo { padding: 0 var(--espacio-5) var(--espacio-5); display: flex; flex-direction: column; gap: var(--espacio-2); flex: 1; }
+.mosaico .cat { font-size: 0.875rem; color: var(--color-texto-secundario); }
+.mosaico h3 { margin: 0; font-size: 1.0625rem; letter-spacing: -0.01em; line-height: 1.3; }
+.mosaico h3 a { color: inherit; text-decoration: none; }
+.mosaico h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mosaico .nota { font-size: 0.875rem; color: var(--estado-aviso); margin: 0; }
+.mosaico .acciones .ayuda { font-size: 0.875rem; }
+.mosaico .acciones { margin-top: auto; padding-top: var(--espacio-3); display: flex; align-items: center; justify-content: space-between; gap: var(--espacio-2); }
+.mosaico.no-disp .foto img { opacity: 0.45; filter: grayscale(1); }
+.espacio-foto { width: 100%; height: 100%; min-height: 100%; background: var(--color-superficie); color: var(--color-texto-secundario); padding: var(--espacio-5); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--espacio-3); }
+.espacio-foto .icon { width: 48px; height: 48px; stroke-width: 1.25; }
+.espacio-foto span { font-size: 0.875rem; color: var(--color-texto-secundario); }
+.detalle-foto .espacio-foto { border-radius: 16px; }
+.filtros { display: flex; gap: var(--espacio-2); flex-wrap: wrap; margin-bottom: var(--espacio-5); }
+.chip { min-height: var(--area-tactil); padding: 0 14px; border-radius: var(--radio-pastilla); border: 1px solid var(--color-borde-campo); background: var(--color-superficie); cursor: pointer; font-size: 0.875rem; font-weight: 500; }
+.chip[aria-pressed="true"] { background: var(--color-texto); border-color: var(--color-texto); color: var(--color-superficie); }
+
+/* ---------- Detalle de producto ---------- */
+.migas { display: flex; align-items: center; gap: var(--espacio-1); font-size: 0.875rem; margin-bottom: var(--espacio-5); }
+.detalle { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--espacio-7); align-items: start; }
+.detalle-foto { position: sticky; top: 80px; background: var(--color-superficie); border-radius: 24px; aspect-ratio: 1 / 1; display: grid; place-items: center; padding: var(--espacio-7); }
+.detalle-foto img { max-height: 100%; object-fit: contain; }
+.detalle h1 { font-size: 2.5rem; line-height: 1.1; letter-spacing: -0.03em; margin: var(--espacio-1) 0 var(--espacio-4); text-wrap: balance; }
+.bloque { border-top: 1px solid var(--color-borde); padding-top: var(--espacio-5); margin-top: var(--espacio-6); }
+.bloque h2 { font-size: 1.25rem; letter-spacing: -0.015em; margin: 0 0 var(--espacio-4); }
+.bloque h2 .gris { color: var(--color-texto-secundario); font-weight: 600; }
+.unidades { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espacio-3); }
+.unidad { text-align: left; min-height: 72px; padding: var(--espacio-3) var(--espacio-4); background: var(--color-superficie); border: 1px solid var(--color-borde-campo); border-radius: 14px; cursor: pointer; display: grid; gap: 2px; }
+.unidad strong { font-size: 1rem; }
+.unidad span { font-size: 0.875rem; color: var(--color-texto-secundario); display: inline-flex; align-items: center; gap: 4px; }
+.unidad[aria-pressed="true"] { border: 2px solid var(--estado-ok); background: var(--estado-ok-fondo); box-shadow: 0 0 0 1px var(--estado-ok) inset; }
+.unidad[aria-pressed="true"] strong, .unidad[aria-pressed="true"] span { color: var(--estado-ok); }
+.unidad[aria-pressed="true"] span { font-weight: 600; }
+.unidad[disabled] { background: var(--color-fondo); border-style: dashed; cursor: not-allowed; color: var(--color-texto-secundario); }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--color-borde-campo); border-radius: var(--radio-pastilla); background: var(--color-superficie); }
+.stepper button { width: var(--area-tactil); height: var(--area-tactil); border: 0; background: none; cursor: pointer; display: grid; place-items: center; border-radius: var(--radio-pastilla); }
+.stepper button:hover:not([disabled]) { background: rgba(35,31,32,0.06); }
+.stepper button[disabled] { color: var(--color-borde-campo); cursor: not-allowed; }
+.stepper output { min-width: 32px; text-align: center; font-weight: 600; }
+.stepper.sm button { width: var(--area-tactil); height: var(--area-tactil); }
+.mini-horario { background: var(--color-superficie); border-radius: 14px; padding: var(--espacio-4); display: flex; gap: var(--espacio-3); align-items: center; flex-wrap: wrap; }
+.mini-horario .icon { color: var(--color-texto-secundario); }
+.mini-horario .link { margin-left: auto; }
+
+/* ---------- Carrito ---------- */
+.carrito { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--espacio-7); align-items: start; }
+.lista { background: var(--color-superficie); border-radius: var(--radio-mosaico); padding: 0 var(--espacio-5); }
+.fila { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: var(--espacio-5); padding: var(--espacio-5) 0; align-items: center; }
+.fila + .fila { border-top: 1px solid var(--color-borde); }
+.fila .miniatura { width: 96px; height: 96px; display: grid; place-items: center; }
+.fila .miniatura img { max-height: 92px; object-fit: contain; }
+.fila h3 { margin: 0 0 2px; font-size: 1.0625rem; letter-spacing: -0.01em; }
+.fila .meta { display: flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-3); align-items: center; font-size: 0.875rem; color: var(--color-texto-secundario); }
+.fila .der { display: flex; flex-direction: column; align-items: flex-end; gap: var(--espacio-1); }
+.expira { display: inline-flex; align-items: center; gap: 4px; }
+.expira .icon { width: 14px; height: 14px; }
+.segmentado { display: grid; grid-template-columns: 1fr 1fr; background: var(--estado-neutro-fondo); border-radius: 10px; padding: 3px; gap: 3px; }
+.segmentado button { min-height: var(--area-tactil); border: 0; border-radius: 8px; background: transparent; cursor: pointer; font-size: 0.875rem; font-weight: 500; color: var(--color-texto-secundario); }
+.segmentado button[aria-pressed="true"] { background: var(--color-superficie); color: var(--color-texto); font-weight: 600; box-shadow: 0 1px 3px rgba(35,31,32,0.14); }
+.campo { display: grid; gap: var(--espacio-2); margin-top: var(--espacio-5); }
+.campo label, .campo .etiqueta { font-size: 0.875rem; font-weight: 600; }
+.campo textarea, .campo input { width: 100%; border: 1px solid var(--color-borde-campo); border-radius: 12px; padding: 12px 14px; background: var(--color-superficie); min-height: var(--area-tactil); }
+.campo textarea { min-height: 88px; resize: vertical; }
+.campo input::placeholder, .campo textarea::placeholder { color: var(--color-texto-secundario); }
+.confirmacion { max-width: 560px; margin: var(--espacio-7) auto 0; text-align: center; }
+.confirmacion .sello { width: 72px; height: 72px; border-radius: 50%; background: var(--estado-ok-fondo); color: var(--estado-ok); display: grid; place-items: center; margin: 0 auto var(--espacio-5); }
+.confirmacion .sello .icon { width: 36px; height: 36px; stroke-width: 2.4; }
+.confirmacion h1 { font-size: 2rem; letter-spacing: -0.025em; line-height: 1.15; margin: 0 0 var(--espacio-3); text-wrap: balance; }
+.vacio-estado { background: var(--color-superficie); border-radius: var(--radio-mosaico); padding: var(--espacio-7) var(--espacio-5); text-align: center; }
+.vacio-estado h2 { margin: 0 0 var(--espacio-2); letter-spacing: -0.015em; }
+
+/* ---------- Mis reservas: seguimiento ---------- */
+.pedidos { display: grid; gap: var(--espacio-5); }
+.pedido { background: var(--color-superficie); border-radius: var(--radio-mosaico); box-shadow: var(--sombra-mosaico); padding: var(--espacio-5); }
+.pedido-cab { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-4); margin-bottom: var(--espacio-4); }
+.pedido-cab h2 { margin: 0; font-size: 1.25rem; letter-spacing: -0.015em; }
+.pedido-cab .ayuda { margin-left: auto; }
+.mensaje { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 var(--espacio-4); }
+.pasos { list-style: none; margin: 0 0 var(--espacio-5); padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
+.paso { position: relative; padding-top: 32px; font-size: 0.875rem; color: var(--color-texto-secundario); }
+.paso::before { content: ""; position: absolute; top: 11px; left: 0; right: 0; height: 2px; background: var(--color-borde); }
+.paso:first-child::before { left: 12px; }
+.paso:last-child::before { right: calc(100% - 12px); }
+.paso.hecho::before, .paso.actual::before { background: var(--color-texto); }
+.paso .punto { position: absolute; top: 0; left: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--color-superficie); border: 2px solid var(--color-borde-campo); display: grid; place-items: center; }
+.paso.hecho .punto { background: var(--color-texto); border-color: var(--color-texto); color: var(--color-superficie); }
+.paso.hecho .punto .icon { width: 14px; height: 14px; stroke-width: 3; }
+.paso.actual .punto { border-color: var(--color-primario); border-width: 7px; }
+.paso.hecho, .paso.actual { color: var(--color-texto); font-weight: 600; }
+.paso .ahora { display: block; font-weight: 400; color: var(--color-texto-secundario); }
+.items-min { display: flex; flex-wrap: wrap; gap: var(--espacio-2) var(--espacio-5); padding: var(--espacio-4) 0; border-top: 1px solid var(--color-borde); }
+.item-min { display: flex; align-items: center; gap: var(--espacio-3); font-size: 0.875rem; }
+.item-min .mf { width: 44px; height: 44px; display: grid; place-items: center; }
+.item-min .mf img { max-height: 42px; object-fit: contain; }
+.item-min .mf.esp { background: var(--color-fondo); color: var(--color-texto-secundario); border-radius: 10px; }
+.pedido-pie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3) var(--espacio-5); border-top: 1px solid var(--color-borde); padding-top: var(--espacio-4); }
+.recibida { display: grid; gap: 2px; }
+.recibida .r { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.recibida .r .icon { color: var(--color-texto); fill: currentColor; width: 16px; height: 16px; }
+.estrellas { display: inline-flex; gap: 2px; }
+.estrella { width: var(--area-tactil); height: var(--area-tactil); border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: var(--color-borde-campo); border-radius: 50%; }
+.estrella[aria-checked="true"] { color: var(--color-texto); }
+.estrella[aria-checked="true"] .icon { fill: currentColor; }
+.estrella .icon { width: 24px; height: 24px; }
+.calificar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); width: 100%; }
+.calificar input { flex: 1 1 220px; border: 1px solid var(--color-borde-campo); border-radius: 12px; padding: 0 14px; min-height: var(--area-tactil); }
+
+/* ---------- Admin ---------- */
+.admin-tabs { display: inline-grid; grid-auto-flow: column; background: var(--estado-neutro-fondo); border-radius: 12px; padding: 3px; gap: 3px; margin-bottom: var(--espacio-6); max-width: 100%; overflow-x: auto; }
+.admin-tabs button { min-height: var(--area-tactil); padding: 0 16px; border: 0; border-radius: 9px; background: transparent; cursor: pointer; font-size: 0.875rem; font-weight: 500; color: var(--color-texto-secundario); white-space: nowrap; }
+.admin-tabs button[aria-selected="true"] { background: var(--color-superficie); color: var(--color-texto); font-weight: 600; box-shadow: 0 1px 3px rgba(35,31,32,0.14); }
+.admin-tabs .cuenta { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; background: var(--color-primario); color: var(--color-superficie); font-size: 0.6875rem; font-weight: 700; margin-left: 6px; padding: 0 5px; }
+.solicitud { background: var(--color-superficie); border-radius: var(--radio-mosaico); box-shadow: var(--sombra-mosaico); padding: var(--espacio-5); display: grid; grid-template-columns: 290px minmax(0, 1fr) auto; gap: var(--espacio-5); align-items: start; }
+.solicitud + .solicitud { margin-top: var(--espacio-4); }
+.persona { display: flex; gap: var(--espacio-3); align-items: flex-start; }
+.persona .avatar { width: 40px; height: 40px; font-size: 0.875rem; }
+.persona strong { display: block; }
+.persona .ayuda { display: block; overflow-wrap: anywhere; font-size: 0.875rem; }
+.solicitud .items { display: grid; gap: var(--espacio-2); }
+.solicitud .it { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: var(--espacio-3); align-items: center; font-size: 0.9375rem; }
+.solicitud .it .mf { width: 44px; height: 44px; display: grid; place-items: center; }
+.solicitud .it .mf img { max-height: 42px; object-fit: contain; }
+.solicitud .it .mf.esp { background: var(--color-fondo); color: var(--color-texto-secundario); border-radius: 10px; }
+.solicitud .acciones-col { display: flex; flex-wrap: wrap; gap: var(--espacio-2); align-items: center; justify-content: flex-end; }
+.solicitud .motivo { font-size: 0.875rem; color: var(--color-texto-secundario); margin: var(--espacio-2) 0 0; }
+.tabla-wrap { background: var(--color-superficie); border-radius: var(--radio-mosaico); box-shadow: var(--sombra-mosaico); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+th { text-align: left; font-size: 0.875rem; font-weight: 600; color: var(--color-texto-secundario); padding: var(--espacio-3) var(--espacio-5); border-bottom: 1px solid var(--color-borde); white-space: nowrap; }
+td { padding: var(--espacio-3) var(--espacio-5); border-bottom: 1px solid var(--color-borde); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+td .prod { display: flex; align-items: center; gap: var(--espacio-3); }
+td .prod img { width: 40px; height: 40px; object-fit: contain; }
+.reporte { display: flex; align-items: center; gap: var(--espacio-5); padding: var(--espacio-5); }
+.reporte + .reporte { border-top: 1px solid var(--color-borde); }
+.reporte h3 { margin: 0 0 2px; font-size: 1rem; }
+.reporte .btn { margin-left: auto; }
+
+/* ---------- Login ---------- */
+.login { max-width: 420px; margin: var(--espacio-7) auto 0; }
+.login .logo-mark { display: inline-block; font-size: 1.125rem; padding: 6px 10px; margin-bottom: var(--espacio-6); }
+.login h1 { font-size: 2.5rem; line-height: 1.08; letter-spacing: -0.03em; margin: 0 0 var(--espacio-3); }
+.login .btn { margin-top: var(--espacio-6); }
+.login .pie { text-align: center; margin-top: var(--espacio-3); }
+
+.toast { position: fixed; left: 50%; bottom: var(--espacio-6); transform: translateX(-50%); background: var(--color-texto); color: var(--color-superficie); padding: 12px 20px; border-radius: var(--radio-pastilla); font-size: 0.9375rem; display: flex; align-items: center; gap: var(--espacio-2); box-shadow: 0 10px 30px rgba(35, 31, 32, 0.2); z-index: 40; }
+.toast:empty { display: none; }
+
+.barra-movil { display: none; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  :root { --texto-vitrina: 2.5rem; --texto-titular: 1.375rem; --espacio-8: 56px; }
+  main { padding-top: var(--espacio-6); padding-bottom: 120px; }
+  .nav-links { display: none; }
+  .config, .detalle, .carrito { grid-template-columns: minmax(0, 1fr); }
+  .rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espacio-3); }
+  .rejilla .mosaico .foto { padding: var(--espacio-3); }
+  .rejilla .mosaico .cuerpo { padding: 0 var(--espacio-3) var(--espacio-3); }
+  .rejilla .mosaico h3 { font-size: 0.9375rem; }
+  .rejilla .espacio-foto { padding: var(--espacio-2); gap: var(--espacio-2); text-align: center; }
+  .rejilla .espacio-foto .icon { width: 32px; height: 32px; }
+  .rejilla .espacio-foto span { font-size: 0.875rem; }
+  .rejilla .mosaico .acciones .btn { padding: 0 12px; }
+  .proto-bar > span { display: none; }
+  .rejilla .pill { white-space: normal; }
+  .rail { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .agregar-inline { display: none; }
+  .solicitud .acciones-col { justify-content: flex-start; }
+  .proto-bar { justify-content: center; }
+  .config .resumen { display: none; }
+  .detalle-foto { position: static; padding: var(--espacio-5); }
+  .detalle h1 { font-size: 2rem; }
+  .solicitud { grid-template-columns: 1fr; }
+  .carrusel { grid-auto-columns: 78%; }
+  .barra-movil {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; gap: var(--espacio-3); align-items: center;
+    padding: var(--espacio-3) var(--espacio-4) calc(var(--espacio-3) + env(safe-area-inset-bottom));
+    background: var(--color-superficie);
+    border-top: 1px solid var(--color-borde);
+  }
+  .barra-movil .txt { font-size: 0.875rem; line-height: 1.3; min-width: 0; flex: 1; }
+  .barra-movil .txt strong { display: block; font-size: 0.9375rem; }
+  .barra-movil .btn { flex: none; }
+  .carrito .resumen { position: static; }
+  .fila { grid-template-columns: 72px minmax(0, 1fr); }
+  .fila .miniatura { width: 72px; height: 72px; }
+  .fila .der { grid-column: 2; align-items: flex-start; flex-direction: row; flex-wrap: wrap; gap: var(--espacio-3); }
+  .pedido-cab .ayuda { margin-left: 0; width: 100%; }
+  .paso { font-size: 0.875rem; }
+  .reporte { flex-wrap: wrap; }
+  .reporte .btn { margin-left: 0; }
+}
+@media (max-width: 480px) {
+  .unidades { grid-template-columns: 1fr; }
+  .login h1 { font-size: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="proto-bar" role="region" aria-label="Navegación del prototipo">
+  <span>Propuesta «Tienda» · prototipo con datos de demostración</span>
+  <nav id="proto-nav"></nav>
+</div>
+<div id="app"></div>
+<div class="toast" role="status" aria-live="polite" id="toast"></div>
+
+<script>
+(function () {
+  const FOTOS = '../../../supabase/seed-profesor/fotos/';
+  const ICONS = {
+    bolsa: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+    buscar: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    calendario: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    reloj: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    mas: '<path d="M5 12h14M12 5v14"/>',
+    menos: '<path d="M5 12h14"/>',
+    derecha: '<path d="m9 18 6-6-6-6"/>',
+    izquierda: '<path d="m15 18-6-6 6-6"/>',
+    estrella: '<path d="M11.5 2.8a.6.6 0 0 1 1 0l2.6 5.3 5.8.8a.6.6 0 0 1 .3 1l-4.2 4.1 1 5.8a.6.6 0 0 1-.8.6L12 17.7l-5.2 2.7a.6.6 0 0 1-.8-.6l1-5.8-4.2-4.1a.6.6 0 0 1 .3-1l5.8-.8Z"/>',
+    llave: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+    candado: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    video: '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+    alerta: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+    descarga: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+    paquete: '<path d="M16.5 9.4 7.5 4.2"/><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>',
+    circulo: '<circle cx="12" cy="12" r="10"/>',
+    deshacer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-1"/>'
+  };
+  const ic = (n, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+  // Catálogo semilla del profesor (fotos reales). Unidades y reservas en el horario son datos de demostración.
+  const P = [
+    { id: 'uwpd11', name: 'Sony Lavalier UWP-D11', cat: 'Microfonía', img: '218326.jpg', units: 13, reserved: 5 },
+    { id: 'dr40', name: 'Tascam DR-40', cat: 'Grabadoras', img: '106103.jpg', units: 9, reserved: 3 },
+    { id: 'ikan', name: 'Ikan F200', cat: 'Luces', img: '212115.jpg', units: 7, reserved: 2 },
+    { id: 'mvh502', name: 'Trípode Manfrotto MVH502A', cat: 'Trípodes', img: '105633.jpg', units: 4, reserved: 1 },
+    { id: 'oculus', name: 'Oculus Quest', cat: 'Interactividad', img: '623501.png', units: 4, reserved: 1, numbered: true },
+    { id: 'insta360', name: 'Insta360 X3 360°', cat: 'Cámaras', img: '2193689.jpg', units: 1, reserved: 0 },
+    { id: 'dr05', name: 'Grabadora portátil Tascam DR-05', cat: 'Grabadoras', img: '305345.jpg', units: 3, reserved: 0 },
+    { id: 'uwpv1', name: 'Sony Lavalier UWP-V1', cat: 'Microfonía', img: '105618.jpg', units: 5, reserved: 0 },
+    { id: 'onyx', name: 'Onyx Half ×1 Bi-Color LED, kit de 3 luces', cat: 'Luces', img: '1252585.jpg', units: 3, reserved: 0 },
+    { id: 'led', name: 'Luz LED individual', cat: 'Luces', img: '106118.jpg', units: 12, reserved: 4 },
+    { id: 'mh804', name: 'Trípode Manfrotto MH804', cat: 'Trípodes', img: '1473199.jpg', units: 3, reserved: 0 },
+    { id: 'ninja', name: 'Atomos Ninja Flame 7"', cat: 'Accesorios', img: '218162.jpg', units: 4, reserved: 0, mantenimiento: 'En mantenimiento: revisión de pantalla hasta el 14 de diciembre.' },
+    { id: 'lume', name: 'Lume Cube', cat: 'Accesorios', img: '305347.jpg', units: 4, reserved: 0 },
+    { id: 's21', name: 'Samsung Galaxy S21 5G', cat: 'Interactividad', img: '1166164.jpg', units: 8, reserved: 2 },
+    { id: 'spectra', name: 'Fotómetro Spectra', cat: 'Accesorios', img: '132247.jpg', units: 2, reserved: 2 },
+    { id: 'godox', name: 'Flash Godox SK 400 II', cat: 'Foto', img: '926898.jpg', units: 6, reserved: 0 },
+    { id: 'estudio', name: 'Estudio de TV Miguel de Santiago', cat: 'Espacios', space: true, units: 1, reserved: 0 },
+    { id: 'lab', name: 'Laboratorio de Edición y Postproducción', cat: 'Espacios', space: true, units: 1, reserved: 0 }
+  ];
+  const byId = Object.fromEntries(P.map((p) => [p.id, p]));
+  const CATS = [
+    ['Cámaras', '2193689.jpg'], ['Microfonía', '218326.jpg'], ['Luces', '212115.jpg'], ['Trípodes', '105633.jpg'],
+    ['Grabadoras', '106103.jpg'], ['Interactividad', '623501.png'], ['Foto', '926898.jpg'], ['Accesorios', '305347.jpg'], ['Espacios', null]
+  ];
+  const DIAS = [['Mar', 1], ['Mié', 2], ['Jue', 3], ['Vie', 4], ['Lun', 7], ['Mar', 8], ['Mié', 9], ['Jue', 10], ['Vie', 11], ['Lun', 14]];
+  const DIA_LARGO = { Lun: 'lunes', Mar: 'martes', 'Mié': 'miércoles', Jue: 'jueves', Vie: 'viernes' };
+  const HORAS = ['8:00', '9:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '17:20'];
+  const DESTACADOS = ['uwpd11', 'dr40', 'ikan', 'mvh502', 'oculus'];
+
+  const S = {
+    pd: null, pt: null, rd: null, rt: null, confirmado: false,
+    cat: 'Todo', carrito: [], duracion: 'menos', nota: '', enviada: null,
+    producto: 'oculus', unidad: null, cantidad: 1,
+    adminTab: 'bandeja', editando: null, aprobadas: [],
+    resFiltro: 'activas', calificando: null, estrellas: 0, calificado: false,
+    reporteListo: null
+  };
+  const SOLICITUDES = [
+    { code: 'R-00042', nombre: 'Camila Andrade', email: 'candrade@estud.usfq.edu.ec', ini: 'CA', rango: 'Mié 2 dic, 9:00 → Vie 4 dic, 16:00', hace: 'Hace 12 min', motivo: 'Rodaje del corto final de Cine II', items: [['uwpd11', 3], ['mvh502', 1], ['ikan', 2]] },
+    { code: 'R-00043', nombre: 'Mateo Salazar', email: 'msalazar@estud.usfq.edu.ec', ini: 'MS', rango: 'Jue 3 dic, 10:00 → Jue 3 dic, 15:00', hace: 'Hace 25 min', motivo: '', items: [['dr40', 2], ['uwpv1', 2]] },
+    { code: 'R-00044', nombre: 'Lucía Paredes', email: 'lparedes@usfq.edu.ec', ini: 'LP', prof: true, rango: 'Vie 4 dic, 8:00 → Vie 4 dic, 12:00', hace: 'Hace 1 h', motivo: 'Grabación del noticiero de Periodismo', items: [['estudio', 1]] }
+  ];
+  let edicion = {};
+  // ?demo precarga un horario y un carrito para recorrer la propuesta sin configurar nada.
+  if (/[?&]paso\b/.test(location.search)) Object.assign(S, { pd: 1, pt: 1 });
+  const unidadQ = location.search.match(/[?&]unidad=(\d)/); if (unidadQ) S.unidad = Number(unidadQ[1]);
+  if (/[?&]demo\b/.test(location.search)) {
+    Object.assign(S, { pd: 1, pt: 1, rd: 3, rt: 8, confirmado: true, carrito: [{ id: 'uwpd11', qty: 3, unidad: null, edad: 8 }, { id: 'oculus', qty: 1, unidad: 3, edad: 52 }, { id: 'mvh502', qty: 1, unidad: null, edad: 3 }] });
+  }
+
+  const app = document.getElementById('app');
+  const toastEl = document.getElementById('toast');
+  let toastTimer;
+  function toast(msg) {
+    toastEl.innerHTML = ic('check', 'icon-sm') + '<span>' + msg + '</span>';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.innerHTML = ''; }, 2600);
+  }
+
+  const fmt = (d, t) => `${DIAS[d][0]} ${DIAS[d][1]} dic, ${t}`;
+  const horarioTexto = () => `${fmt(S.pd, HORAS[S.pt])} → ${fmt(S.rd, HORAS[S.rt])}`;
+  const libres = (p) => p.units - p.reserved;
+  const enCarrito = () => S.carrito.reduce((n, c) => n + c.qty, 0);
+  const foto = (p, alt = true) => p.space
+    ? `<div class="espacio-foto">${ic('video')}<span>Foto del espacio pendiente</span></div>`
+    : `<img src="${FOTOS + p.img}" alt="${alt ? p.name : ''}" loading="lazy">`;
+  const miniFoto = (p) => p.space ? `<div class="mf esp">${ic('video', 'icon-sm')}</div>` : `<div class="mf"><img src="${FOTOS + p.img}" alt=""></div>`;
+
+  function disponibilidad(p) {
+    if (p.space) return `<span class="pill pill-neutro">${ic('candado')}Solo profesores</span>`;
+    if (p.mantenimiento) return `<span class="pill pill-neutro">${ic('llave')}No disponible</span>`;
+    if (libres(p) <= 0) return `<span class="pill pill-neutro">${ic('x')}Ocupado</span>`;
+    return `<span class="pill pill-ok">${ic('check')}<span class="num">${libres(p)} de ${p.units}</span> libres</span>`;
+  }
+  const reservable = (p) => !p.space && !p.mantenimiento && libres(p) > 0;
+
+  // ---------------- Pantallas ----------------
+  function nav(active) {
+    const admin = active === 'admin';
+    const n = enCarrito();
+    return `<header class="nav"><div class="nav-inner">
+      <a class="logo" href="#tienda"><span class="logo-mark">USFQ</span><span>Reservas</span></a>
+      <nav class="nav-links" aria-label="Principal">
+        ${admin
+          ? `<a href="#admin" aria-current="page">Administración</a><a href="#tienda">Ver tienda</a>`
+          : `<a href="#tienda" ${active === 'tienda' || active === 'producto' ? 'aria-current="page"' : ''}>Tienda</a>
+             <a href="#reservas" ${active === 'reservas' ? 'aria-current="page"' : ''}>Mis reservas</a>`}
+      </nav>
+      <div class="nav-tools">
+        ${admin ? '' : `<a class="icon-btn" href="#carrito" aria-label="Carrito, ${n} equipos">${ic('bolsa')}${n ? `<span class="badge" id="badge">${n}</span>` : ''}</a>`}
+        <span class="icon-btn" role="img" aria-label="${admin ? 'Santiago, administrador' : 'Andrés, estudiante'}"><span class="avatar">${admin ? 'SA' : 'AM'}</span></span>
+      </div>
+    </div></header>`;
+  }
+
+  function login() {
+    return `<main><div class="login">
+      <span class="logo-mark">USFQ</span>
+      <h1>Inicia sesión. <span style="color:var(--color-texto-secundario)">Con tu cuenta institucional.</span></h1>
+      <p class="ayuda">Las cuentas las crea el administrador de la facultad. Usa tu correo @usfq.edu.ec o @estud.usfq.edu.ec.</p>
+      <form data-form="login">
+        <div class="campo"><label for="correo">Correo institucional</label><input id="correo" type="email" autocomplete="username" placeholder="usuario@estud.usfq.edu.ec" value="amerino@estud.usfq.edu.ec"></div>
+        <div class="campo"><label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password" value="demostracion"></div>
+        <button class="btn btn-primary btn-block" type="submit">Iniciar sesión</button>
+      </form>
+      <p class="pie"><a class="link" href="#login" data-action="olvido">¿Olvidaste tu contraseña?</a></p>
+    </div></main>`;
+  }
+
+  function configurador() {
+    const pdOk = S.pd !== null, ptOk = S.pt !== null;
+    const listo = pdOk && ptOk && S.rd !== null && S.rt !== null;
+    const diaBtn = (i, tipo) => {
+      const sel = tipo === 'p' ? S.pd === i : S.rd === i;
+      const dis = tipo === 'r' && (!pdOk || i < S.pd);
+      const [w, d] = DIAS[i];
+      return `<button class="dia" type="button" data-action="dia-${tipo}" data-i="${i}" aria-pressed="${sel}" ${dis ? 'disabled' : ''} aria-label="${DIA_LARGO[w]} ${d} de diciembre">
+        <span class="w">${i === 0 ? 'Hoy' : w}</span><span class="d num">${d}</span><span class="m">dic</span></button>`;
+    };
+    const horaBtn = (i, tipo) => {
+      const sel = tipo === 'p' ? S.pt === i : S.rt === i;
+      let dis = false;
+      if (tipo === 'r') dis = !ptOk || S.rd === null || (S.rd === S.pd && i <= S.pt);
+      if (tipo === 'p') dis = S.pd === 0 && i < 3; // hoy: ya pasaron las primeras horas
+      return `<button class="hora num" type="button" data-action="hora-${tipo}" data-i="${i}" aria-pressed="${sel}" ${dis ? 'disabled' : ''}>${HORAS[i]}</button>`;
+    };
+    return `<div class="config">
+      <div>
+        <section class="config-paso" aria-labelledby="p1">
+          <h2 id="p1">Retiro. <span class="gris">¿Qué día pasas por el equipo?</span></h2>
+          <p class="ayuda">De lunes a viernes, de 8:00 a 17:20.</p>
+          <div class="rail" role="group" aria-label="Día de retiro">${DIAS.map((_, i) => diaBtn(i, 'p')).join('')}</div>
+          ${pdOk ? `<div class="horas" role="group" aria-label="Hora de retiro" style="margin-top:var(--espacio-4)">${HORAS.map((_, i) => horaBtn(i, 'p')).join('')}</div>` : ''}
+        </section>
+        <section class="config-paso" aria-labelledby="p2">
+          <h2 id="p2">Devolución. <span class="gris">¿Cuándo lo traes de vuelta?</span></h2>
+          <p class="ayuda">${ptOk ? 'Puede ser el mismo día o cualquier día hábil después.' : 'Primero elige el día y la hora de retiro.'}</p>
+          ${ptOk ? `<div class="rail" role="group" aria-label="Día de devolución">${DIAS.map((_, i) => diaBtn(i, 'r')).join('')}</div>` : ''}
+          ${S.rd !== null ? `<div class="horas" role="group" aria-label="Hora de devolución" style="margin-top:var(--espacio-4)">${HORAS.map((_, i) => horaBtn(i, 'r')).join('')}</div>` : ''}
+        </section>
+      </div>
+      <aside class="resumen" aria-label="Tu horario">
+        <h3>Tu horario</h3>
+        <dl>
+          <div><dt>Retiro</dt><dd class="${pdOk && ptOk ? 'num' : 'vacio'}">${pdOk && ptOk ? fmt(S.pd, HORAS[S.pt]) : 'Sin elegir'}</dd></div>
+          <div><dt>Devolución</dt><dd class="${S.rd !== null && S.rt !== null ? 'num' : 'vacio'}">${S.rd !== null && S.rt !== null ? fmt(S.rd, HORAS[S.rt]) : 'Sin elegir'}</dd></div>
+        </dl>
+        <button class="btn btn-primary btn-block" type="button" data-action="confirmar" ${listo ? '' : 'disabled'}>Ver equipo disponible</button>
+        <p class="ayuda">Solo verás lo que está libre en ese horario, con 30 minutos de margen entre reservas.</p>
+      </aside>
+    </div>
+    <div class="barra-movil">
+      <div class="txt">${listo ? `<strong class="num">${fmt(S.pd, HORAS[S.pt])}</strong>hasta ${fmt(S.rd, HORAS[S.rt])}` : '<strong>Elige tu horario</strong>Retiro y devolución'}</div>
+      <button class="btn btn-primary" type="button" data-action="confirmar" ${listo ? '' : 'disabled'}>Ver equipo</button>
+    </div>`;
+  }
+
+  function mosaico(p, grande) {
+    const ok = reservable(p);
+    return `<article class="mosaico ${grande ? 'grande' : ''} ${ok || p.space ? '' : 'no-disp'}">
+      <a class="foto ${p.space ? 'esp' : ''}" href="#producto/${p.id}" tabindex="-1" aria-hidden="true">${foto(p, false)}</a>
+      <div class="cuerpo">
+        <h3><a href="#producto/${p.id}">${p.name}</a></h3>
+        <div>${disponibilidad(p)}</div>
+        ${p.mantenimiento ? `<p class="nota">${p.mantenimiento}</p>` : ''}
+        <div class="acciones">
+          ${ok
+            ? (p.numbered
+              ? `<a class="btn btn-outline btn-sm" href="#producto/${p.id}">Elegir</a>`
+              : `<button class="btn btn-outline btn-sm" type="button" data-action="agregar" data-id="${p.id}">${ic('mas', 'icon-sm')}Agregar</button>`)
+            : `<span class="ayuda">${p.space ? 'Tu perfil es de estudiante' : 'Otro horario'}</span>`}
+          <a class="link" href="#producto/${p.id}" aria-label="Ver ${p.name}">${ic('derecha', 'icon-sm')}</a>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function tienda() {
+    let html = `<main>
+      <div class="page-head">
+        <h1 class="vitrina">Reservas.</h1>
+        <p class="vitrina-sub">La forma más rápida de pedir el equipo que necesitas.</p>
+      </div>`;
+    if (!S.confirmado) {
+      html += configurador();
+    } else {
+      const lista = P.filter((p) => S.cat === 'Todo' || p.cat === S.cat);
+      html += `<div class="revelar">
+        <div class="horario-fijo">${ic('calendario')}<span><strong class="num">${horarioTexto()}</strong></span>
+          <button class="link" type="button" data-action="cambiar">Cambiar horario</button></div>
+        <nav class="categorias" aria-label="Categorías">
+          ${CATS.map(([c, img]) => `<button class="categoria" type="button" data-action="cat" data-cat="${c}" aria-pressed="${S.cat === c}">
+            <span class="foto">${img ? `<img src="${FOTOS + img}" alt="">` : `<span class="ph">${ic('video')}</span>`}</span>${c}</button>`).join('')}
+        </nav>
+        ${S.cat === 'Todo' ? `<h2 class="titular">Lo más pedido. <span class="gris">Libre en tu horario.</span></h2>
+        <div class="carrusel">${DESTACADOS.map((id) => mosaico(byId[id], true)).join('')}</div>` : ''}
+        <h2 class="titular" id="todo">${S.cat === 'Todo' ? 'Todo el equipo.' : S.cat + '.'} <span class="gris">${lista.length} ${lista.length === 1 ? 'opción' : 'opciones'} para tus fechas.</span></h2>
+        <div class="filtros" role="group" aria-label="Filtrar por categoría">
+          ${['Todo', ...CATS.map((c) => c[0])].map((c) => `<button class="chip" type="button" data-action="cat" data-cat="${c}" aria-pressed="${S.cat === c}">${c}</button>`).join('')}
+        </div>
+        <div class="rejilla">${lista.map((p) => mosaico(p)).join('')}</div>
+      </div>`;
+      const n = enCarrito();
+      if (n) html += `<div class="barra-movil"><div class="txt"><strong>${n} ${n === 1 ? 'equipo' : 'equipos'} en tu carrito</strong>Se liberan en 1 hora si no envías</div><a class="btn btn-primary" href="#carrito">Revisar</a></div>`;
+    }
+    return html + '</main>';
+  }
+
+  function producto() {
+    const p = byId[S.producto] || byId.oculus;
+    const ok = reservable(p);
+    const max = libres(p);
+    let eleccion = '';
+    if (p.space) {
+      eleccion = `<div class="bloque"><h2>Solo para profesores.</h2><p class="ayuda">Los espacios los reservan perfiles con la nota «Profesor». Si dictas una materia, pide al administrador que la agregue a tu perfil.</p></div>`;
+    } else if (p.mantenimiento) {
+      eleccion = `<div class="bloque"><h2>No disponible por ahora.</h2><p class="ayuda">${p.mantenimiento}</p></div>`;
+    } else if (!ok) {
+      eleccion = `<div class="bloque"><h2>Ocupado en tu horario.</h2><p class="ayuda">Todas las unidades están reservadas entre ${horarioTexto()}. Prueba con otras fechas.</p></div>`;
+    } else if (p.numbered) {
+      eleccion = `<div class="bloque"><h2>Dispositivo. <span class="gris">¿Cuál prefieres?</span></h2>
+        <div class="unidades" role="group" aria-label="Número de dispositivo">
+          ${Array.from({ length: p.units }, (_, i) => {
+            const res = i === 1;
+            return `<button class="unidad" type="button" data-action="unidad" data-i="${i + 1}" aria-pressed="${S.unidad === i + 1}" ${res ? 'disabled' : ''}>
+              <strong>Dispositivo ${i + 1}</strong><span>${res ? 'Reservado en tu horario' : S.unidad === i + 1 ? ic('check', 'icon-sm') + 'Elegido' : 'Libre'}</span></button>`;
+          }).join('')}
+        </div></div>`;
+    } else {
+      eleccion = `<div class="bloque"><h2>Cantidad. <span class="gris">¿Cuántas unidades necesitas?</span></h2>
+        <div style="display:flex;align-items:center;gap:var(--espacio-4);flex-wrap:wrap">
+          <div class="stepper" role="group" aria-label="Cantidad">
+            <button type="button" data-action="cant" data-d="-1" aria-label="Quitar una" ${S.cantidad <= 1 ? 'disabled' : ''}>${ic('menos', 'icon-sm')}</button>
+            <output class="num" aria-live="polite">${S.cantidad}</output>
+            <button type="button" data-action="cant" data-d="1" aria-label="Agregar una" ${S.cantidad >= max ? 'disabled' : ''}>${ic('mas', 'icon-sm')}</button>
+          </div>
+          <span class="ayuda num">Hasta ${max}. El sistema te asigna unidades libres.</span>
+        </div></div>`;
+    }
+    const puedeAgregar = ok && (!p.numbered || S.unidad);
+    const horario = S.confirmado
+      ? `<div class="mini-horario">${ic('calendario')}<span class="num">${horarioTexto()}</span><a class="link" href="#tienda" data-action="cambiar">Cambiar</a></div>`
+      : `<div class="mini-horario">${ic('calendario')}<span>Elige primero tu horario para ver si está libre.</span><a class="link" href="#tienda">Elegir horario</a></div>`;
+    return `<main>
+      <nav class="migas" aria-label="Ruta"><a class="link" href="#tienda">${ic('izquierda', 'icon-sm')}Tienda</a><span class="ayuda">/ ${p.cat}</span></nav>
+      <div class="detalle">
+        <div class="detalle-foto">${foto(p)}</div>
+        <div>
+          <h1>${p.name}</h1>
+          ${S.confirmado ? disponibilidad(p) : ''}
+          ${S.confirmado ? eleccion : ''}
+          <div class="bloque"><h2>Tu horario.</h2>${horario}</div>
+          <div class="bloque agregar-inline" style="border:0;padding-top:0">
+            <button class="btn btn-primary btn-block" type="button" data-action="agregar-detalle" ${S.confirmado && puedeAgregar ? '' : 'disabled'}>Agregar al carrito</button>
+            <p class="ayuda" style="text-align:center">${p.numbered && ok && !S.unidad ? 'Elige un dispositivo para continuar.' : 'Lo guardamos en tu carrito durante 1 hora.'}</p>
+          </div>
+        </div>
+      </div>
+      <div class="barra-movil"><div class="txt"><strong>${p.name}</strong>${p.numbered && ok && !S.unidad ? 'Elige un dispositivo' : (S.unidad ? 'Dispositivo ' + S.unidad : 'Se guarda 1 hora')}</div>
+        <button class="btn btn-primary" type="button" data-action="agregar-detalle" ${S.confirmado && puedeAgregar ? '' : 'disabled'}>Agregar</button></div>
+    </main>`;
+  }
+
+  function carrito() {
+    if (S.enviada) {
+      return `<main><div class="confirmacion">
+        <div class="sello">${ic('check')}</div>
+        <h1>Tu orden está siendo procesada, espera la aprobación.</h1>
+        <p class="ayuda">Solicitud <strong class="num">${S.enviada}</strong>. Te avisaremos aquí y por correo cuando el administrador la apruebe.</p>
+        <p style="margin-top:var(--espacio-6)"><a class="btn btn-primary" href="#reservas">Ver mis reservas</a></p>
+      </div></main>`;
+    }
+    if (!S.carrito.length) {
+      return `<main><h1 class="vitrina" style="margin-bottom:var(--espacio-6)">Tu carrito.</h1>
+        <div class="vacio-estado"><h2>Tu carrito está vacío.</h2><p class="ayuda">Elige tu horario y agrega todo el equipo que necesites en una sola solicitud.</p>
+        <p style="margin-top:var(--espacio-5)"><a class="btn btn-primary" href="#tienda">Explorar equipo</a></p></div></main>`;
+    }
+    const filas = S.carrito.map((c, idx) => {
+      const p = byId[c.id];
+      const min = 60 - c.edad;
+      return `<div class="fila">
+        <div class="miniatura"><img src="${FOTOS + p.img}" alt=""></div>
+        <div><h3>${p.name}</h3>
+          <div class="meta"><span>${c.unidad ? 'Dispositivo ' + c.unidad : 'Unidad asignada al aprobar'}</span>
+          <span class="expira ${min <= 10 ? 'pill pill-aviso' : ''}">${ic('reloj')}<span class="num">Se libera en ${min} min</span></span></div>
+        </div>
+        <div class="der">
+          ${c.unidad ? '' : `<div class="stepper sm" role="group" aria-label="Cantidad de ${p.name}">
+            <button type="button" data-action="cqty" data-i="${idx}" data-d="-1" aria-label="Quitar una" ${c.qty <= 1 ? 'disabled' : ''}>${ic('menos', 'icon-sm')}</button>
+            <output class="num">${c.qty}</output>
+            <button type="button" data-action="cqty" data-i="${idx}" data-d="1" aria-label="Agregar una" ${c.qty >= libres(p) ? 'disabled' : ''}>${ic('mas', 'icon-sm')}</button></div>`}
+          <button class="link" type="button" data-action="quitar" data-i="${idx}">Quitar</button>
+        </div>
+      </div>`;
+    }).join('');
+    const n = enCarrito();
+    return `<main>
+      <div class="page-head"><h1 class="vitrina">Revisa tu carrito.</h1>
+      <p class="vitrina-sub">${n} ${n === 1 ? 'equipo' : 'equipos'} en una sola solicitud.</p></div>
+      <div class="carrito">
+        <div class="lista">${filas}</div>
+        <aside class="resumen" aria-label="Resumen de la solicitud">
+          <h3>Resumen</h3>
+          <dl>
+            <div><dt>Retiro</dt><dd class="num">${S.confirmado ? fmt(S.pd, HORAS[S.pt]) : '—'}</dd></div>
+            <div><dt>Devolución</dt><dd class="num">${S.confirmado ? fmt(S.rd, HORAS[S.rt]) : '—'}</dd></div>
+          </dl>
+          <div class="campo" style="margin-top:0"><span class="etiqueta" id="dur">Duración</span>
+            <div class="segmentado" role="group" aria-labelledby="dur">
+              <button type="button" data-action="dur" data-v="menos" aria-pressed="${S.duracion === 'menos'}">Menos de un mes</button>
+              <button type="button" data-action="dur" data-v="semestre" aria-pressed="${S.duracion === 'semestre'}">Durante el semestre</button>
+            </div></div>
+          <div class="campo"><label for="nota">Motivo (opcional)</label><textarea id="nota" data-input="nota" placeholder="Por ejemplo: rodaje del corto final de Cine II">${S.nota}</textarea></div>
+          <button class="btn btn-primary btn-block" type="button" data-action="enviar" style="margin-top:var(--espacio-5)">Enviar solicitud</button>
+          <p class="ayuda">El administrador revisa la solicitud completa. Puedes cancelar hasta 1 hora antes del retiro.</p>
+        </aside>
+      </div>
+    </main>`;
+  }
+
+  function pasos(actual) {
+    const nombres = ['En revisión', 'Aprobada', 'Retirada', 'Devuelta'];
+    return `<ol class="pasos">${nombres.map((nm, i) => {
+      const cls = i < actual ? 'hecho' : i === actual ? 'actual' : '';
+      return `<li class="paso ${cls}"><span class="punto">${i < actual ? ic('check') : ''}</span>${nm}${i === actual ? '<span class="ahora">Ahora</span>' : ''}</li>`;
+    }).join('')}</ol>`;
+  }
+  function items(lista) {
+    return `<div class="items-min">${lista.map(([id, q]) => { const p = byId[id]; return `<div class="item-min">${miniFoto(p)}<span>${p.name} <span class="ayuda num">×${q}</span></span></div>`; }).join('')}</div>`;
+  }
+
+  function reservas() {
+    const activas = [];
+    if (S.enviada) {
+      activas.push(`<article class="pedido"><div class="pedido-cab"><h2>${S.enviada}</h2><span class="pill pill-aviso">${ic('reloj')}En revisión</span><span class="ayuda num">${horarioTexto()}</span></div>
+        <p class="mensaje">Tu solicitud está en revisión. Te avisaremos por correo.</p>${pasos(0)}
+        ${items(S.carrito.map((c) => [c.id, c.qty]))}
+        <div class="pedido-pie"><button class="link link-danger" type="button" data-action="demo">Cancelar solicitud</button></div></article>`);
+    }
+    activas.push(`<article class="pedido"><div class="pedido-cab"><h2>R-00039</h2><span class="pill pill-ok">${ic('check')}Aprobada</span><span class="ayuda num">Mar 8 dic, 10:00 → Jue 10 dic, 15:00</span></div>
+      <p class="mensaje">Retira el martes 8 de diciembre a las 10:00 en la bodega.</p>${pasos(1)}
+      ${items([['dr05', 1], ['mh804', 1], ['uwpv1', 2]])}
+      <div class="pedido-pie"><span class="ayuda">Comprobante enviado a tu correo y a Seguridad.</span><button class="link link-danger" type="button" data-action="demo" style="margin-left:auto">Cancelar reserva</button></div></article>`);
+    const calificacion = S.calificado
+      ? `<div class="recibida"><span class="ayuda">Tu calificación del servicio</span><span class="r">${ic('estrella')}<span class="num">${S.estrellas}/5</span></span></div>`
+      : (S.calificando
+        ? `<div class="calificar"><span class="etiqueta" id="cal">Califica el servicio</span>
+            <div class="estrellas" role="radiogroup" aria-labelledby="cal">${[1, 2, 3, 4, 5].map((n) => `<button class="estrella" type="button" role="radio" aria-checked="${n <= S.estrellas}" aria-label="${n} de 5" data-action="estrella" data-n="${n}">${ic('estrella')}</button>`).join('')}</div>
+            <input type="text" aria-label="Comentario (opcional)" placeholder="Comentario (opcional)">
+            <button class="btn btn-dark btn-sm" type="button" data-action="enviar-cal" ${S.estrellas ? '' : 'disabled'}>Enviar</button></div>`
+        : `<button class="btn btn-outline btn-sm" type="button" data-action="calificar">${ic('estrella', 'icon-sm')}Califica el servicio</button>`);
+    activas.push(`<article class="pedido"><div class="pedido-cab"><h2>R-00031</h2><span class="pill pill-neutro">${ic('check')}Devuelta</span><span class="ayuda num">Lun 23 nov, 9:00 → Mié 25 nov, 16:00</span></div>
+      <p class="mensaje">Devolviste todo a tiempo. ¡Gracias!</p>${pasos(4)}
+      ${items([['ikan', 2], ['led', 1]])}
+      <div class="pedido-pie"><div class="recibida"><span class="ayuda">Calificación que recibiste</span><span class="r">${ic('estrella')}<span class="num">5/5</span></span><span class="ayuda">«Equipo entregado limpio y a tiempo.»</span></div>
+      <div style="margin-left:auto">${calificacion}</div></div></article>`);
+    const historial = `
+      <article class="pedido"><div class="pedido-cab"><h2>R-00027</h2><span class="pill pill-neutro">${ic('reloj')}Vencida</span><span class="ayuda num">Mié 18 nov, 9:00 → Mié 18 nov, 13:00</span></div>
+        <p class="mensaje">No se retiró dentro de los 30 minutos, así que la reserva se canceló automáticamente.</p>${items([['insta360', 1]])}</article>
+      <article class="pedido"><div class="pedido-cab"><h2>R-00025</h2><span class="pill pill-error">${ic('x')}Rechazada</span><span class="ayuda num">Lun 16 nov, 10:00 → Lun 16 nov, 12:00</span></div>
+        <p class="mensaje">El fotómetro está reservado para el taller de Foto II. Prueba otro horario.</p>${items([['spectra', 1]])}</article>`;
+    return `<main>
+      <div class="page-head"><h1 class="vitrina">Tus reservas.</h1><p class="vitrina-sub">Sigue cada solicitud como un pedido.</p></div>
+      <div class="segmentado" role="tablist" aria-label="Filtrar reservas" style="max-width:320px;margin-bottom:var(--espacio-5)">
+        <button type="button" role="tab" data-action="resfiltro" data-v="activas" aria-pressed="${S.resFiltro === 'activas'}" aria-selected="${S.resFiltro === 'activas'}">Activas y recientes</button>
+        <button type="button" role="tab" data-action="resfiltro" data-v="historial" aria-pressed="${S.resFiltro === 'historial'}" aria-selected="${S.resFiltro === 'historial'}">Historial</button>
+      </div>
+      <div class="pedidos">${S.resFiltro === 'activas' ? activas.join('') : historial}</div>
+    </main>`;
+  }
+
+  function admin() {
+    const pendientes = SOLICITUDES.filter((s) => !S.aprobadas.includes(s.code));
+    const tabs = [['bandeja', 'Bandeja', pendientes.length], ['entregas', 'Entregas'], ['inventario', 'Inventario'], ['usuarios', 'Usuarios'], ['reportes', 'Reportes']];
+    let cuerpo = '';
+    if (S.adminTab === 'bandeja') {
+      cuerpo = pendientes.length ? pendientes.map((s) => {
+        const ed = S.editando === s.code;
+        const its = ed ? edicion[s.code] : s.items;
+        return `<article class="solicitud">
+          <div class="persona"><span class="avatar">${s.ini}</span><div><strong>${s.nombre}</strong><span class="ayuda">${s.email}</span>
+            ${s.prof ? `<span class="pill pill-info" style="margin-top:6px">Profesor</span>` : ''}</div></div>
+          <div>
+            <div style="display:flex;flex-wrap:wrap;gap:var(--espacio-2) var(--espacio-4);align-items:center;margin-bottom:var(--espacio-3)">
+              <strong>${s.code}</strong><span class="pill pill-aviso">${ic('reloj')}En revisión</span><span class="ayuda num">${s.rango}</span><span class="ayuda">${s.hace}</span></div>
+            <div class="items">${its.map(([id, q], k) => {
+              const p = byId[id]; const orig = s.items.find((x) => x[0] === id)[1];
+              return `<div class="it">${miniFoto(p)}<span>${p.name}</span>
+                ${ed && orig > 1 ? `<span style="display:flex;align-items:center;gap:var(--espacio-2)"><span class="stepper sm" role="group" aria-label="Cantidad de ${p.name}">
+                  <button type="button" data-action="ed-qty" data-c="${s.code}" data-k="${k}" data-d="-1" aria-label="Quitar una" ${q <= 1 ? 'disabled' : ''}>${ic('menos', 'icon-sm')}</button><output class="num">${q}</output>
+                  <button type="button" data-action="ed-qty" data-c="${s.code}" data-k="${k}" data-d="1" aria-label="Agregar una" ${q >= orig ? 'disabled' : ''}>${ic('mas', 'icon-sm')}</button></span><span class="ayuda num">/ ${orig}</span></span>`
+                  : `<span class="num ayuda">×${q}</span>`}
+                ${ed && its.length > 1 ? `<button class="link link-danger" type="button" data-action="ed-quitar" data-c="${s.code}" data-k="${k}" style="grid-column:3">Quitar</button>` : ''}</div>`;
+            }).join('')}</div>
+            ${s.motivo ? `<p class="motivo">Motivo: ${s.motivo}</p>` : ''}
+          </div>
+          <div class="acciones-col">
+            <button class="btn btn-dark btn-sm" type="button" data-action="aprobar" data-c="${s.code}">${ic('check', 'icon-sm')}Aprobar${ed ? ' cambios' : ''}</button>
+            <button class="btn btn-outline btn-sm" type="button" data-action="editar" data-c="${s.code}">${ed ? 'Descartar cambios' : 'Modificar'}</button>
+            <button class="link link-danger" type="button" data-action="demo" style="padding:0 var(--espacio-2)">Rechazar</button>
+          </div>
+        </article>`;
+      }).join('') : `<div class="vacio-estado"><h2>Todo al día.</h2><p class="ayuda">No hay solicitudes en revisión. Las nuevas aparecen aquí al instante.</p></div>`;
+    } else if (S.adminTab === 'entregas') {
+      cuerpo = `<div class="tabla-wrap"><table>
+        <thead><tr><th>Hora</th><th>Reserva</th><th>Estudiante</th><th>Equipo</th><th>Estado</th><th><span class="sr-only">Acción</span></th></tr></thead>
+        <tbody>
+          <tr><td class="num">9:00</td><td>R-00038</td><td>Sofía Vega</td><td><div class="prod"><img src="${FOTOS}218326.jpg" alt="">Sony Lavalier UWP-D11 ×2</div></td><td><span class="pill pill-ok">${ic('check')}Aprobada</span></td><td><button class="btn btn-outline btn-sm" type="button" data-action="demo">Marcar retirada</button></td></tr>
+          <tr><td class="num">16:00</td><td>R-00036</td><td>Diego Torres</td><td><div class="prod"><img src="${FOTOS}106103.jpg" alt="">Tascam DR-40 ×1</div></td><td><span class="pill pill-info">${ic('paquete')}Retirada</span></td><td><button class="btn btn-outline btn-sm" type="button" data-action="demo">Marcar devuelta</button></td></tr>
+          <tr><td class="num">—</td><td>R-00034</td><td>Joaquín León</td><td><div class="prod"><img src="${FOTOS}105633.jpg" alt="">Trípode Manfrotto MVH502A ×1</div></td><td><span class="pill pill-error">${ic('alerta')}Devolución tardía</span></td><td><button class="btn btn-outline btn-sm" type="button" data-action="demo">Marcar devuelta</button></td></tr>
+          <tr><td class="num">Ayer</td><td>R-00031</td><td>Andrés Merino</td><td><div class="prod"><img src="${FOTOS}212115.jpg" alt="">Ikan F200 ×2</div></td><td><span class="pill pill-neutro">${ic('check')}Devuelta</span></td><td><span class="recibida"><span class="r num">${ic('estrella')}Servicio 4/5</span></span></td></tr>
+        </tbody></table></div>`;
+    } else if (S.adminTab === 'inventario') {
+      const filas = [['dr40', 'Tascam DR-40 #4', 'ok'], ['uwpv1', 'Sony Lavalier UWP-V1 #3', 'danado'], ['ninja', 'Atomos Ninja Flame 7" #1', 'mant'], ['mh804', 'Trípode Manfrotto MH804 #2', 'extraviado'], ['ikan', 'Ikan F200 #6', 'ok']];
+      const pill = { ok: `<span class="pill pill-ok">${ic('check')}Disponible</span>`, danado: `<span class="pill pill-error">${ic('x')}Dañado · solo admin</span>`, mant: `<span class="pill pill-aviso">${ic('llave')}Mantenimiento</span>`, extraviado: `<span class="pill pill-neutro">${ic('alerta')}Extraviado · solo admin</span>` };
+      cuerpo = `<div class="tabla-wrap"><table><thead><tr><th>Unidad</th><th>Estado</th><th>Nota</th><th><span class="sr-only">Acción</span></th></tr></thead><tbody>
+        ${filas.map(([id, nm, st]) => `<tr><td><div class="prod"><img src="${FOTOS + byId[id].img}" alt="">${nm}</div></td><td>${pill[st]}</td><td class="ayuda">${st === 'mant' ? 'Revisión de pantalla hasta el 14 dic' : st === 'danado' ? 'Cable de antena roto' : '—'}</td><td><button class="btn btn-outline btn-sm" type="button" data-action="demo">Cambiar estado</button></td></tr>`).join('')}
+      </tbody></table></div>`;
+    } else if (S.adminTab === 'usuarios') {
+      cuerpo = `<div class="tabla-wrap"><table><thead><tr><th>Usuario</th><th>Notas internas</th><th>Estado</th><th><span class="sr-only">Acción</span></th></tr></thead><tbody>
+        <tr><td><div class="persona"><span class="avatar">LP</span><div><strong>Lucía Paredes</strong><span class="ayuda">lparedes@usfq.edu.ec</span></div></div></td><td><span class="pill pill-info">Profesor</span></td><td><span class="pill pill-ok">${ic('check')}Activo</span></td><td><button class="btn btn-outline btn-sm" type="button" data-action="demo">Editar</button></td></tr>
+        <tr><td><div class="persona"><span class="avatar">JL</span><div><strong>Joaquín León</strong><span class="ayuda">jleon@estud.usfq.edu.ec</span></div></div></td><td class="ayuda">—</td><td><span class="pill pill-error">${ic('candado')}Bloqueado hasta el 15 dic</span></td><td><button class="btn btn-outline btn-sm" type="button" data-action="demo">Desbloquear</button></td></tr>
+        <tr><td><div class="persona"><span class="avatar">CA</span><div><strong>Camila Andrade</strong><span class="ayuda">candrade@estud.usfq.edu.ec</span></div></div></td><td class="ayuda">—</td><td><span class="pill pill-ok">${ic('check')}Activo</span></td><td><button class="btn btn-outline btn-sm" type="button" data-action="demo">Editar</button></td></tr>
+      </tbody></table></div>`;
+    } else {
+      const reps = [['comprobante', 'Comprobante de reserva', 'Una reserva aprobada, con su identificador único.'], ['semestre', 'Ítems más rentados del semestre', 'Ranking por cantidad de reservas, de agosto a diciembre.'], ['usuario', 'Lo rentado por usuario', 'Historial por estudiante o profesor.']];
+      cuerpo = `<div class="tabla-wrap">${reps.map(([k, t, d]) => `<div class="reporte"><div><h3>${t}</h3><p class="ayuda" style="margin:0">${d}</p></div>
+        ${S.reporteListo === k ? `<span class="pill pill-ok" style="margin-left:auto">${ic('check')}Generado (demostración)</span>` : `<button class="btn btn-outline btn-sm" type="button" data-action="reporte" data-k="${k}">${ic('descarga', 'icon-sm')}Descargar Excel</button>`}</div>`).join('')}</div>`;
+    }
+    return `<main>
+      <div class="page-head"><h1 class="vitrina">Administración.</h1><p class="vitrina-sub">${pendientes.length ? `${pendientes.length} ${pendientes.length === 1 ? 'solicitud espera' : 'solicitudes esperan'} tu revisión.` : 'Todo al día.'}</p></div>
+      <div class="admin-tabs" role="tablist" aria-label="Secciones">
+        ${tabs.map(([k, t, n]) => `<button type="button" role="tab" data-action="tab" data-k="${k}" aria-selected="${S.adminTab === k}">${t}${n ? `<span class="cuenta num">${n}</span>` : ''}</button>`).join('')}
+      </div>
+      ${cuerpo}
+    </main>`;
+  }
+
+  // ---------------- Router ----------------
+  const RUTAS = { login, tienda, producto, carrito, reservas, admin };
+  const NOMBRES = [['login', 'Login'], ['tienda', 'Tienda'], ['producto', 'Producto'], ['carrito', 'Carrito'], ['reservas', 'Mis reservas'], ['admin', 'Admin']];
+  function ruta() {
+    const h = location.hash.replace('#', '') || 'tienda';
+    const [r, arg] = h.split('/');
+    if (r === 'producto' && arg) S.producto = arg;
+    return RUTAS[r] ? r : 'tienda';
+  }
+  function render(focusMain) {
+    const r = ruta();
+    document.getElementById('proto-nav').innerHTML = NOMBRES.map(([k, t]) => `<a href="#${k}" ${k === r ? 'aria-current="page"' : ''}>${t}</a>`).join('');
+    app.innerHTML = (r === 'login' ? '' : nav(r)) + RUTAS[r]();
+    if (focusMain) window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', () => { S.unidad = null; S.cantidad = 1; render(true); });
+
+  function agregar(id, qty, unidad) {
+    const ex = S.carrito.find((c) => c.id === id && !c.unidad && !unidad);
+    if (ex) ex.qty = Math.min(ex.qty + qty, libres(byId[id]));
+    else S.carrito.push({ id, qty, unidad: unidad || null, edad: S.carrito.length ? 8 : 0 });
+    render();
+    const b = document.getElementById('badge'); if (b) b.classList.add('bump');
+    toast(`${byId[id].name} en tu carrito`);
+  }
+
+  app.addEventListener('submit', (e) => {
+    if (e.target.dataset.form === 'login') { e.preventDefault(); location.hash = '#tienda'; }
+  });
+  app.addEventListener('input', (e) => { if (e.target.dataset.input === 'nota') S.nota = e.target.value; });
+  app.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-action]');
+    if (!t) return;
+    const a = t.dataset.action, i = Number(t.dataset.i);
+    switch (a) {
+      case 'dia-p': S.pd = i; S.pt = null; S.rd = null; S.rt = null; break;
+      case 'hora-p': S.pt = i; if (S.rd === S.pd && S.rt !== null && S.rt <= i) S.rt = null; break;
+      case 'dia-r': S.rd = i; S.rt = null; break;
+      case 'hora-r': S.rt = i; break;
+      case 'confirmar': S.confirmado = true; render(true); return;
+      case 'cambiar': e.preventDefault(); S.confirmado = false; location.hash = '#tienda'; render(true); return;
+      case 'cat': S.cat = t.dataset.cat; break;
+      case 'agregar': agregar(t.dataset.id, 1); return;
+      case 'unidad': S.unidad = i; break;
+      case 'cant': S.cantidad = Math.max(1, S.cantidad + Number(t.dataset.d)); break;
+      case 'agregar-detalle': agregar(S.producto, S.unidad ? 1 : S.cantidad, S.unidad); return;
+      case 'cqty': { const c = S.carrito[i]; c.qty = Math.max(1, Math.min(libres(byId[c.id]), c.qty + Number(t.dataset.d))); break; }
+      case 'quitar': S.carrito.splice(i, 1); break;
+      case 'dur': S.duracion = t.dataset.v; break;
+      case 'enviar': S.enviada = 'R-00045'; render(true); return;
+      case 'resfiltro': S.resFiltro = t.dataset.v; break;
+      case 'calificar': S.calificando = true; break;
+      case 'estrella': S.estrellas = Number(t.dataset.n); break;
+      case 'enviar-cal': S.calificado = true; S.calificando = false; render(); toast('Gracias por calificar el servicio'); return;
+      case 'tab': S.adminTab = t.dataset.k; break;
+      case 'editar': {
+        const c = t.dataset.c;
+        if (S.editando === c) { S.editando = null; } else { S.editando = c; edicion[c] = SOLICITUDES.find((s) => s.code === c).items.map((x) => [...x]); }
+        break;
+      }
+      case 'ed-qty': { const it = edicion[t.dataset.c][Number(t.dataset.k)]; it[1] = Math.max(1, it[1] + Number(t.dataset.d)); break; }
+      case 'ed-quitar': edicion[t.dataset.c].splice(Number(t.dataset.k), 1); break;
+      case 'aprobar': S.aprobadas.push(t.dataset.c); S.editando = null; render(); toast(`${t.dataset.c} aprobada. Comprobante enviado al estudiante y a Seguridad`); return;
+      case 'reporte': S.reporteListo = t.dataset.k; break;
+      case 'olvido': e.preventDefault(); toast('Te enviamos un enlace a tu correo institucional'); return;
+      case 'demo': toast('Acción de demostración: en el producto real esto guarda el cambio'); return;
+      default: return;
+    }
+    const y = window.scrollY;
+    render();
+    window.scrollTo(0, y);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
