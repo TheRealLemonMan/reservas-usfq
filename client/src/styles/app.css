@@ -978,7 +978,7 @@ h3 {
 .seg-control {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: auto; /* cada opción toma su texto; el sobrante se reparte */
   gap: 2px;
   padding: 3px;
   border-radius: var(--radio-tarjeta);
@@ -987,14 +987,14 @@ h3 {
 
 .seg-control button {
   min-height: 44px;
-  padding: 0 var(--espacio-2);
+  padding: 0 6px;
   border: 0;
   border-radius: var(--radio-control);
+  white-space: nowrap;
   background: transparent;
   font: inherit;
   font-size: var(--texto-ayuda);
   font-weight: 500;
-  line-height: 1.25;
   color: var(--color-texto-secundario);
   cursor: pointer;
   transition: background-color var(--duracion-corta) var(--curva-entrada), color var(--duracion-corta) var(--curva-entrada);
