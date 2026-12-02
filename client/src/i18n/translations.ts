@@ -116,6 +116,8 @@ export const translations = {
     ratingCommentLabel: 'Comentario (opcional)',
     ratingCommentPlaceholder: '¿Cómo fue el proceso o el cuidado de los equipos?',
     ratingSubmit: 'Enviar calificación',
+    receivedUserRating: 'Calificación que recibiste: {score}/5',
+    receivedServiceRating: 'Calificación del servicio: {score}/5',
     // Admin Inbox & Deliveries
     pendingTitle: 'Solicitudes en revisión',
     pendingEmpty: 'No hay solicitudes pendientes.',
@@ -293,6 +295,8 @@ export const translations = {
     ratingCommentLabel: 'Comment (optional)',
     ratingCommentPlaceholder: 'How was the service or equipment handling?',
     ratingSubmit: 'Submit rating',
+    receivedUserRating: 'Rating you received: {score}/5',
+    receivedServiceRating: 'Service rating: {score}/5',
     // Admin Inbox & Deliveries
     pendingTitle: 'Requests under review',
     pendingEmpty: 'No pending requests.',

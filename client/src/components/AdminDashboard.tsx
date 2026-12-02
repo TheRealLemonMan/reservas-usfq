@@ -29,6 +29,7 @@ import type {
   SpaceItem,
 } from '../types';
 import { RatingModal } from './RatingModal';
+import { ReceivedRating } from './ReceivedRating';
 import { InventoryStatusPill, ReservationStatusPill } from './StatusPill';
 
 export type AdminTab = 'inbox' | 'deliveries' | 'inventory' | 'users' | 'reports';
@@ -655,6 +656,9 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                 const adminRating = ratings.find(
                   (rt) => rt.reservation_id === res.id && rt.target_type === 'user'
                 );
+                const serviceRating = ratings.find(
+                  (rt) => rt.reservation_id === res.id && rt.target_type === 'service'
+                );
 
                 return (
                   <article key={res.id} className="card stack-sm">
@@ -730,6 +734,13 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                         </span>
                       )}
                     </div>
+
+                    {serviceRating && (
+                      <ReceivedRating
+                        label={formatT(t.receivedServiceRating, { score: serviceRating.score })}
+                        rating={serviceRating}
+                      />
+                    )}
                   </article>
                 );
               })}
