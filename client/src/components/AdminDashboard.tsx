@@ -74,7 +74,8 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
 
   // Inbox edit-cart & reject modal state
   const [editingResId, setEditingResId] = useState<string | null>(null);
-  const [editedItemIds, setEditedItemIds] = useState<number[]>([]);
+  // reservation_item id -> cantidad aprobada; ausente = ítem quitado del carrito
+  const [editedQty, setEditedQty] = useState<Record<number, number>>({});
   const [rejectModalRes, setRejectModalRes] = useState<Reservation | null>(null);
   const [rejectReason, setRejectReason] = useState('');
 
@@ -186,7 +187,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       const body: Record<string, unknown> = { decision: 'aprobada' };
       if (editingResId === res.id) {
         body.items = (res.reservation_items || [])
-          .filter((ri) => editedItemIds.includes(ri.id))
+          .filter((ri) => ri.id in editedQty)
           .map((ri) => ({
             item_type: ri.item_type,
             product_id: ri.product_id,
@@ -194,7 +195,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
             stock_item_id: ri.stock_item_id,
             kit_id: ri.kit_id,
             space_id: ri.space_id,
-            quantity: ri.quantity,
+            quantity: editedQty[ri.id],
           }));
       }
 
@@ -514,8 +515,9 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                 const isEditing = editingResId === res.id;
                 const items = res.reservation_items || [];
                 const activeItems = isEditing
-                  ? items.filter((ri) => editedItemIds.includes(ri.id))
+                  ? items.filter((ri) => ri.id in editedQty)
                   : items;
+                const canEdit = items.length > 1 || items.some((ri) => ri.quantity > 1);
 
                 return (
                   <article key={res.id} className="card stack-sm">
@@ -541,15 +543,43 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                     <div className="stack-sm">
                       {activeItems.map((ri) => (
                         <div key={ri.id} className="row-between">
-                          <span>
-                            • {getItemDisplayName(ri)} × {ri.quantity}
-                          </span>
+                          {isEditing && ri.quantity > 1 ? (
+                            <span className="row-wrap">
+                              <label htmlFor={`edit-qty-${ri.id}`}>
+                                • {getItemDisplayName(ri)} ({t.quantityLabel}):
+                              </label>
+                              <input
+                                id={`edit-qty-${ri.id}`}
+                                type="number"
+                                min={1}
+                                max={ri.quantity}
+                                value={editedQty[ri.id]}
+                                onChange={(e) => {
+                                  // Solo se puede reducir lo que pidió el estudiante, nunca aumentar
+                                  const n = Math.round(Number(e.target.value));
+                                  const qty = Math.min(ri.quantity, Math.max(1, n || 1));
+                                  setEditedQty((prev) => ({ ...prev, [ri.id]: qty }));
+                                }}
+                                className="input"
+                                style={{ width: '88px' }}
+                              />
+                              <span className="helper-text">/ {ri.quantity}</span>
+                            </span>
+                          ) : (
+                            <span>
+                              • {getItemDisplayName(ri)} × {ri.quantity}
+                            </span>
+                          )}
                           {isEditing && activeItems.length > 1 && (
                             <button
                               type="button"
                               className="btn btn-text btn-sm"
                               onClick={() =>
-                                setEditedItemIds((prev) => prev.filter((id) => id !== ri.id))
+                                setEditedQty((prev) => {
+                                  const next = { ...prev };
+                                  delete next[ri.id];
+                                  return next;
+                                })
                               }
                             >
                               <Trash2 size={14} aria-hidden="true" />
@@ -584,7 +614,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                         <span>{t.rejectBtn}</span>
                       </button>
 
-                      {items.length > 1 && (
+                      {canEdit && (
                         <button
                           type="button"
                           className="btn btn-text btn-sm"
@@ -593,7 +623,9 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                               setEditingResId(null);
                             } else {
                               setEditingResId(res.id);
-                              setEditedItemIds(items.map((ri) => ri.id));
+                              setEditedQty(
+                                Object.fromEntries(items.map((ri) => [ri.id, ri.quantity]))
+                              );
                             }
                           }}
                         >
