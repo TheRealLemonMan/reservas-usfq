@@ -65,7 +65,7 @@ export function RatingModal({
           </button>
         </div>
 
-        <p className="helper-text">
+        <p className="helper-text num">
           {reservationCode}
           {subjectLabel ? ` · ${subjectLabel}` : ''}
         </p>

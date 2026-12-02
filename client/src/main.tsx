@@ -6,6 +6,12 @@ import App from './App.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <div className="fondo-ambiental" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+      <span />
+    </div>
     <App />
   </StrictMode>
 );

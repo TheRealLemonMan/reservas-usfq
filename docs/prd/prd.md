@@ -20,7 +20,7 @@
 
 | Perfil | Quién es | Qué necesita hacer |
 |---|---|---|
-| **Estudiante** | Usuario final con perfil creado por el administrador [D18] | Elegir fecha y horario, explorar el catálogo, armar un carrito con varios ítems, enviar la solicitud, seguir su estado, cancelar, recibir notificaciones y ver su historial. |
+| **Estudiante** | Usuario final con perfil creado por el administrador [D18] | Explorar el catálogo, armar un carrito con varios ítems, elegir fecha y horario en el carrito, enviar la solicitud, seguir su estado, cancelar, recibir notificaciones y ver su historial. |
 | **Profesor** | Usuario con perfil de estudiante, distinguido por una nota del administrador [D17] | Lo mismo que el estudiante y, además, reservar espacios (aulas, estudios, laboratorios). |
 | **Administrador** | Santiago, Luis Daniel; mínimo dos perfiles [D18] | Gestionar catálogo y disponibilidad, aprobar o rechazar reservas completas, quitar ítems o modificar carritos, cancelar por incumplimiento, crear usuarios, poner notas, bloquear perfiles, definir contactos de seguridad y obtener reportes. |
 | **Seguridad** (destinatario, sin cuenta) | Persona(s) que el administrador designa | Recibir el comprobante de cada reserva aprobada [D4]. |
@@ -30,7 +30,7 @@
 ## 3. Alcance del MVP
 
 1. Iniciar sesión con correo institucional y restablecer la contraseña.
-2. Elegir primero la fecha y el horario, y ver solo lo disponible en ese rango [D2].
+2. Explorar el catálogo libremente al entrar, abrir el detalle de cada ítem y elegir la fecha y el horario (obligatorios) dentro del carrito, donde se valida la disponibilidad de todos los ítems juntos [D2].
 3. Explorar el catálogo de equipos y espacios con foto general, descripción y estado [D16].
 4. Agregar a un carrito sin límite de ítems, que expira a la hora si no se completa la reserva [D1, D11].
 5. Seleccionar la duración de la reserva (menos de un mes o durante el semestre) y añadir una nota con el motivo [D5].
@@ -125,7 +125,7 @@ Todas se tomaron en la visita en clase del **[FECHA DE LA VISITA — completar]*
 | N.º | Decisión | Fecha | Efecto |
 |---|---|---|---|
 | D1 | La experiencia de reserva debe parecerse a Amazon: varios ítems en una sola reserva y sin límite de ítems en el carrito. | [FECHA] | Cambió el carrito |
-| D2 | Elegir la fecha antes de ver los productos, como en Airbnb, con la menor cantidad de pasos posible. Hoy los usuarios tienen problemas para visualizar fechas. | [FECHA] | Define el flujo |
+| D2 | **Revisada el 2026-12-02 por el equipo.** El usuario explora el catálogo primero (tarjetas con foto y nombre), abre un detalle del ítem para elegir unidad o cantidad y agregarlo al carrito, y elige la fecha y el horario de retiro y devolución (obligatorios) dentro del carrito. Con el horario elegido se valida la disponibilidad de todo el carrito y solo entonces se puede confirmar. Sigue buscando la menor cantidad de pasos y una forma clara de ver las fechas. *Antes:* elegir la fecha antes de ver los productos, como en Airbnb. | [FECHA] / 2026-12-02 | Define el flujo |
 | D3 | Todas las reservas requieren aprobación manual. El administrador aprueba la reserva completa y puede eliminar ítems o modificar el carrito. | [FECHA] | Confirmó |
 | D4 | Al finalizar el pedido se muestra «Tu orden está siendo procesada, espera la aprobación». Al aprobar se genera un comprobante digital que se envía a seguridad. | [FECHA] | Definió |
 | D5 | Hay dos duraciones: menos de un mes y durante el semestre. No se exige razón para plazos largos, pero sí una nota del motivo. | [FECHA] | Definió |
@@ -174,7 +174,7 @@ Todas se tomaron en la visita en clase del **[FECHA DE LA VISITA — completar]*
 
 | N.º | Pregunta | Supuesto mientras tanto |
 |---|---|---|
-| P1 | **Antelación.** El cliente indicó que no hay tiempo previo mínimo de reserva, y que se cancela hasta 1 hora antes. ¿Hay un máximo de antelación para reservar? | Se puede reservar con cualquier fecha futura dentro del semestre en curso. Se descartó interpretar que solo se puede reservar con 1 hora de antelación porque contradice D2 y D5. |
+| P1 | **Antelación.** El cliente indicó que no hay tiempo previo mínimo de reserva, y que se cancela hasta 1 hora antes. ¿Hay un máximo de antelación para reservar? | Se puede reservar con cualquier fecha futura dentro del semestre en curso. Se descartó interpretar que solo se puede reservar con 1 hora de antelación porque contradice D5 y el flujo de reserva de D2. |
 | P2 | ¿Cuál es el presupuesto real de hosting y correo, USD 1,50 o USD 150 al mes? (Contradicción entre los resúmenes 2 y 1, 3, 5.) | S13. |
 | P3 | ¿Qué espacio o equipo tiene excepciones de horario y cuáles son? | S3. |
 | P4 | ¿Qué campos lleva el reporte Excel? | Estudiante, ítem, fecha y hora de retiro y devolución, duración, estado y nota del motivo. |
@@ -190,7 +190,7 @@ Todas se tomaron en la visita en clase del **[FECHA DE LA VISITA — completar]*
 
 | Épica | Descripción |
 |---|---|
-| **E1. Catálogo y disponibilidad** | Ítems y espacios con fotos, estados, horarios globales o por equipo y consulta por fecha primero. |
+| **E1. Catálogo y disponibilidad** | Ítems y espacios con fotos, estados, horarios globales o por equipo y consulta de disponibilidad por horario desde el carrito. |
 | **E2. Carrito y solicitud de reserva** | Elegir fecha, armar el carrito sin límite, expiración a la hora, duración, nota, asignación de unidades y envío de la solicitud. |
 | **E3. Aprobación y ciclo de la reserva** | Revisión del administrador, edición del carrito, retiro, devolución, cancelaciones y vencimiento automático. |
 | **E4. Cuentas, perfiles y sanciones** | Creación de usuarios por el administrador, notas, perfiles profesor y estudiante, bloqueos y calificaciones. |

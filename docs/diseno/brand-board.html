@@ -35,15 +35,16 @@
             --rt: 12px;
             --rm: 18px;
             --sm: 0 2px 12px rgba(35, 31, 32, .06);
-            --smh: 0 10px 30px rgba(35, 31, 32, .12);
-            --curva: cubic-bezier(.16, 1, .3, 1);
+            --smh: 0 2px 4px rgba(35, 31, 32, .05), 0 16px 36px -6px rgba(35, 31, 32, .12);
+            --curva: cubic-bezier(.22, 1, .36, 1);
+            --curva-panel: cubic-bezier(.32, .72, 0, 1);
             --vd: rgba(255, 255, 255, .68);
             --vdd: rgba(255, 255, 255, .84);
             --vb: rgba(255, 255, 255, .72);
             --vh: rgba(35, 31, 32, .16);
-            --vblur: blur(22px) saturate(170%);
+            --vblur: blur(16px) saturate(180%);
             --vbr: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(35, 31, 32, .05);
-            --sv: 0 8px 32px rgba(35, 31, 32, .08), 0 1px 2px rgba(35, 31, 32, .06);
+            --sv: 0 1px 2px rgba(35, 31, 32, .04), 0 8px 24px -4px rgba(35, 31, 32, .06);
             --vitrina: 3.5rem;
             --titular: 1.75rem
         }
@@ -142,7 +143,7 @@
         .dia[disabled], .hora[disabled] { opacity: .45; cursor: not-allowed }
 
         .mos { background: var(--vd); -webkit-backdrop-filter: var(--vblur); backdrop-filter: var(--vblur); border: 1px solid var(--vb); box-shadow: var(--vbr), var(--sv); border-radius: var(--rm); overflow: hidden; display: flex; flex-direction: column; transition: box-shadow .3s var(--curva), transform .3s var(--curva) }
-        .mos:hover { box-shadow: var(--smh); transform: translateY(-2px) }
+        .mos:hover { box-shadow: var(--vbr), var(--smh); transform: translateY(-3px) }
         .mos .foto { background: #fff; aspect-ratio: 4 / 3; display: grid; place-items: center; color: var(--t2); font-size: 14px; border-bottom: 1px solid var(--nef) }
         .mos .cuerpo { padding: 16px 18px 18px; display: grid; gap: 8px }
         .mos h4, .mos .nombre { margin: 0; font-weight: 700; font-size: 17px; letter-spacing: -.01em }
@@ -304,7 +305,7 @@
     <section>
         <div class="w">
             <h2>Vidrio líquido. <span>Un material, una receta.</span></h2>
-            <p class="t2">Blanco translúcido, desenfoque del fondo (22 px, saturación 170 %) y un borde de luz arriba,
+            <p class="t2">Blanco translúcido, desenfoque del fondo (16 px, saturación 180 %) y un borde de luz arriba,
                 sobre una luz ambiental de Rojo USFQ al 20 % y 16 % y Negro USFQ al 10 %. Separa lo que flota y agrupa el
                 contenido sin cajas pesadas. Con «reducir transparencia», «más contraste» o sin soporte del navegador,
                 todo pasa a blanco sólido.</p>
@@ -336,12 +337,13 @@
                         14 px</p>
                 </div>
                 <div class="card" style="box-shadow:var(--smh)"><b>Sombra mosaico</b>
-                    <p class="t2" style="margin:4px 0 0"><code>--sombra-mosaico</code> en reposo,
+                    <p class="t2" style="margin:4px 0 0"><code>--sombra-elevada</code> en reposo,
                         <code>-hover</code> al pasar el cursor (esta)</p>
                 </div>
-                <div class="card"><b>Una curva</b>
-                    <p class="t2" style="margin:4px 0 0"><code>cubic-bezier(0.16, 1, 0.3, 1)</code>, 150–300 ms. Nada
-                        se mueve con reducción de movimiento.</p>
+                <div class="card"><b>Dos curvas</b>
+                    <p class="t2" style="margin:4px 0 0">Entrada <code>cubic-bezier(0.22, 1, 0.36, 1)</code>; panel
+                        <code>cubic-bezier(0.32, 0.72, 0, 1)</code>. 180, 320 y 480 ms. Con movimiento reducido nada se
+                        desplaza.</p>
                 </div>
             </div>
             <p class="t2">Espacios de 4, 8, 12, 16, 24, 32, 48 y 72 px. Área táctil mínima de 44 × 44 px.</p>
