@@ -535,7 +535,8 @@ export function StudentDashboard({
                 <div className="banner banner-ok" role="status">
                   <CheckCircle2 size={18} aria-hidden="true" />
                   <span>
-                    {t.scheduleReady} {loadingAvail ? `(${t.loading})` : ''}
+                    {t.scheduleReady}
+                    {loadingAvail && <span className="sr-only"> ({t.loading})</span>}
                   </span>
                 </div>
               )}
@@ -664,7 +665,11 @@ export function StudentDashboard({
                     </div>
                   </div>
                 ) : (
-                  <div className="items-grid" key={`${catalogSection}-${selectedCategory}`}>
+                  <div
+                    className={`items-grid ${loadingAvail ? 'cargando' : ''}`}
+                    aria-busy={loadingAvail}
+                    key={`${catalogSection}-${selectedCategory}`}
+                  >
                     {filteredProducts.map((product) => {
                       const productAssets = assets.filter((a) => a.product_id === product.id);
                       const productStock = stockItems.filter((s) => s.product_id === product.id);
@@ -817,7 +822,11 @@ export function StudentDashboard({
                     <p className="helper-text">{t.noItemsMatch}</p>
                   </div>
                 ) : (
-                  <div className="items-grid" key={`${catalogSection}-${selectedCategory}`}>
+                  <div
+                    className={`items-grid ${loadingAvail ? 'cargando' : ''}`}
+                    aria-busy={loadingAvail}
+                    key={`${catalogSection}-${selectedCategory}`}
+                  >
                     {filteredKits.map((kit) => {
                       const totalCap = Number(kit.available_count ?? 1);
                       const reservedKits = availability?.reservedKitsById[String(kit.id)] || 0;
@@ -896,7 +905,11 @@ export function StudentDashboard({
                   <p className="helper-text">{t.noItemsMatch}</p>
                 </div>
               ) : (
-                <div className="items-grid" key={`${catalogSection}-${selectedCategory}`}>
+                <div
+                    className={`items-grid ${loadingAvail ? 'cargando' : ''}`}
+                    aria-busy={loadingAvail}
+                    key={`${catalogSection}-${selectedCategory}`}
+                  >
                   {filteredSpaces.map((space) => {
                     const isSlotBusy = unavailableSpaceIds.has(space.id);
                     const isInCart = cart.some((c) => c.space_id === space.id);
