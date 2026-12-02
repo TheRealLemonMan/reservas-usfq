@@ -72,6 +72,17 @@
     --vidrio-desenfoque: blur(16px) saturate(180%);
     --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(35, 31, 32, 0.05);
     --sombra-vidrio: var(--sombra-elevada);
+
+    /* Tarjetas sobre la malla: blanco casi opaco */
+    --vidrio-tarjeta: rgba(255, 255, 255, 0.86);
+    --vidrio-tarjeta-desenfoque: blur(12px) saturate(180%);
+
+    /* Malla ambiental (fondo en movimiento): base clara y cuatro luces difusas */
+    --malla-base: #fafafc;
+    --malla-carmesi: rgba(225, 27, 34, 0.16);
+    --malla-ambar: rgba(255, 149, 0, 0.12);
+    --malla-rosa: rgba(255, 59, 48, 0.1);
+    --malla-plata: rgba(142, 142, 147, 0.14);
 }
 
 @media (max-width: 640px) {
@@ -89,6 +100,8 @@
         --vidrio-denso: var(--color-superficie);
         --vidrio-borde: var(--color-borde);
         --vidrio-desenfoque: none;
+        --vidrio-tarjeta: var(--color-superficie);
+        --vidrio-tarjeta-desenfoque: none;
     }
 }
 
@@ -97,5 +110,6 @@
         --vidrio: var(--color-superficie);
         --vidrio-denso: var(--color-superficie);
         --vidrio-borde: var(--color-borde);
+        --vidrio-tarjeta: var(--color-superficie);
     }
 }

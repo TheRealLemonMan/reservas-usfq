@@ -17,7 +17,7 @@ Antes de escribir o modificar código, lee y respeta estrictamente:
 - **Marca USFQ:** Usa el logotipo con siglas USFQ (nunca el escudo clásico). Usa `--estado-error` (`#B3261E`) para errores, nunca el rojo primario (`#E11B22`). Máximo un botón primario por pantalla.
 
 ## Reglas de Negocio Críticas (NO omitir)
-1. **Flujo Fecha Primero (D2):** El usuario elige primero fecha/hora de retiro y devolución antes de ver el catálogo disponible.
+1. **Catálogo primero, horario en el carrito (D2, revisada 2026-12-02):** El usuario entra directo al catálogo (tarjetas con foto y nombre), abre el modal de detalle del ítem para elegir unidad o cantidad y agregarlo al carrito, y elige **obligatoriamente** fecha/hora de retiro, fecha/hora de devolución y duración **dentro del carrito**. Con el horario válido se consulta la disponibilidad (`GET /api/availability`), se marcan los ítems en conflicto y solo entonces se habilita «Confirmar reserva»; el servidor vuelve a validar (`POST /api/reservations/validate`). No vuelvas a poner un formulario de fecha antes del catálogo.
 2. **Horario estricto (D6):** Lunes a viernes de 8:00 a 17:20 (hora de Quito), salvo excepciones configuradas por el admin en equipos específicos.
 3. **Separación (D7):** Mínimo 30 minutos de colchón entre dos reservas del mismo ítem o espacio.
 4. **Carrito sin límite y con expiración (D1, D11):** Sin límite de ítems; cada ítem expira 1 hora después de agregarse si no se envía la solicitud.

@@ -8,11 +8,11 @@ Reservar un equipo o un espacio debe sentirse como pedir algo en una tienda en l
 
 **Nombre de trabajo:** Reservas USFQ (provisional, el equipo puede cambiarlo).
 **Palabras clave:** claro · rápido · confiable.
-**Dirección visual «Tienda»** (aprobada; prototipo en `docs/diseno/propuesta-tienda/`): reservar se compra como en una tienda en línea moderna. El horario se configura como se elige un modelo, el equipo se elige en mosaicos fotográficos y cada reserva se sigue como un envío. Todo dentro de la marca USFQ: rojo, negro y blanco, fondo gris claro con luz ambiental, superficies de **vidrio líquido** y un solo color de acción.
+**Dirección visual «Tienda»** (aprobada; prototipo en `docs/diseno/propuesta-tienda/`): reservar se compra como en una tienda en línea moderna. Se entra directo al catálogo: mosaicos con solo foto y nombre; cada uno abre un detalle con todo lo demás, y la fecha y el horario se eligen en el carrito, como al pagar. Cada reserva se sigue como un envío. Todo dentro de la marca USFQ: rojo, negro y blanco, fondo claro con una malla de luz en movimiento, superficies de **vidrio líquido** y un solo color de acción.
 
 - **Las fotos del equipo son las protagonistas:** fotos de producto sobre fondo blanco, grandes, sin marcos.
 - **Titulares grandes en dos tonos:** negro y gris tinta en la misma frase («Lo más pedido. *Libre en tu horario.*»). Dan jerarquía sin adornos.
-- **Vidrio líquido:** las superficies son láminas de vidrio claro (blanco translúcido, desenfoque del fondo y un borde de luz arriba) que flotan sobre una luz ambiental hecha con el rojo y el negro de la marca. El vidrio da profundidad sin bordes pesados; las fotos y el texto siguen sobre blanco legible. Ver «Vidrio líquido» más abajo.
+- **Vidrio líquido:** las superficies son láminas de vidrio claro (blanco translúcido, desenfoque del fondo y un borde de luz arriba) que flotan sobre una malla de luz cálida que deriva despacio (carmesí, ámbar, rosa perla y plata). El vidrio da profundidad sin bordes pesados; las fotos y el texto siguen sobre blanco legible. Ver «Vidrio líquido» más abajo.
 
 ## Usuarios y contexto de uso
 
@@ -23,11 +23,11 @@ Reservar un equipo o un espacio debe sentirse como pedir algo en una tienda en l
 
 ## Principios
 
-1. **La fecha primero:** antes de ver productos, el usuario elige cuándo los necesita.
+1. **Explorar primero, horario en el carrito:** el usuario entra directo al catálogo y agrega lo que necesita; la fecha, la hora y la duración se eligen dentro del carrito, donde se valida la disponibilidad de todo junto. *(Reemplaza la regla «la fecha primero» de D2 por decisión del equipo, diciembre 2026.)*
 2. **Un solo botón primario por pantalla,** en rojo. Las acciones que se repiten en una lista (por ejemplo «Aprobar» en la bandeja) usan el botón oscuro.
 3. **Cada estado tiene su mensaje y su icono:** nunca se comunica solo con color.
 4. **Cada error dice qué pasó y cómo arreglarlo,** sin culpar al usuario.
-5. **Menos pasos:** si algo puede asumirse (fecha ya elegida, nota opcional, unidad automática), no se pregunta. Elegir unidad y calificar se hacen en la misma página, sin modales.
+5. **Menos pasos:** si algo puede asumirse (fecha ya elegida, nota opcional, unidad automática), no se pregunta. Elegir unidad y cantidad se hace en el detalle del ítem; no hay un segundo diálogo encima.
 
 ## Color
 
@@ -109,16 +109,25 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 
 | Capa | Token | Valor |
 |---|---|---|
-| Relleno | `--vidrio` (tarjetas, mosaicos, subnavegación) / `--vidrio-denso` (campos, botón secundario, carrito móvil, diálogos, notificaciones) | Blanco al 68 % / al 84 % |
+| Relleno | `--vidrio-tarjeta` (tarjetas y mosaicos, blanco al 86 % con `blur(12px) saturate(180%)`) / `--vidrio` (subnavegación) / `--vidrio-denso` (campos, botón secundario, carrito móvil, diálogos, notificaciones) | Blanco al 68 % / al 84 % |
 | Desenfoque del fondo | `--vidrio-desenfoque` | `blur(16px) saturate(180%)` |
 | Borde de luz | `--vidrio-borde` + `--vidrio-brillo` | Borde blanco al 72 % y una línea blanca de 1 px arriba (y una sombra negra de 1 px abajo) |
 | Sombra | `--sombra-vidrio` | `= --sombra-elevada`: Negro USFQ al 4 % y al 6 %, desplazada hacia abajo y difusa |
 | Vidrio sobre rojo | `--vidrio-hundido` | Negro USFQ al 16 %: botones de la barra superior |
 
-**Luz ambiental:** el fondo de la página es Gris claro con tres luces suaves y fijas: Rojo USFQ al 20 % arriba a la izquierda, Negro USFQ al 10 % a la derecha y Rojo USFQ al 16 % abajo. Es lo que el vidrio deja ver desenfocado.
+**Malla ambiental (fondo en movimiento):** detrás de toda la aplicación, login incluido, hay una capa fija (`.fondo-ambiental`, en `main.tsx`) sobre `--malla-base` (`#FAFAFC`) con cuatro luces circulares muy difuminadas (`blur(96px)`; la plata, `110px`):
+
+| Luz | Token | Valor | Dónde |
+|---|---|---|---|
+| Carmesí coral | `--malla-carmesi` | Rojo USFQ al 16 % | Arriba a la izquierda, ciclo de 28 s |
+| Ámbar durazno | `--malla-ambar` | `rgba(255, 149, 0, 0.12)` | Arriba a la derecha, 34 s |
+| Rosa perla | `--malla-rosa` | `rgba(255, 59, 48, 0.10)` | Abajo al centro, 24 s |
+| Plata | `--malla-plata` | `rgba(142, 142, 147, 0.14)` | Derecha, 30 s en sentido inverso |
+
+Se mueven como una lámpara de lava: solo `transform: translate3d() scale()`, `ease-in-out infinite alternate`, sin tocar el contraste: las tarjetas van en blanco al 86 %. Con `prefers-reduced-motion` las luces quedan quietas. Son los únicos colores fuera de la paleta USFQ y solo existen en el fondo, nunca en texto ni en controles.
 
 **Dónde va:**
-- Tarjetas, mosaicos de ítem, panel del carrito, subnavegación y panel del login: `--vidrio`.
+- Tarjetas, mosaicos de ítem, panel del carrito y panel del login: `--vidrio-tarjeta`. Subnavegación: `--vidrio`.
 - Campos, botón secundario, pestañas segmentadas, barra flotante del carrito en el celular, diálogos y notificaciones: `--vidrio-denso`.
 - **No va** en la barra superior (es Rojo USFQ sólido con borde de luz, para que el texto blanco mantenga 4,5:1), ni debajo de las fotos (la foto vive en un panel blanco sólido), ni dentro de otro vidrio: una tarjeta dentro de otra es blanca plana con borde `--color-borde`.
 
@@ -131,6 +140,7 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 - **Pestañas en pastilla:** un indicador negro se desliza bajo la pestaña activa con `--curva-panel`. Bajo 640 px las pestañas miden lo que su texto y la activa se rellena de negro sin deslizar, para que «Productos (18)» quepa en 360 px.
 - **Diálogos:** el fondo aparece y se desenfoca; el panel pasa de 97 % a 100 % con `--curva-panel`. En el celular (<640 px) el diálogo es una hoja que sube desde abajo, con radio de 22 px arriba.
 - **Notificaciones y barra del carrito:** suben 12–16 px al aparecer.
+- **Fondo:** la malla ambiental deriva en ciclos de 24–34 s (ver «Vidrio líquido»); es lo único que se mueve sin que el usuario haga nada, y se detiene con `prefers-reduced-motion`.
 - **Botones:** se reducen al 98 % al presionarlos.
 - **Carga:** los esqueletos tienen un brillo que los recorre; mientras se consulta disponibilidad, la rejilla se atenúa al 55 % con `aria-busy` en vez de mostrar «Cargando…».
 - **Estados:** las pastillas cambian de color con transición (En revisión → Aprobada → Retirada → Devuelta); el aviso del carrito pasa de azul a ámbar a los 10 minutos sin salto.
@@ -212,6 +222,17 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --vidrio-desenfoque: blur(16px) saturate(180%);
   --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(35, 31, 32, 0.05);
   --sombra-vidrio: var(--sombra-elevada);
+
+  /* Tarjetas sobre la malla: blanco casi opaco */
+  --vidrio-tarjeta: rgba(255, 255, 255, 0.86);
+  --vidrio-tarjeta-desenfoque: blur(12px) saturate(180%);
+
+  /* Malla ambiental (solo fondo) */
+  --malla-base: #fafafc;
+  --malla-carmesi: rgba(225, 27, 34, 0.16);
+  --malla-ambar: rgba(255, 149, 0, 0.12);
+  --malla-rosa: rgba(255, 59, 48, 0.1);
+  --malla-plata: rgba(142, 142, 147, 0.14);
 }
 
 @media (max-width: 640px) {
@@ -238,7 +259,7 @@ Todos usan solo variables. Toda lista, formulario o acción tiene los cuatro est
 
 | Tipo | Aspecto | Uso |
 |---|---|---|
-| Primario | Fondo `--color-primario`, texto blanco, borde de luz arriba y sombra roja suave debajo | Una sola acción principal por pantalla: «Ver equipo disponible», «Agregar al carrito», «Enviar solicitud», «Iniciar sesión» |
+| Primario | Fondo `--color-primario`, texto blanco, borde de luz arriba y sombra roja suave debajo | Una sola acción principal por pantalla: «Agregar al carrito» en el detalle, «Confirmar reserva» en el carrito, «Iniciar sesión» |
 | Oscuro | Fondo `--color-texto`, texto blanco | La acción que se repite en cada fila de una lista: «Aprobar» en la bandeja del admin |
 | Secundario | Vidrio (`--vidrio-denso` con desenfoque y borde de luz), borde `--color-borde-campo` 1 px (`--color-texto` y blanco sólido al hover), texto `--color-texto` | «Agregar» en los mosaicos, «Modificar», «Descargar Excel», «Cambiar fecha» |
 | Peligro | Fondo `--estado-error`, texto blanco | Confirmar cancelar reserva, bloquear o dar de baja; siempre dentro de una confirmación |
@@ -259,14 +280,12 @@ Todos usan solo variables. Toda lista, formulario o acción tiene los cuatro est
 - **Error:** borde y mensaje en `--estado-error`, con icono, debajo del campo y enlazado con `aria-describedby`. El mensaje dice qué pasó y cómo arreglarlo.
 - **Éxito:** solo se confirma al enviar, no campo por campo.
 
-### Configurador de horario (primer paso)
+### Horario dentro del carrito
 
-- Es lo primero que se ve en la tienda, en dos bloques: **«Retiro.»** y **«Devolución.»**, cada uno con una fila deslizable de **mosaicos de día** (día abreviado, número y mes; solo de lunes a viernes) y **pastillas de hora** de 8:00 a 17:20 (`QUITO_TIME_SLOTS`).
-- **Selección:** el día y la hora elegidos llevan borde de 2 px `--color-primario` y `aria-pressed="true"`.
-- **Días y horas no válidos** (fin de semana, fuera de horario, devolución anterior al retiro, sin los 30 min de colchón) aparecen deshabilitados antes de elegirlos, con el motivo en texto; no se muestra un error después.
-- **Resumen «Tu horario»:** panel blanco pegajoso a la derecha con retiro, devolución y el único botón rojo «Ver equipo disponible», deshabilitado hasta completar los cuatro datos. En el celular es una barra fija abajo.
-- **Al confirmar,** el configurador se reduce a una línea («Mié 2 dic, 9:00 → Vie 4 dic, 16:00 · Cambiar horario») y aparece el catálogo.
-- La duración («Menos de un mes» o «Durante el semestre») se declara en el carrito, no aquí.
+- El catálogo no tiene formularios arriba. **Fecha de retiro, hora de retiro, fecha de devolución, hora de devolución y duración** («Menos de un mes» o «Durante el semestre») viven en el bloque **«Fecha y horario»** del carrito (panel lateral en escritorio, hoja en el celular), separado de los ítems por una línea fina. Fechas en rejilla de dos columnas; la duración ocupa el ancho completo.
+- Mismas reglas de siempre: lunes a viernes, 8:00–17:20 hora de Quito (D6), retiro no en el pasado, devolución posterior al retiro y «Menos de un mes» hasta 31 días. El error se muestra debajo con el mensaje de qué arreglar.
+- Con un horario válido se consulta la disponibilidad (`GET /api/availability`) y el catálogo pasa a mostrar lo libre en ese horario. Cada ítem del carrito que choca se marca en rojo suave (`--estado-error-fondo`, borde `--estado-error`) con «No disponible en ese horario.», y arriba del botón aparece el aviso para cambiar la hora o quitarlo.
+- **«Confirmar reserva»**, el único botón rojo del carrito, se habilita solo con horario válido, la disponibilidad ya consultada y ningún ítem en conflicto. Al enviar, el servidor vuelve a validar (`POST /api/reservations/validate`) antes de crear la reserva.
 
 ### Catálogo
 
@@ -275,27 +294,21 @@ Todos usan solo variables. Toda lista, formulario o acción tiene los cuatro est
 
 ### Mosaico de ítem o espacio
 
-Mosaico blanco con `--radio-mosaico` y `--sombra-mosaico`: foto grande arriba (relación fija, `object-fit: contain`, con texto alternativo), nombre (17 px 700), etiqueta de disponibilidad en el horario elegido y una acción. Todo el mosaico abre el detalle.
+Mosaico casi blanco (`--vidrio-tarjeta`) con `--radio-mosaico`: foto cuadrada arriba sobre panel blanco (`object-fit: contain`) y debajo **solo el nombre** (16 px, 600, espaciado −0,02 em, hasta dos líneas). Sin descripción, sin cantidad y sin botones: todo el mosaico es un botón que abre el detalle («Ver detalles de …» para lectores de pantalla). Rejilla de 2 columnas en el celular, 3 desde 768 px y 4 desde 1280 px.
 
-- **Disponible con stock:** pastilla ok «8 de 13 libres» y botón secundario «Agregar».
-- **Con unidad numerada (Oculus):** botón secundario «Elegir», que abre el detalle.
-- **Ocupado en el horario:** pastilla neutra «Ocupado» y «Otro horario».
-- **Mantenimiento:** al estudiante se le muestra «No disponible» con la nota de mantenimiento en `--estado-aviso`. Dañado y extraviado se ven solo como «No disponible», sin nota.
-- **Espacio (aulas, estudios, laboratorios):** si el usuario no es profesor, pastilla «Solo profesores», sin botón, y la línea «Tu perfil es de estudiante».
-- **Sin foto:** marcador honesto con icono y «Foto pendiente», nunca una imagen inventada.
-- **Cargando:** mosaicos esqueleto con las mismas medidas. **Vacío:** «No hay equipos disponibles en ese horario. Prueba otra fecha o franja.» con botón secundario «Limpiar filtros».
+- **Insignia mínima** arriba a la izquierda de la foto, solo cuando aplica: «No disponible» (sin unidades libres, o ocupado en el horario del carrito) o «Solo profesores» con candado en los espacios, para estudiantes (D17).
+- **Sin foto:** icono de la categoría sobre el panel blanco, nunca una imagen inventada.
+- **Cargando:** mosaicos esqueleto con las mismas medidas. **Vacío:** «No hay equipos que coincidan» con botón secundario «Limpiar filtros».
 
-### Detalle de producto
+### Detalle del ítem (diálogo)
 
-Página propia (no modal): migas «Tienda / Categoría», foto grande en un panel blanco a la izquierda y la elección a la derecha. En el celular la foto va arriba y «Agregar al carrito» queda en una barra fija abajo con el nombre y la unidad.
+Diálogo de vidrio (`--vidrio-denso`, `blur(16px) saturate(180%)`), de 560 px de ancho y hoja que sube desde abajo en el celular. Se cierra con el botón redondo de 44 px arriba a la derecha, con Escape o tocando fuera.
 
-- **Ítem numerado (D16): «Dispositivo. ¿Cuál prefieres?»** Mosaicos seleccionables de 72 px de alto, uno por unidad:
-  - libre: blanco, «Libre»;
-  - **elegido:** borde de 2 px `--estado-ok`, fondo `--estado-ok-fondo`, texto `--estado-ok` y «✓ Elegido», con `aria-pressed="true"`;
-  - reservado en el horario: borde punteado, deshabilitado, «Reservado en tu horario».
-- **Ítem con stock: «Cantidad.»** Control − / + en pastilla, con botones de 44 px, entre 1 y las unidades libres. La unidad se asigna automáticamente.
-- **«Tu horario.»** recuerda el rango con el enlace «Cambiar» y termina en el botón primario «Agregar al carrito».
-- **Todo ocupado:** «Ocupado en tu horario.» con el motivo y sin botón.
+- **Foto grande** en panel blanco 16:10 de borde a borde; debajo, categoría, nombre, pastilla de disponibilidad con «n de m disponibles», descripción técnica y, si aplica, la nota de mantenimiento en `--estado-aviso` (D15).
+- **Ítem numerado (D16): «Elige el número de dispositivo»**, una fila por unidad (nombre y S/N). La elegida lleva borde `--estado-ok`, fondo `--estado-ok-fondo` y un check; las ocupadas o en el carrito, deshabilitadas con «No disponible».
+- **Ítem con stock: «Cantidad»** con control − / + en pastilla de botones de 44 px, entre 1 y las unidades libres. La unidad se asigna automáticamente.
+- **Kits:** la línea «Incluye: 2× …».
+- **Un solo botón primario rojo, «Agregar al carrito»**, pegado abajo del diálogo para que no se pierda al desplazarse. Si el usuario no puede reservar (espacio y no es profesor, o perfil bloqueado) el botón se reemplaza por la pastilla con el motivo.
 
 ### Barra superior y login
 
@@ -335,8 +348,8 @@ Pastilla con icono + texto, 14 px 600, fondo y texto de la tabla de estados. Nun
 - Es una página de revisión, **«Revisa tu carrito.»**: filas grandes con foto, nombre, unidad («Dispositivo 3») o control de cantidad, y el enlace «Quitar». Sin límite de ítems.
 - El icono de bolsa de la barra superior lleva un contador blanco con el número de ítems. En el celular, mientras hay ítems, una barra de vidrio flotante (`--vidrio-denso`, radio `--radio-mosaico`, separada 12 px de los bordes y respetando el área segura) dice «2 equipos en tu carrito · Se liberan en 1 hora si no envías» con «Revisar».
 - **Caducidad (D11):** cada fila dice cuándo se libera («Se libera en 52 min»); en los últimos 10 minutos se vuelve una pastilla de aviso.
-- **Resumen** a la derecha (abajo en el celular): retiro y devolución, la duración como control segmentado («Menos de un mes» / «Durante el semestre»), el motivo «(opcional)» y el botón primario «Enviar solicitud».
-- **Vacío:** «Tu carrito está vacío. Elige una fecha y agrega equipos.» **Error:** si un ítem dejó de estar libre, se marca con «Ya no está disponible en ese horario» y se ofrece quitarlo.
+- **Debajo de los ítems:** el bloque «Fecha y horario» (ver «Horario dentro del carrito»), el motivo «(opcional)» y el botón primario «Confirmar reserva».
+- **Vacío:** «Tu carrito está vacío. Abre un equipo del catálogo para agregarlo.» (el bloque de horario sigue visible para elegirlo antes). **Conflicto:** si un ítem no está libre en el horario elegido, su fila se marca con «No disponible en ese horario.» y se ofrece quitarlo o cambiar la hora.
 - **Éxito al enviar:** pantalla con un sello verde, el mensaje «Tu orden está siendo procesada, espera la aprobación», el número de la solicitud y la línea «Te avisaremos por correo y aquí».
 
 ### Mis reservas (seguimiento)

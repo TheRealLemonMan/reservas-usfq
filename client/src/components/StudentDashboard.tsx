@@ -1,26 +1,17 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
   Building2,
-  CalendarClock,
   Camera,
-  CheckCircle2,
   Lock,
   Package,
   Search,
   ShoppingCart,
-  Wrench,
 } from 'lucide-react';
 import { formatT, translations } from '../i18n/translations';
 import { api } from '../lib/api.js';
-import {
-  formatShortDate,
-  getTodayQuitoDateStr,
-  isWeekdayDateStr,
-  QUITO_TIME_SLOTS,
-  toQuitoIso,
-} from '../lib/dateFormat';
+import { formatShortDate, isWeekdayDateStr, toQuitoIso } from '../lib/dateFormat';
 import { supabase } from '../lib/supabase.js';
 import type {
   AssetUnit,
@@ -28,7 +19,6 @@ import type {
   CartItem,
   CatalogKit,
   CatalogProduct,
-  DurationType,
   Language,
   NotificationItem,
   Profile,
@@ -40,7 +30,8 @@ import type {
 import { CartPanel } from './CartPanel';
 import { MyReservationsView } from './MyReservationsView';
 import { InventoryStatusPill } from './StatusPill';
-import { UnitPickerModal } from './UnitPickerModal';
+import { ItemDetailModal } from './ItemDetailModal';
+import { ScheduleFields, type ScheduleValue } from './ScheduleFields';
 
 interface StudentDashboardProps {
   lang: Language;
@@ -66,13 +57,16 @@ export function StudentDashboard({
 }: StudentDashboardProps) {
   const t = translations[lang];
 
-  // Date-first state (Rule D2)
-  const todayStr = getTodayQuitoDateStr();
-  const [pickupDate, setPickupDate] = useState('');
-  const [pickupTime, setPickupTime] = useState('09:00');
-  const [returnDate, setReturnDate] = useState('');
-  const [returnTime, setReturnTime] = useState('12:00');
-  const [durationType, setDurationType] = useState<DurationType>('menos_de_un_mes');
+  // Horario de la reserva: se elige dentro del carrito, no antes del catálogo
+  const [schedule, setSchedule] = useState<ScheduleValue>({
+    pickupDate: '',
+    pickupTime: '09:00',
+    returnDate: '',
+    returnTime: '12:00',
+    durationType: 'menos_de_un_mes',
+  });
+  const updateSchedule = (patch: Partial<ScheduleValue>) =>
+    setSchedule((prev) => ({ ...prev, ...patch }));
 
   // Catalog data
   const [products, setProducts] = useState<CatalogProduct[]>([]);
@@ -100,9 +94,10 @@ export function StudentDashboard({
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [unitModalProduct, setUnitModalProduct] = useState<CatalogProduct | null>(null);
+  const [detail, setDetail] = useState<{ kind: 'product' | 'kit' | 'space'; id: number } | null>(
+    null
+  );
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
-  const [stockQuantities, setStockQuantities] = useState<Record<number, number>>({});
 
   // My reservations
   const [myReservations, setMyReservations] = useState<Reservation[]>([]);
@@ -182,6 +177,7 @@ export function StudentDashboard({
 
   // Schedule validation
   const scheduleValidation = useMemo(() => {
+    const { pickupDate, pickupTime, returnDate, returnTime, durationType } = schedule;
     if (!pickupDate || !returnDate || !pickupTime || !returnTime) {
       return { valid: false, pickupIso: null, returnIso: null, error: '' };
     }
@@ -206,12 +202,13 @@ export function StudentDashboard({
       return { valid: false, pickupIso: null, returnIso: null, error: t.scheduleInvalidMonth };
     }
     return { valid: true, pickupIso, returnIso, error: '' };
-  }, [pickupDate, pickupTime, returnDate, returnTime, durationType, t]);
+  }, [schedule, t]);
 
   // Fetch availability whenever schedule becomes valid
   useEffect(() => {
     if (!scheduleValidation.valid || !scheduleValidation.pickupIso || !scheduleValidation.returnIso) {
       setAvailability(null);
+      setLoadingAvail(false);
       return;
     }
     let cancelled = false;
@@ -247,6 +244,67 @@ export function StudentDashboard({
     () => new Set(cart.filter((c) => c.asset_id).map((c) => Number(c.asset_id))),
     [cart]
   );
+
+  // Ítems del carrito que chocan con reservas existentes en el horario elegido
+  const conflictKeys = useMemo(() => {
+    const keys = new Set<string>();
+    if (!availability) return keys;
+    for (const item of cart) {
+      if (item.asset_id && unavailableAssetIds.has(Number(item.asset_id))) keys.add(item.cartKey);
+      if (item.space_id && unavailableSpaceIds.has(Number(item.space_id))) keys.add(item.cartKey);
+      if (item.stock_item_id) {
+        const row = stockItems.find((s) => s.id === item.stock_item_id);
+        const reserved = availability.reservedStockById[String(item.stock_item_id)] || 0;
+        if (row && reserved + item.quantity > row.quantity) keys.add(item.cartKey);
+      }
+      if (item.kit_id) {
+        const kit = kits.find((k) => k.id === item.kit_id);
+        const reserved = availability.reservedKitsById[String(item.kit_id)] || 0;
+        if (kit && reserved + item.quantity > Number(kit.available_count ?? 1)) keys.add(item.cartKey);
+      }
+    }
+    return keys;
+  }, [availability, cart, unavailableAssetIds, unavailableSpaceIds, stockItems, kits]);
+
+  // Disponibilidad de un equipo: general sin horario; en el horario del carrito si ya hay uno
+  function productInfo(product: CatalogProduct) {
+    const productAssets = assets.filter((a) => a.product_id === product.id);
+    const stockRow = stockItems.find((s) => s.product_id === product.id) || null;
+    const isSerialized = productAssets.length > 0;
+    let totalUnits = 0;
+    let availableNow = 0;
+    let maintenanceNote: string | null = null;
+    if (isSerialized) {
+      totalUnits = productAssets.length;
+      availableNow = productAssets.filter(
+        (a) => a.status === 'disponible' && !unavailableAssetIds.has(a.id) && !inCartAssetIds.has(a.id)
+      ).length;
+      const maintUnit = productAssets.find((a) => a.status === 'mantenimiento' && a.maintenance_note);
+      if (availableNow === 0 && maintUnit?.maintenance_note) maintenanceNote = maintUnit.maintenance_note;
+    } else if (stockRow) {
+      totalUnits = stockRow.quantity;
+      const reservedQty = availability?.reservedStockById[String(stockRow.id)] || 0;
+      const inCartQty = cart
+        .filter((c) => c.stock_item_id === stockRow.id)
+        .reduce((sum, c) => sum + c.quantity, 0);
+      availableNow = Math.max(0, stockRow.quantity - reservedQty - inCartQty);
+    }
+    return { productAssets, stockRow, isSerialized, totalUnits, availableNow, maintenanceNote };
+  }
+
+  function kitAvailable(kit: CatalogKit) {
+    const reserved = availability?.reservedKitsById[String(kit.id)] || 0;
+    const inCart = cart.filter((c) => c.kit_id === kit.id).reduce((s, c) => s + c.quantity, 0);
+    return Math.max(0, Number(kit.available_count ?? 1) - reserved - inCart);
+  }
+
+  function spaceAvailable(space: SpaceItem) {
+    return (
+      space.status === 'disponible' &&
+      !unavailableSpaceIds.has(space.id) &&
+      !cart.some((c) => c.space_id === space.id)
+    );
+  }
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -337,7 +395,7 @@ export function StudentDashboard({
       const validationRes = await api.post('/api/reservations/validate', {
         pickup_at: scheduleValidation.pickupIso,
         return_at: scheduleValidation.returnIso,
-        duration_type: durationType,
+        duration_type: schedule.durationType,
         items: payloadItems,
       });
 
@@ -350,7 +408,7 @@ export function StudentDashboard({
           user_id: profile.id,
           pickup_at: scheduleValidation.pickupIso,
           return_at: scheduleValidation.returnIso,
-          duration_type: durationType,
+          duration_type: schedule.durationType,
           reason_note: reasonNote.trim() || null,
           status: 'en_revision',
         })
@@ -397,6 +455,178 @@ export function StudentDashboard({
     }
   }
 
+  function renderCard(card: {
+    key: string;
+    name: string;
+    imageUrl: string | null;
+    icon: ReactNode;
+    available: boolean;
+    locked?: boolean;
+    onOpen: () => void;
+  }) {
+    const imgBroken = !card.imageUrl || brokenImages[card.key];
+    return (
+      <button
+        key={card.key}
+        type="button"
+        className="item-card"
+        aria-label={formatT(t.viewDetails, { name: card.name })}
+        onClick={card.onOpen}
+      >
+        <div className="item-media">
+          {imgBroken ? (
+            <div className="item-media-fallback">{card.icon}</div>
+          ) : (
+            <img
+              src={card.imageUrl || ''}
+              alt=""
+              loading="lazy"
+              onError={() => setBrokenImages((prev) => ({ ...prev, [card.key]: true }))}
+            />
+          )}
+          {card.locked ? (
+            <span className="pill pill-neutro item-insignia">
+              <Lock size={12} aria-hidden="true" />
+              {t.professorsOnly}
+            </span>
+          ) : (
+            !card.available && (
+              <span className="item-insignia">
+                <InventoryStatusPill status="no_disponible" lang={lang} isAdmin={false} />
+              </span>
+            )
+          )}
+        </div>
+        <div className="item-body">
+          <h3>{card.name}</h3>
+        </div>
+      </button>
+    );
+  }
+
+  function renderDetail() {
+    if (!detail) return null;
+    const close = () => setDetail(null);
+    const lockedBlocked = isBlocked ? t.blockedBannerTitle : null;
+
+    if (detail.kind === 'product') {
+      const product = products.find((p) => p.id === detail.id);
+      if (!product) return null;
+      const info = productInfo(product);
+      return (
+        <ItemDetailModal
+          key={`p-${product.id}`}
+          lang={lang}
+          title={product.name}
+          imageUrl={brokenImages[`p-${product.id}`] ? null : product.image_url}
+          fallbackIcon={<Camera size={56} aria-hidden="true" />}
+          category={product.category || t.tabProducts}
+          description={product.description}
+          maintenanceNote={info.maintenanceNote}
+          availableNow={info.availableNow}
+          total={info.totalUnits}
+          units={info.isSerialized ? info.productAssets : undefined}
+          unavailableAssetIds={unavailableAssetIds}
+          inCartAssetIds={inCartAssetIds}
+          maxQuantity={info.isSerialized ? undefined : info.availableNow}
+          lockedReason={lockedBlocked}
+          onClose={close}
+          onAdd={({ unit, quantity }) => {
+            if (unit) {
+              addItemToCart({
+                cartKey: `asset-${unit.id}`,
+                item_type: 'asset',
+                product_id: unit.product_id,
+                asset_id: unit.id,
+                name: unit.name,
+                subtitle: unit.serial_number ? `S/N: ${unit.serial_number}` : undefined,
+                quantity: 1,
+              });
+            } else if (info.stockRow) {
+              addItemToCart({
+                cartKey: `stock-${info.stockRow.id}`,
+                item_type: 'stock',
+                product_id: product.id,
+                stock_item_id: info.stockRow.id,
+                name: product.name,
+                quantity,
+              });
+            }
+            close();
+          }}
+        />
+      );
+    }
+
+    if (detail.kind === 'kit') {
+      const kit = kits.find((k) => k.id === detail.id);
+      if (!kit) return null;
+      return (
+        <ItemDetailModal
+          key={`k-${kit.id}`}
+          lang={lang}
+          title={kit.name}
+          imageUrl={brokenImages[`k-${kit.id}`] ? null : kit.image_url}
+          fallbackIcon={<Package size={56} aria-hidden="true" />}
+          category={t.tabKits}
+          description={kit.description}
+          extra={
+            kit.items && kit.items.length > 0 ? (
+              <p className="helper-text">
+                <strong>{t.kitIncludes}</strong>{' '}
+                {kit.items.map((ki) => `${ki.quantity}× ${ki.product}`).join(', ')}
+              </p>
+            ) : null
+          }
+          availableNow={kitAvailable(kit)}
+          total={Number(kit.available_count ?? 1)}
+          lockedReason={lockedBlocked}
+          onClose={close}
+          onAdd={() => {
+            addItemToCart({
+              cartKey: `kit-${kit.id}`,
+              item_type: 'kit',
+              kit_id: kit.id,
+              name: kit.name,
+              quantity: 1,
+            });
+            close();
+          }}
+        />
+      );
+    }
+
+    const space = spaces.find((sp) => sp.id === detail.id);
+    if (!space) return null;
+    const free = spaceAvailable(space);
+    return (
+      <ItemDetailModal
+        key={`s-${space.id}`}
+        lang={lang}
+        title={space.name}
+        imageUrl={brokenImages[`s-${space.id}`] ? null : space.image_url}
+        fallbackIcon={<Building2 size={56} aria-hidden="true" />}
+        category={t.tabSpaces}
+        description={space.description}
+        maintenanceNote={space.status === 'mantenimiento' ? space.maintenance_note : null}
+        availableNow={free ? 1 : 0}
+        total={1}
+        lockedReason={!isProfessor ? t.professorsOnly : lockedBlocked}
+        onClose={close}
+        onAdd={() => {
+          addItemToCart({
+            cartKey: `space-${space.id}`,
+            item_type: 'space',
+            space_id: space.id,
+            name: space.name,
+            quantity: 1,
+          });
+          close();
+        }}
+      />
+    );
+  }
+
   return (
     <div className="page-wrap stack-lg">
       {isBlocked && profile.blocked_until && (
@@ -422,127 +652,7 @@ export function StudentDashboard({
       ) : (
         <div className="catalog-layout">
           <div className="stack-lg">
-            {/* STEP 1: Mandatory Date-First Selector (Rule D2 & D6) */}
-            <section className="card stack-md" aria-labelledby="schedule-heading">
-              <div className="stack-sm">
-                <div className="row-wrap" style={{ gap: 'var(--espacio-2)' }}>
-                  <CalendarClock size={22} aria-hidden="true" />
-                  <h2 id="schedule-heading">{t.scheduleTitle}</h2>
-                </div>
-                <p className="helper-text">{t.scheduleHint}</p>
-              </div>
-
-              <div className="schedule-grid">
-                <div className="field">
-                  <label className="field-label" htmlFor="pickup-date">
-                    {t.pickupDate}
-                  </label>
-                  <input
-                    id="pickup-date"
-                    type="date"
-                    min={todayStr}
-                    className={`input ${pickupDate && !isWeekdayDateStr(pickupDate) ? 'input-error' : ''}`}
-                    value={pickupDate}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setPickupDate(val);
-                      if (!returnDate || returnDate < val) setReturnDate(val);
-                    }}
-                  />
-                </div>
-
-                <div className="field">
-                  <label className="field-label" htmlFor="pickup-time">
-                    {t.pickupTime}
-                  </label>
-                  <select
-                    id="pickup-time"
-                    className="select"
-                    value={pickupTime}
-                    onChange={(e) => setPickupTime(e.target.value)}
-                  >
-                    {QUITO_TIME_SLOTS.map((slot) => (
-                      <option key={slot} value={slot}>
-                        {slot}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="field">
-                  <label className="field-label" htmlFor="return-date">
-                    {t.returnDate}
-                  </label>
-                  <input
-                    id="return-date"
-                    type="date"
-                    min={pickupDate || todayStr}
-                    className={`input ${returnDate && !isWeekdayDateStr(returnDate) ? 'input-error' : ''}`}
-                    value={returnDate}
-                    onChange={(e) => setReturnDate(e.target.value)}
-                  />
-                </div>
-
-                <div className="field">
-                  <label className="field-label" htmlFor="return-time">
-                    {t.returnTime}
-                  </label>
-                  <select
-                    id="return-time"
-                    className="select"
-                    value={returnTime}
-                    onChange={(e) => setReturnTime(e.target.value)}
-                  >
-                    {QUITO_TIME_SLOTS.map((slot) => (
-                      <option key={slot} value={slot}>
-                        {slot}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="field">
-                  <label className="field-label" htmlFor="duration-type">
-                    {t.durationLabel}
-                  </label>
-                  <select
-                    id="duration-type"
-                    className="select"
-                    value={durationType}
-                    onChange={(e) => setDurationType(e.target.value as DurationType)}
-                  >
-                    <option value="menos_de_un_mes">{t.durationLessMonth}</option>
-                    <option value="durante_el_semestre">{t.durationSemester}</option>
-                  </select>
-                </div>
-              </div>
-
-              {scheduleValidation.error && (
-                <div className="banner banner-error" role="alert">
-                  <AlertCircle size={18} aria-hidden="true" />
-                  <span>{scheduleValidation.error}</span>
-                </div>
-              )}
-
-              {!scheduleValidation.error && !scheduleValidation.valid && (
-                <div className="banner banner-aviso" role="status">
-                  <CalendarClock size={18} aria-hidden="true" />
-                  <span>{t.schedulePickFirst}</span>
-                </div>
-              )}
-
-              {scheduleValidation.valid && (
-                <div className="banner banner-ok" role="status">
-                  <CheckCircle2 size={18} aria-hidden="true" />
-                  <span>
-                    {t.scheduleReady}
-                    {loadingAvail && <span className="sr-only"> ({t.loading})</span>}
-                  </span>
-                </div>
-              )}
-            </section>
-
-            {/* STEP 2: Catalog Section */}
+            {/* Catálogo limpio: foto y nombre; el detalle y el horario viven en el modal y el carrito */}
             <section className="stack-md">
               <div className="row-between">
                 <div
@@ -640,9 +750,7 @@ export function StudentDashboard({
                     <div key={idx} className="item-card">
                       <div className="item-media skeleton" />
                       <div className="item-body">
-                        <div className="skeleton" style={{ height: '24px', width: '75%' }} />
-                        <div className="skeleton" style={{ height: '16px', width: '100%' }} />
-                        <div className="skeleton" style={{ height: '44px', width: '100%' }} />
+                        <div className="skeleton" style={{ height: '20px', width: '70%' }} />
                       </div>
                     </div>
                   ))}
@@ -670,150 +778,16 @@ export function StudentDashboard({
                     aria-busy={loadingAvail}
                     key={`${catalogSection}-${selectedCategory}`}
                   >
-                    {filteredProducts.map((product) => {
-                      const productAssets = assets.filter((a) => a.product_id === product.id);
-                      const productStock = stockItems.filter((s) => s.product_id === product.id);
-                      const isSerialized = productAssets.length > 0;
-
-                      let totalUnits = 0;
-                      let availableNow = 0;
-                      let maintenanceNoteToShow: string | null = null;
-
-                      if (isSerialized) {
-                        totalUnits = productAssets.length;
-                        const freeAssets = productAssets.filter(
-                          (a) =>
-                            a.status === 'disponible' &&
-                            !unavailableAssetIds.has(a.id) &&
-                            !inCartAssetIds.has(a.id)
-                        );
-                        availableNow = freeAssets.length;
-                        const maintUnit = productAssets.find(
-                          (a) => a.status === 'mantenimiento' && a.maintenance_note
-                        );
-                        if (availableNow === 0 && maintUnit?.maintenance_note) {
-                          maintenanceNoteToShow = maintUnit.maintenance_note;
-                        }
-                      } else if (productStock.length > 0) {
-                        const stockRow = productStock[0];
-                        totalUnits = stockRow.quantity;
-                        const reservedQty =
-                          availability?.reservedStockById[String(stockRow.id)] || 0;
-                        const inCartQty = cart
-                          .filter((c) => c.stock_item_id === stockRow.id)
-                          .reduce((sum, c) => sum + c.quantity, 0);
-                        availableNow = Math.max(0, stockRow.quantity - reservedQty - inCartQty);
-                      }
-
-                      const imgBroken = !product.image_url || brokenImages[`p-${product.id}`];
-                      const chosenQty = Math.min(
-                        Math.max(1, stockQuantities[product.id] || 1),
-                        Math.max(1, availableNow)
-                      );
-
-                      return (
-                        <article key={product.id} className="item-card">
-                          <div className="item-media">
-                            {imgBroken ? (
-                              <div className="item-media-fallback">
-                                <Camera size={40} aria-hidden="true" />
-                                <span className="helper-text">{product.category || t.tabProducts}</span>
-                              </div>
-                            ) : (
-                              <img
-                                src={product.image_url || ''}
-                                alt={product.name}
-                                loading="lazy"
-                                onError={() =>
-                                  setBrokenImages((prev) => ({ ...prev, [`p-${product.id}`]: true }))
-                                }
-                              />
-                            )}
-                          </div>
-
-                          <div className="item-body">
-                            <div className="row-between">
-                              <span className="helper-text">{product.category}</span>
-                              <InventoryStatusPill
-                                status={availableNow > 0 ? 'disponible' : 'no_disponible'}
-                                lang={lang}
-                                isAdmin={false}
-                              />
-                            </div>
-
-                            <h3>{product.name}</h3>
-
-                            {product.description && (
-                              <p className="item-desc">{product.description}</p>
-                            )}
-
-                            <p className="helper-text">
-                              {formatT(t.availableOf, { n: availableNow, m: totalUnits })}
-                            </p>
-
-                            {maintenanceNoteToShow && (
-                              <div className="banner banner-aviso" style={{ padding: 'var(--espacio-2)' }}>
-                                <Wrench size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
-                                <span className="helper-text" style={{ color: 'var(--estado-aviso)' }}>
-                                  {t.maintenancePrefix} {maintenanceNoteToShow}
-                                </span>
-                              </div>
-                            )}
-
-                            <div className="item-footer">
-                              {!isSerialized && productStock.length > 0 && availableNow > 0 && (
-                                <div className="row-wrap">
-                                  <label
-                                    htmlFor={`qty-${product.id}`}
-                                    className="helper-text"
-                                  >
-                                    {t.quantityLabel}:
-                                  </label>
-                                  <input
-                                    id={`qty-${product.id}`}
-                                    type="number"
-                                    min={1}
-                                    max={availableNow}
-                                    value={chosenQty}
-                                    onChange={(e) =>
-                                      setStockQuantities((prev) => ({
-                                        ...prev,
-                                        [product.id]: Number(e.target.value),
-                                      }))
-                                    }
-                                    className="input"
-                                    style={{ width: '88px' }}
-                                  />
-                                </div>
-                              )}
-
-                              <button
-                                type="button"
-                                className="btn btn-secondary"
-                                disabled={!scheduleValidation.valid || availableNow === 0 || isBlocked}
-                                onClick={() => {
-                                  if (isSerialized) {
-                                    setUnitModalProduct(product);
-                                  } else if (productStock.length > 0) {
-                                    const stockRow = productStock[0];
-                                    addItemToCart({
-                                      cartKey: `stock-${stockRow.id}`,
-                                      item_type: 'stock',
-                                      product_id: product.id,
-                                      stock_item_id: stockRow.id,
-                                      name: product.name,
-                                      quantity: chosenQty,
-                                    });
-                                  }
-                                }}
-                              >
-                                {t.addToReservation}
-                              </button>
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })}
+                    {filteredProducts.map((product) =>
+                      renderCard({
+                        key: `p-${product.id}`,
+                        name: product.name,
+                        imageUrl: product.image_url,
+                        icon: <Camera size={40} aria-hidden="true" />,
+                        available: productInfo(product).availableNow > 0,
+                        onOpen: () => setDetail({ kind: 'product', id: product.id }),
+                      })
+                    )}
                   </div>
                 )
               ) : catalogSection === 'kits' ? (
@@ -827,77 +801,16 @@ export function StudentDashboard({
                     aria-busy={loadingAvail}
                     key={`${catalogSection}-${selectedCategory}`}
                   >
-                    {filteredKits.map((kit) => {
-                      const totalCap = Number(kit.available_count ?? 1);
-                      const reservedKits = availability?.reservedKitsById[String(kit.id)] || 0;
-                      const inCartKits = cart
-                        .filter((c) => c.kit_id === kit.id)
-                        .reduce((s, c) => s + c.quantity, 0);
-                      const availableNow = Math.max(0, totalCap - reservedKits - inCartKits);
-                      const imgBroken = !kit.image_url || brokenImages[`k-${kit.id}`];
-
-                      return (
-                        <article key={kit.id} className="item-card">
-                          <div className="item-media">
-                            {imgBroken ? (
-                              <div className="item-media-fallback">
-                                <Package size={40} aria-hidden="true" />
-                                <span className="helper-text">{t.tabKits}</span>
-                              </div>
-                            ) : (
-                              <img
-                                src={kit.image_url || ''}
-                                alt={kit.name}
-                                loading="lazy"
-                                onError={() =>
-                                  setBrokenImages((prev) => ({ ...prev, [`k-${kit.id}`]: true }))
-                                }
-                              />
-                            )}
-                          </div>
-
-                          <div className="item-body">
-                            <div className="row-between">
-                              <span className="helper-text">{t.tabKits}</span>
-                              <InventoryStatusPill
-                                status={availableNow > 0 ? 'disponible' : 'no_disponible'}
-                                lang={lang}
-                                isAdmin={false}
-                              />
-                            </div>
-                            <h3>{kit.name}</h3>
-                            {kit.items && kit.items.length > 0 && (
-                              <div className="helper-text">
-                                <strong>{t.kitIncludes}</strong>{' '}
-                                {kit.items.map((ki) => `${ki.quantity}× ${ki.product}`).join(', ')}
-                              </div>
-                            )}
-                            <p className="helper-text">
-                              {formatT(t.availableOf, { n: availableNow, m: totalCap })}
-                            </p>
-
-                            <div className="item-footer">
-                              <button
-                                type="button"
-                                className="btn btn-secondary"
-                                disabled={!scheduleValidation.valid || availableNow === 0 || isBlocked}
-                                onClick={() =>
-                                  addItemToCart({
-                                    cartKey: `kit-${kit.id}`,
-                                    item_type: 'kit',
-                                    kit_id: kit.id,
-                                    name: kit.name,
-                                    quantity: 1,
-                                  })
-                                }
-                              >
-                                {t.addToReservation}
-                              </button>
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })}
+                    {filteredKits.map((kit) =>
+                      renderCard({
+                        key: `k-${kit.id}`,
+                        name: kit.name,
+                        imageUrl: kit.image_url,
+                        icon: <Package size={40} aria-hidden="true" />,
+                        available: kitAvailable(kit) > 0,
+                        onOpen: () => setDetail({ kind: 'kit', id: kit.id }),
+                      })
+                    )}
                   </div>
                 )
               ) : filteredSpaces.length === 0 ? (
@@ -906,88 +819,22 @@ export function StudentDashboard({
                 </div>
               ) : (
                 <div
-                    className={`items-grid ${loadingAvail ? 'cargando' : ''}`}
-                    aria-busy={loadingAvail}
-                    key={`${catalogSection}-${selectedCategory}`}
-                  >
-                  {filteredSpaces.map((space) => {
-                    const isSlotBusy = unavailableSpaceIds.has(space.id);
-                    const isInCart = cart.some((c) => c.space_id === space.id);
-                    const isAvailable = space.status === 'disponible' && !isSlotBusy && !isInCart;
-                    const imgBroken = !space.image_url || brokenImages[`s-${space.id}`];
-
-                    return (
-                      <article key={space.id} className="item-card">
-                        <div className="item-media">
-                          {imgBroken ? (
-                            <div className="item-media-fallback">
-                              <Building2 size={40} aria-hidden="true" />
-                              <span className="helper-text">{t.tabSpaces}</span>
-                            </div>
-                          ) : (
-                            <img
-                              src={space.image_url || ''}
-                              alt={space.name}
-                              loading="lazy"
-                              onError={() =>
-                                setBrokenImages((prev) => ({ ...prev, [`s-${space.id}`]: true }))
-                              }
-                            />
-                          )}
-                        </div>
-
-                        <div className="item-body">
-                          <div className="row-between">
-                            <span className="helper-text">{t.tabSpaces}</span>
-                            <InventoryStatusPill
-                              status={isAvailable ? 'disponible' : 'no_disponible'}
-                              lang={lang}
-                              isAdmin={false}
-                            />
-                          </div>
-
-                          <h3>{space.name}</h3>
-                          {space.description && <p className="item-desc">{space.description}</p>}
-
-                          {space.status === 'mantenimiento' && space.maintenance_note && (
-                            <div className="banner banner-aviso" style={{ padding: 'var(--espacio-2)' }}>
-                              <Wrench size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
-                              <span className="helper-text" style={{ color: 'var(--estado-aviso)' }}>
-                                {t.maintenancePrefix} {space.maintenance_note}
-                              </span>
-                            </div>
-                          )}
-
-                          <div className="item-footer">
-                            {/* Rule D17: Only professors can reserve spaces; button hidden for students */}
-                            {!isProfessor ? (
-                              <span className="pill pill-neutro">
-                                <Lock size={14} aria-hidden="true" />
-                                {t.professorsOnly}
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                className="btn btn-secondary"
-                                disabled={!scheduleValidation.valid || !isAvailable || isBlocked}
-                                onClick={() =>
-                                  addItemToCart({
-                                    cartKey: `space-${space.id}`,
-                                    item_type: 'space',
-                                    space_id: space.id,
-                                    name: space.name,
-                                    quantity: 1,
-                                  })
-                                }
-                              >
-                                {t.addToReservation}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
+                  className={`items-grid ${loadingAvail ? 'cargando' : ''}`}
+                  aria-busy={loadingAvail}
+                  key={`${catalogSection}-${selectedCategory}`}
+                >
+                  {filteredSpaces.map((space) =>
+                    renderCard({
+                      key: `s-${space.id}`,
+                      name: space.name,
+                      imageUrl: space.image_url,
+                      icon: <Building2 size={40} aria-hidden="true" />,
+                      available: spaceAvailable(space),
+                      // D17: los estudiantes ven los espacios, pero solo los profesores los reservan
+                      locked: !isProfessor,
+                      onOpen: () => setDetail({ kind: 'space', id: space.id }),
+                    })
+                  )}
                 </div>
               )}
             </section>
@@ -1000,6 +847,10 @@ export function StudentDashboard({
               items={cart}
               pickupIso={scheduleValidation.pickupIso}
               returnIso={scheduleValidation.returnIso}
+              schedule={<ScheduleFields lang={lang} idPrefix="carrito" value={schedule} onChange={updateSchedule} />}
+              scheduleError={scheduleValidation.error}
+              checkingAvailability={loadingAvail}
+              conflictKeys={conflictKeys}
               reasonNote={reasonNote}
               onChangeReason={setReasonNote}
               onRemoveItem={removeCartItem}
@@ -1054,6 +905,10 @@ export function StudentDashboard({
               items={cart}
               pickupIso={scheduleValidation.pickupIso}
               returnIso={scheduleValidation.returnIso}
+              schedule={<ScheduleFields lang={lang} idPrefix="hoja" value={schedule} onChange={updateSchedule} />}
+              scheduleError={scheduleValidation.error}
+              checkingAvailability={loadingAvail}
+              conflictKeys={conflictKeys}
               reasonNote={reasonNote}
               onChangeReason={setReasonNote}
               onRemoveItem={removeCartItem}
@@ -1073,29 +928,7 @@ export function StudentDashboard({
         </div>
       )}
 
-      {/* Unit Picker Modal (Rule D16) */}
-      {unitModalProduct && (
-        <UnitPickerModal
-          lang={lang}
-          product={unitModalProduct}
-          units={assets.filter((a) => a.product_id === unitModalProduct.id)}
-          unavailableAssetIds={unavailableAssetIds}
-          inCartAssetIds={inCartAssetIds}
-          onClose={() => setUnitModalProduct(null)}
-          onSelectUnit={(unit) => {
-            addItemToCart({
-              cartKey: `asset-${unit.id}`,
-              item_type: 'asset',
-              product_id: unit.product_id,
-              asset_id: unit.id,
-              name: unit.name,
-              subtitle: unit.serial_number ? `S/N: ${unit.serial_number}` : undefined,
-              quantity: 1,
-            });
-            setUnitModalProduct(null);
-          }}
-        />
-      )}
+      {renderDetail()}
     </div>
   );
 }

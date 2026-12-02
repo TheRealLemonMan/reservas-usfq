@@ -12,18 +12,13 @@ body {
   font-size: var(--texto-base);
   line-height: 1.5;
   color: var(--color-texto);
-  background-color: var(--color-fondo);
+  background-color: var(--malla-base);
   -webkit-font-smoothing: antialiased;
 }
 
 body {
   min-height: 100vh;
-  background:
-    radial-gradient(44vmax 34vmax at 4% 8%, rgba(225, 27, 34, 0.2), transparent 70%),
-    radial-gradient(40vmax 30vmax at 96% 30%, rgba(35, 31, 32, 0.1), transparent 70%),
-    radial-gradient(48vmax 34vmax at 66% 104%, rgba(225, 27, 34, 0.16), transparent 70%),
-    var(--color-fondo);
-  background-attachment: fixed;
+  background-color: transparent; /* el color va en html: la malla (z-index -1) queda visible */
   caret-color: var(--color-primario);
 }
 
@@ -41,10 +36,88 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Vidrio líquido: superficie translúcida, desenfoque del fondo y borde de luz */
+/* Fondo ambiental: malla de luz que deriva lento, como una lámpara de lava (solo transform) */
+.fondo-ambiental {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fondo-ambiental span {
+  position: absolute;
+  width: 62vmax;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(96px);
+  will-change: transform;
+  animation: deriva-a 28s ease-in-out infinite alternate;
+}
+
+.fondo-ambiental span:nth-child(1) {
+  top: -24vmax;
+  left: -18vmax;
+  background-color: var(--malla-carmesi);
+}
+
+.fondo-ambiental span:nth-child(2) {
+  top: -16vmax;
+  right: -22vmax;
+  background-color: var(--malla-ambar);
+  animation-name: deriva-b;
+  animation-duration: 34s;
+}
+
+.fondo-ambiental span:nth-child(3) {
+  bottom: -30vmax;
+  left: 18vw;
+  background-color: var(--malla-rosa);
+  animation-name: deriva-c;
+  animation-duration: 24s;
+}
+
+.fondo-ambiental span:nth-child(4) {
+  top: 30vh;
+  right: -28vmax;
+  width: 52vmax;
+  background-color: var(--malla-plata);
+  filter: blur(110px);
+  animation-name: deriva-b;
+  animation-duration: 30s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes deriva-a {
+  to {
+    transform: translate3d(14vw, 10vh, 0) scale(1.18);
+  }
+}
+
+@keyframes deriva-b {
+  to {
+    transform: translate3d(-12vw, 14vh, 0) scale(0.9);
+  }
+}
+
+@keyframes deriva-c {
+  to {
+    transform: translate3d(10vw, -16vh, 0) scale(1.12);
+  }
+}
+
+/* Tarjetas: blanco casi opaco sobre la malla para no perder contraste */
 .card,
 .card-compact,
-.item-card,
+.item-card {
+  background-color: var(--vidrio-tarjeta);
+  -webkit-backdrop-filter: var(--vidrio-tarjeta-desenfoque);
+  backdrop-filter: var(--vidrio-tarjeta-desenfoque);
+  border: 1px solid var(--vidrio-borde);
+  box-shadow: var(--vidrio-brillo), var(--sombra-vidrio);
+}
+
+/* Vidrio líquido: superficie translúcida, desenfoque del fondo y borde de luz */
 .subnav,
 .cart-mobile-bar,
 .modal-panel,
@@ -634,23 +707,23 @@ h3 {
   color: var(--estado-info);
 }
 
-/* Product grid */
+/* Product grid: mosaicos de foto y nombre, 2 / 3 / 4 columnas */
 .items-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--espacio-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-3);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .items-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--espacio-4);
   }
 }
 
-/* 3 columnas solo desde 1280 px: entre 1024 y 1279 el carrito lateral deja mosaicos demasiado angostos para «Agregar a la reserva» */
 @media (min-width: 1280px) {
   .items-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -659,6 +732,12 @@ h3 {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
   transition: transform var(--duracion-media) var(--curva-entrada), box-shadow var(--duracion-media) var(--curva-entrada);
 }
 
@@ -694,7 +773,8 @@ h3 {
 
 /* Las fotos del catálogo vienen sobre blanco: la foto vive en un panel blanco sólido */
 .item-media {
-  aspect-ratio: 4 / 3;
+  position: relative;
+  aspect-ratio: 1;
   background-color: var(--color-superficie);
   display: flex;
   align-items: center;
@@ -731,20 +811,15 @@ h3 {
 }
 
 .item-body {
-  padding: var(--espacio-4) 20px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-3);
+  padding: var(--espacio-3) var(--espacio-4) var(--espacio-4);
   flex: 1;
 }
 
-.item-footer .btn {
-  padding-inline: var(--espacio-4);
-  white-space: nowrap;
-}
-
-.item-body h3,
-.item-desc {
+.item-body h3 {
+  font-size: var(--texto-base);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -752,18 +827,218 @@ h3 {
   overflow: hidden;
 }
 
-.item-desc {
-  font-size: var(--texto-ayuda);
-  line-height: 1.45;
-  min-height: calc(2 * 1.45em);
-  color: var(--color-texto-secundario);
+/* Insignia mínima sobre la foto: solo si no está disponible o es solo para profesores */
+.item-insignia {
+  position: absolute;
+  top: var(--espacio-2);
+  left: var(--espacio-2);
 }
 
-.item-footer {
-  margin-top: auto;
+/* Modal de detalle: foto grande, ficha y un único botón primario */
+.modal-panel.detalle-panel {
+  position: relative;
+  max-width: 560px;
+  padding: 0;
+}
+
+/* El botón primario queda a la vista aunque la lista de unidades sea larga */
+.detalle-cuerpo > .btn-primary {
+  position: sticky;
+  bottom: var(--espacio-4);
+  box-shadow: 0 8px 24px -6px rgba(225, 27, 34, 0.45);
+}
+
+.unidad-opcion > .helper-text {
+  white-space: nowrap;
+}
+
+.detalle-media {
+  aspect-ratio: 16 / 10;
+  background-color: var(--color-superficie);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espacio-6);
+}
+
+.detalle-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.detalle-cuerpo {
+  padding: var(--espacio-5);
+}
+
+.detalle-cuerpo h2 {
+  letter-spacing: -0.025em;
+}
+
+.detalle-descripcion {
+  color: var(--color-texto-secundario);
+  max-width: 65ch;
+}
+
+.detalle-cerrar {
+  position: absolute;
+  top: var(--espacio-3);
+  right: var(--espacio-3);
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radio-pastilla);
+  border: 1px solid var(--color-borde);
+  background-color: var(--vidrio-denso);
+  -webkit-backdrop-filter: var(--vidrio-desenfoque);
+  backdrop-filter: var(--vidrio-desenfoque);
+  color: var(--color-texto);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.detalle-bloqueo {
+  align-self: flex-start;
+}
+
+/* Unidades numeradas (D16): filas elegibles, la elegida en verde ok */
+.unidad-opcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--espacio-3);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  background-color: rgba(255, 255, 255, 0.72);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duracion-corta) var(--curva-entrada), background-color var(--duracion-corta) var(--curva-entrada);
+}
+
+.unidad-opcion:hover:not(:disabled) {
+  border-color: var(--color-texto);
+}
+
+.unidad-opcion.seleccionada {
+  border-color: var(--estado-ok);
+  background-color: var(--estado-ok-fondo);
+}
+
+.unidad-opcion:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.unidad-check {
+  color: var(--estado-ok);
+  flex-shrink: 0;
+}
+
+/* Selector de cantidad en pastilla */
+.cantidad {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-pastilla);
+  background-color: var(--color-superficie);
+}
+
+.cantidad button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--color-texto);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: var(--radio-pastilla);
+}
+
+.cantidad button:disabled {
+  color: var(--color-texto-secundario);
+  cursor: not-allowed;
+}
+
+.cantidad output {
+  min-width: 2ch;
+  text-align: center;
+  font-weight: 600;
+}
+
+/* Control segmentado (duración): la opción elegida en blanco, 600 */
+.seg-control {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radio-tarjeta);
+  background-color: var(--estado-neutro-fondo);
+}
+
+.seg-control button {
+  min-height: 44px;
+  padding: 0 var(--espacio-2);
+  border: 0;
+  border-radius: var(--radio-control);
+  background: transparent;
+  font: inherit;
+  font-size: var(--texto-ayuda);
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  transition: background-color var(--duracion-corta) var(--curva-entrada), color var(--duracion-corta) var(--curva-entrada);
+}
+
+.seg-control button[aria-pressed='true'] {
+  background-color: var(--color-superficie);
+  color: var(--color-texto);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(35, 31, 32, 0.12);
+}
+
+/* Horario dentro del carrito */
+.cart-schedule {
+  margin: 0;
+  padding: var(--espacio-4) 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-borde);
   display: flex;
   flex-direction: column;
   gap: var(--espacio-2);
+  min-width: 0;
+}
+
+.cart-schedule legend {
+  float: left;
+  padding: 0;
+}
+
+.cart-schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--espacio-3);
+  margin-top: var(--espacio-1);
+}
+
+.cart-schedule-full {
+  grid-column: 1 / -1;
+}
+
+.cart-item-row.en-conflicto {
+  border-color: var(--estado-error);
+  background-color: var(--estado-error-fondo);
 }
 
 /* Pestañas en pastilla con indicador deslizante (--activo lo fija el componente: 0, 1 o 2) */
