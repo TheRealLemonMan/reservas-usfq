@@ -411,13 +411,21 @@ h3 {
   border: none;
   border-bottom: 3px solid transparent;
   background: transparent;
-  transition: color var(--duracion-corta) var(--curva-entrada), border-color var(--duracion-corta) var(--curva-entrada);
+  transition: color var(--duracion-corta) var(--curva-entrada), border-color var(--duracion-corta) var(--curva-entrada),
+    transform var(--duracion-presion) var(--curva-entrada);
   color: var(--color-texto-secundario);
   font-family: var(--fuente-base);
   font-size: var(--texto-base);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Las pestañas de la subnavegación (también las del administrador) responden al toque como los botones */
+.nav-tab:active {
+  transform: scale(var(--escala-presion));
 }
 
 .nav-tab:hover {
@@ -440,20 +448,6 @@ h3 {
 @media (min-width: 1024px) {
   .page-wrap {
     padding: var(--espacio-7) var(--espacio-7) 112px;
-  }
-}
-
-.catalog-layout {
-  display: grid;
-  /* minmax(0, …): las estanterías desplazables no ensanchan la columna más allá de la pantalla */
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--espacio-6);
-  align-items: start;
-}
-
-@media (min-width: 1024px) {
-  .catalog-layout {
-    grid-template-columns: minmax(0, 1fr) 360px;
   }
 }
 
@@ -1242,23 +1236,6 @@ h3 {
 }
 
 /* Cart desktop & mobile */
-.cart-desktop {
-  display: none;
-}
-
-@media (min-width: 1024px) {
-  .cart-desktop {
-    display: block;
-    position: sticky;
-    top: 84px;
-    /* El carrito nunca es más alto que la ventana: «Confirmar reserva» siempre se alcanza */
-    max-height: calc(100vh - 84px - var(--espacio-5));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-radius: var(--radio-mosaico);
-  }
-}
-
 .cart-mobile-bar {
   position: fixed;
   left: 0;
@@ -1474,17 +1451,6 @@ h3 {
   padding: var(--espacio-5) var(--espacio-4);
 }
 
-.login-card {
-  width: 100%;
-  max-width: 460px;
-  padding: var(--espacio-6);
-}
-
-@media (max-width: 640px) {
-  .login-card {
-    padding: var(--espacio-5);
-  }
-}
 
 /* Skeleton */
 .skeleton {
@@ -2095,6 +2061,186 @@ h3 {
   .categoria-chip:active .categoria-chip-caja,
   .estante-flecha:active,
   .pildora-enlace:active {
+    transform: none !important;
+  }
+}
+
+/* =====================================================================
+   Carrito aparte, vuelo al carrito, login y administración (estética de tienda)
+   ===================================================================== */
+
+/* Carrito aparte: desde 640 px es un panel blanco que entra desde la derecha; abajo de eso, la hoja inferior */
+@media (min-width: 640px) {
+  .modal-backdrop.carrito-velo {
+    justify-content: flex-end;
+    align-items: stretch;
+    padding: 0;
+  }
+
+  .modal-panel.carrito-panel {
+    width: min(440px, 92vw);
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border: 0;
+    border-radius: var(--radio-tienda) 0 0 var(--radio-tienda);
+    background-color: var(--color-superficie);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: var(--sombra-cajon);
+    padding: var(--espacio-5);
+    padding-bottom: calc(var(--espacio-5) + env(safe-area-inset-bottom, 0px));
+    animation: cajon 280ms var(--curva-panel);
+  }
+
+  .modal-backdrop.carrito-velo[data-cerrando] .carrito-panel {
+    animation: cajon-salida var(--duracion-salida) var(--curva-entrada) forwards;
+  }
+}
+
+@keyframes cajon {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes cajon-salida {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Bolsa del carrito en la barra superior */
+.topbar-carrito {
+  padding-inline: var(--espacio-3);
+  transition: transform var(--duracion-presion) var(--curva-entrada), background-color var(--duracion-corta) var(--curva-entrada);
+}
+
+/* Destello de recepción: un anillo de luz que vuelo-carrito.ts enciende con transform y opacity */
+[data-carrito-destino] {
+  position: relative;
+}
+
+[data-carrito-destino]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 18px rgba(255, 255, 255, 0.55);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cart-mobile-bar [data-carrito-destino]::after {
+  box-shadow: 0 0 0 2px rgba(225, 27, 34, 0.45), 0 0 18px rgba(225, 27, 34, 0.3);
+}
+
+/* Miniatura que vuela al carrito: capa fija, sin eventos, sobre los diálogos */
+.vuelo-carrito {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.vuelo-carrito > div {
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+.vuelo-carrito-miniatura {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: var(--espacio-3);
+  border-radius: var(--radio-mosaico);
+  background-color: var(--color-superficie);
+  box-shadow: var(--sombra-tienda-hover);
+  color: var(--color-texto-secundario);
+  will-change: transform, opacity;
+}
+
+.vuelo-carrito-miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.vuelo-carrito-miniatura svg {
+  width: 50%;
+  height: 50%;
+}
+
+/* Login: tarjeta blanca de la tienda sobre la malla, titular en dos tonos */
+.login-card {
+  width: 100%;
+  max-width: 480px;
+  padding: var(--espacio-7) var(--espacio-6);
+  border-radius: var(--radio-tienda);
+  background-color: var(--color-superficie);
+  box-shadow: var(--sombra-tienda-hover);
+  /* Sin animación de entrada: en una carga en frío el fotograma inicial se retrasa (~1 s, fuentes)
+     y la tarjeta quedaba invisible; el formulario debe estar ahí desde el primer instante */
+}
+
+@media (max-width: 640px) {
+  .login-card {
+    padding: var(--espacio-6) var(--espacio-5);
+  }
+}
+
+.login-titulo {
+  font-size: var(--texto-login);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  /* pretty llena las líneas (balance las dejaba angostas en la tarjeta) */
+  text-wrap: pretty;
+}
+
+/* Los dos modos comparten la misma celda: la tarjeta mide lo del más alto y nunca salta de alto */
+.login-pasos {
+  display: grid;
+}
+
+.login-paso {
+  grid-area: 1 / 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5);
+  transition: opacity 240ms var(--curva-entrada), transform 240ms var(--curva-entrada), visibility 0s linear 0s;
+}
+
+/* El modo oculto se desvanece y luego deja de ser visible (inert lo saca del teclado y del lector) */
+.login-paso[inert] {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 240ms var(--curva-entrada), transform 240ms var(--curva-entrada), visibility 0s linear 240ms;
+}
+
+.login-pasos[data-modo='reset'] .login-paso-ingreso {
+  transform: translateX(-16px);
+}
+
+.login-pasos[data-modo='login'] .login-paso-recuperar {
+  transform: translateX(16px);
+}
+
+/* Administración: la cifra de solicitudes en revisión junto al titular */
+.tienda-hero-cifra {
+  font-size: var(--texto-titular);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-tab:active,
+  .topbar-carrito:active,
+  .login-pasos .login-paso {
     transform: none !important;
   }
 }

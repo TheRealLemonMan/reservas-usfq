@@ -4,6 +4,7 @@ import { formatT, translations } from '../i18n/translations';
 import { api } from '../lib/api.js';
 import { formatRangeDisplay } from '../lib/dateFormat';
 import type { Language, RatingItem, Reservation } from '../types';
+import { Dialogo } from './Dialogo';
 import { RatingModal } from './RatingModal';
 import { ReceivedRating } from './ReceivedRating';
 import { ReservationStatusPill } from './StatusPill';
@@ -33,13 +34,13 @@ export function MyReservationsView({
   const [actionError, setActionError] = useState('');
   const [ratingTarget, setRatingTarget] = useState<Reservation | null>(null);
 
-  async function confirmCancel() {
+  async function confirmCancel(cerrar: (despues?: () => void) => void) {
     if (!cancelTarget) return;
     setCancelling(true);
     setActionError('');
     try {
       await api.patch(`/api/reservations/${cancelTarget.id}/cancel`, {});
-      setCancelTarget(null);
+      cerrar();
       await onRefresh();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : String(err));
@@ -184,31 +185,28 @@ export function MyReservationsView({
       )}
 
       {cancelTarget && (
-        <div className="modal-backdrop" role="presentation">
-          <div className="modal-panel stack-md" role="dialog" aria-modal="true">
-            <h2>{t.cancelConfirmTitle}</h2>
-            <p className="helper-text">
-              {cancelTarget.code} — {t.cancelConfirmBody}
-            </p>
-            <div className="row-between">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setCancelTarget(null)}
-              >
-                {t.back}
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger"
-                disabled={cancelling}
-                onClick={confirmCancel}
-              >
-                {cancelling ? t.sending : t.confirm}
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialogo key={cancelTarget.id} titulo={t.cancelConfirmTitle} onClose={() => setCancelTarget(null)}>
+          {(cerrar) => (
+            <>
+              <p className="helper-text">
+                {cancelTarget.code} — {t.cancelConfirmBody}
+              </p>
+              <div className="row-between">
+                <button type="button" className="btn btn-secondary" onClick={() => cerrar()}>
+                  {t.back}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  disabled={cancelling}
+                  onClick={() => confirmCancel(cerrar)}
+                >
+                  {cancelling ? t.sending : t.confirm}
+                </button>
+              </div>
+            </>
+          )}
+        </Dialogo>
       )}
 
       {ratingTarget && (

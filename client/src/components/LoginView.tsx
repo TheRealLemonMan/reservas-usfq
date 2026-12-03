@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, KeyRound, LogIn } from 'lucide-react';
 import { translations } from '../i18n/translations';
 import { supabase } from '../lib/supabase.js';
@@ -21,6 +21,41 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const loginEmailRef = useRef<HTMLInputElement>(null);
+  const resetEmailRef = useRef<HTMLInputElement>(null);
+  const primerRender = useRef(true);
+
+  // Al cambiar de modo, el foco pasa al correo del modo visible (no en la primera carga)
+  useEffect(() => {
+    if (primerRender.current) {
+      primerRender.current = false;
+      return;
+    }
+    (mode === 'login' ? loginEmailRef : resetEmailRef).current?.focus({ preventScroll: true });
+  }, [mode]);
+
+  function cambiarModo(nuevo: 'login' | 'reset') {
+    setErrorMsg('');
+    setSuccessMsg('');
+    setMode(nuevo);
+  }
+
+  const avisos = (
+    <>
+      {errorMsg && (
+        <div className="banner banner-error" role="alert">
+          <AlertCircle size={20} aria-hidden="true" style={{ flexShrink: 0 }} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+      {successMsg && (
+        <div className="banner banner-ok" role="status">
+          <CheckCircle2 size={20} aria-hidden="true" style={{ flexShrink: 0 }} />
+          <span>{successMsg}</span>
+        </div>
+      )}
+    </>
+  );
 
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
@@ -93,116 +128,104 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
       />
 
       <main className="login-main">
-        <div className="card login-card stack-md">
-          <div className="stack-sm">
-            <h1>{mode === 'login' ? t.loginTitle : t.resetTitle}</h1>
-            <p className="helper-text">
-              {mode === 'login' ? t.loginSubtitle : t.resetSubtitle}
-            </p>
+        {/* Tarjeta blanca de la tienda. Los dos modos comparten celda: la tarjeta no cambia de alto al pasar
+            de ingresar a recuperar la contraseña, solo se cruzan con un fundido de 240 ms */}
+        <div className="login-card">
+          <div className="login-pasos" data-modo={mode}>
+            <section className="login-paso login-paso-ingreso" inert={mode !== 'login'}>
+              <div className="stack-sm">
+                <h1 className="login-titulo">
+                  <span>{t.loginHeroTitle}</span> <span className="titular-gris">{t.loginHeroSubtitle}</span>
+                </h1>
+                <p className="texto-destacado">{t.loginTitle}</p>
+                <p className="helper-text">{t.loginSubtitle}</p>
+              </div>
+
+              {mode === 'login' && avisos}
+
+              <form onSubmit={handleLogin} className="stack-md" noValidate>
+                <div className="field">
+                  <label className="field-label" htmlFor="login-email">
+                    {t.emailLabel}
+                  </label>
+                  <input
+                    ref={loginEmailRef}
+                    id="login-email"
+                    type="email"
+                    autoComplete="email"
+                    className="input"
+                    placeholder={t.emailPlaceholder}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="field">
+                  <label className="field-label" htmlFor="login-password">
+                    {t.passwordLabel}
+                  </label>
+                  <input
+                    id="login-password"
+                    type="password"
+                    autoComplete="current-password"
+                    className="input"
+                    placeholder={t.passwordPlaceholder}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </div>
+
+                {/* Un solo botón primario por pantalla (DESIGN.md) */}
+                <button type="submit" className="btn btn-primary" disabled={loading}>
+                  <LogIn size={18} aria-hidden="true" />
+                  <span>{loading ? t.sending : t.loginButton}</span>
+                </button>
+
+                <button type="button" className="btn btn-text" onClick={() => cambiarModo('reset')}>
+                  {t.forgotPasswordLink}
+                </button>
+              </form>
+            </section>
+
+            <section className="login-paso login-paso-recuperar" inert={mode !== 'reset'}>
+              <div className="stack-sm">
+                <h1 className="login-titulo">{t.resetTitle}.</h1>
+                <p className="helper-text">{t.resetSubtitle}</p>
+              </div>
+
+              {mode === 'reset' && avisos}
+
+              <form onSubmit={handleReset} className="stack-md" noValidate>
+                <div className="field">
+                  <label className="field-label" htmlFor="reset-email">
+                    {t.emailLabel}
+                  </label>
+                  <input
+                    ref={resetEmailRef}
+                    id="reset-email"
+                    type="email"
+                    autoComplete="email"
+                    className="input"
+                    placeholder={t.emailPlaceholder}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <button type="submit" className="btn btn-primary" disabled={loading}>
+                  <KeyRound size={18} aria-hidden="true" />
+                  <span>{loading ? t.sending : t.resetButton}</span>
+                </button>
+
+                <button type="button" className="btn btn-text" onClick={() => cambiarModo('login')}>
+                  {t.back}
+                </button>
+              </form>
+            </section>
           </div>
-
-          {errorMsg && (
-            <div className="banner banner-error" role="alert">
-              <AlertCircle size={20} aria-hidden="true" style={{ flexShrink: 0 }} />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {successMsg && (
-            <div className="banner banner-ok" role="status">
-              <CheckCircle2 size={20} aria-hidden="true" style={{ flexShrink: 0 }} />
-              <span>{successMsg}</span>
-            </div>
-          )}
-
-          {mode === 'login' ? (
-            <form onSubmit={handleLogin} className="stack-md" noValidate>
-              <div className="field">
-                <label className="field-label" htmlFor="login-email">
-                  {t.emailLabel}
-                </label>
-                <input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
-                  className="input"
-                  placeholder={t.emailPlaceholder}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="field">
-                <label className="field-label" htmlFor="login-password">
-                  {t.passwordLabel}
-                </label>
-                <input
-                  id="login-password"
-                  type="password"
-                  autoComplete="current-password"
-                  className="input"
-                  placeholder={t.passwordPlaceholder}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </div>
-
-              {/* Single primary crimson button per screen (DESIGN.md) */}
-              <button type="submit" className="btn btn-primary" disabled={loading}>
-                <LogIn size={18} aria-hidden="true" />
-                <span>{loading ? t.sending : t.loginButton}</span>
-              </button>
-
-              <button
-                type="button"
-                className="btn btn-text"
-                onClick={() => {
-                  setErrorMsg('');
-                  setSuccessMsg('');
-                  setMode('reset');
-                }}
-              >
-                {t.forgotPasswordLink}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleReset} className="stack-md" noValidate>
-              <div className="field">
-                <label className="field-label" htmlFor="reset-email">
-                  {t.emailLabel}
-                </label>
-                <input
-                  id="reset-email"
-                  type="email"
-                  autoComplete="email"
-                  className="input"
-                  placeholder={t.emailPlaceholder}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-
-              <button type="submit" className="btn btn-primary" disabled={loading}>
-                <KeyRound size={18} aria-hidden="true" />
-                <span>{loading ? t.sending : t.resetButton}</span>
-              </button>
-
-              <button
-                type="button"
-                className="btn btn-text"
-                onClick={() => {
-                  setErrorMsg('');
-                  setSuccessMsg('');
-                  setMode('login');
-                }}
-              >
-                {t.back}
-              </button>
-            </form>
-          )}
         </div>
       </main>
     </div>

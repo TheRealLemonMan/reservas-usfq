@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   Download,
+  Inbox,
   PackageCheck,
   Plus,
   Search,
@@ -28,11 +29,17 @@ import type {
   SecurityContact,
   SpaceItem,
 } from '../types';
+import { Dialogo } from './Dialogo';
 import { RatingModal } from './RatingModal';
 import { ReceivedRating } from './ReceivedRating';
 import { InventoryStatusPill, ReservationStatusPill } from './StatusPill';
 
 export type AdminTab = 'inbox' | 'deliveries' | 'inventory' | 'users' | 'reports';
+
+/** Fecha ISO dentro de `dias` días (bloqueo manual de 14 días, D13). Solo se llama al confirmar. */
+function fechaEnDias(dias: number) {
+  return new Date(Date.now() + dias * 24 * 60 * 60 * 1000).toISOString();
+}
 
 interface AdminDashboardProps {
   lang: Language;
@@ -214,7 +221,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
     }
   }
 
-  async function handleRejectSubmit(e: FormEvent) {
+  async function handleRejectSubmit(e: FormEvent, cerrar: (despues?: () => void) => void) {
     e.preventDefault();
     if (!rejectModalRes) return;
     setBusyId(rejectModalRes.id);
@@ -225,8 +232,8 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
         decision: 'rechazada',
         note: rejectReason.trim(),
       });
-      setRejectModalRes(null);
-      setRejectReason('');
+      // El diálogo sale con su animación y luego se limpia el motivo
+      cerrar(() => setRejectReason(''));
       await loadAll();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -236,13 +243,18 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
   }
 
   // Actions: Status updates
-  async function handleStatusChange(res: Reservation, status: 'retirada' | 'devuelta' | 'cancelada') {
+  async function handleStatusChange(
+    res: Reservation,
+    status: 'retirada' | 'devuelta' | 'cancelada',
+    cerrar?: (despues?: () => void) => void
+  ) {
     setBusyId(res.id);
     setErrorMsg('');
     setSuccessMsg('');
     try {
       await api.patch(`/api/admin/reservations/${res.id}/status`, { status });
-      setCancelConfirmRes(null);
+      if (cerrar) cerrar();
+      else setCancelConfirmRes(null);
       await loadAll();
       if (status === 'devuelta') {
         setRatingTarget(res);
@@ -359,19 +371,20 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
     }
   }
 
-  async function toggleUserBlock(u: Profile, block: boolean) {
+  async function toggleUserBlock(u: Profile, block: boolean, cerrar?: (despues?: () => void) => void) {
     setBusyId(u.id);
     setErrorMsg('');
     setSuccessMsg('');
     try {
       const blockedUntil = block
-        ? new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+        ? fechaEnDias(14)
         : null;
       await api.patch(`/api/admin/users/${u.id}`, {
         blocked_until: blockedUntil,
         block_reason: block ? 'Bloqueo manual del administrador (14 días)' : null,
       });
-      setBlockConfirmUser(null);
+      if (cerrar) cerrar();
+      else setBlockConfirmUser(null);
       setSuccessMsg(t.savedOk);
       await loadAll();
     } catch (err) {
@@ -488,6 +501,29 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
 
   return (
     <div className="page-wrap stack-lg">
+      {/* Encabezado editorial en dos tonos, como la tienda; a la derecha, lo que espera revisión */}
+      <header className="tienda-hero">
+        <h1 className="tienda-hero-titulo">
+          <span>{t.adminHeroTitle}</span> <span className="titular-gris">{t.adminHeroSubtitle}</span>
+        </h1>
+        <div className="tienda-hero-asistencia">
+          <span className="tienda-hero-etiqueta">
+            <Inbox size={16} aria-hidden="true" />
+            {t.adminPendingLabel}
+          </span>
+          <strong className="num tienda-hero-cifra">{loading ? '–' : pendingReservations.length}</strong>
+          <span className="helper-text tienda-hero-estado">
+            {loading
+              ? ''
+              : pendingReservations.length === 0
+                ? t.pendingEmpty
+                : pendingReservations.length === 1
+                  ? t.adminPendingOne
+                  : formatT(t.adminPendingMany, { n: pendingReservations.length })}
+          </span>
+        </div>
+      </header>
+
       {errorMsg && (
         <div className="banner banner-error" role="alert">
           <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
@@ -1259,94 +1295,90 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
         </section>
       )}
 
-      {/* Reject Reason Modal */}
+      {/* Diálogos: entrada con el velo, salida de 160 ms, Escape y tocar fuera (Dialogo + useCierreAnimado) */}
       {rejectModalRes && (
-        <div className="modal-backdrop" role="presentation">
-          <form onSubmit={handleRejectSubmit} className="modal-panel stack-md" role="dialog" aria-modal="true">
-            <h2>
-              {t.rejectBtn} · {rejectModalRes.code}
-            </h2>
-            <div className="field">
-              <label className="field-label" htmlFor="reject-reason">
-                {t.rejectReasonLabel}
-              </label>
-              <textarea
-                id="reject-reason"
-                className="textarea"
-                value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
-              />
-            </div>
-            <div className="row-between">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setRejectModalRes(null)}
-              >
-                {t.back}
-              </button>
-              <button type="submit" className="btn btn-danger" disabled={busyId === rejectModalRes.id}>
-                {t.rejectBtn}
-              </button>
-            </div>
-          </form>
-        </div>
+        <Dialogo
+          key={rejectModalRes.id}
+          titulo={`${t.rejectBtn} · ${rejectModalRes.code}`}
+          onClose={() => {
+            setRejectModalRes(null);
+            setRejectReason('');
+          }}
+        >
+          {(cerrar) => (
+            <form onSubmit={(e) => handleRejectSubmit(e, cerrar)} className="stack-md">
+              <div className="field">
+                <label className="field-label" htmlFor="reject-reason">
+                  {t.rejectReasonLabel}
+                </label>
+                <textarea
+                  id="reject-reason"
+                  className="textarea"
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                />
+              </div>
+              <div className="row-between">
+                <button type="button" className="btn btn-secondary" onClick={() => cerrar()}>
+                  {t.back}
+                </button>
+                <button type="submit" className="btn btn-danger" disabled={busyId === rejectModalRes.id}>
+                  {t.rejectBtn}
+                </button>
+              </div>
+            </form>
+          )}
+        </Dialogo>
       )}
 
-      {/* Confirm Cancel Modal */}
       {cancelConfirmRes && (
-        <div className="modal-backdrop" role="presentation">
-          <div className="modal-panel stack-md" role="dialog" aria-modal="true">
-            <h2>{t.cancelConfirmTitle}</h2>
-            <p className="helper-text">
-              {cancelConfirmRes.code} — {t.cancelConfirmBody}
-            </p>
-            <div className="row-between">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setCancelConfirmRes(null)}
-              >
-                {t.back}
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={() => handleStatusChange(cancelConfirmRes, 'cancelada')}
-              >
-                {t.confirm}
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialogo key={cancelConfirmRes.id} titulo={t.cancelConfirmTitle} onClose={() => setCancelConfirmRes(null)}>
+          {(cerrar) => (
+            <>
+              <p className="helper-text">
+                {cancelConfirmRes.code} — {t.cancelConfirmBody}
+              </p>
+              <div className="row-between">
+                <button type="button" className="btn btn-secondary" onClick={() => cerrar()}>
+                  {t.back}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  disabled={busyId === cancelConfirmRes.id}
+                  onClick={() => handleStatusChange(cancelConfirmRes, 'cancelada', cerrar)}
+                >
+                  {t.confirm}
+                </button>
+              </div>
+            </>
+          )}
+        </Dialogo>
       )}
 
-      {/* Confirm Block User Modal */}
       {blockConfirmUser && (
-        <div className="modal-backdrop" role="presentation">
-          <div className="modal-panel stack-md" role="dialog" aria-modal="true">
-            <h2>{t.block14Days}</h2>
-            <p className="helper-text">
-              {blockConfirmUser.full_name} ({blockConfirmUser.email})
-            </p>
-            <div className="row-between">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setBlockConfirmUser(null)}
-              >
-                {t.back}
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={() => toggleUserBlock(blockConfirmUser, true)}
-              >
-                {t.confirm}
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialogo key={blockConfirmUser.id} titulo={t.block14Days} onClose={() => setBlockConfirmUser(null)}>
+          {(cerrar) => (
+            <>
+              <p className="helper-text">
+                {blockConfirmUser.full_name} ({blockConfirmUser.email})
+              </p>
+              <div className="row-between">
+                <button type="button" className="btn btn-secondary" onClick={() => cerrar()}>
+                  {t.back}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  disabled={busyId === blockConfirmUser.id}
+                  onClick={() => toggleUserBlock(blockConfirmUser, true, cerrar)}
+                >
+                  {t.confirm}
+                </button>
+              </div>
+            </>
+          )}
+        </Dialogo>
       )}
 
       {/* Admin Rate User Modal */}
