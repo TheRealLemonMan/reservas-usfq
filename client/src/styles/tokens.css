@@ -91,12 +91,10 @@
     --vidrio-tarjeta: rgba(255, 255, 255, 0.86);
     --vidrio-tarjeta-desenfoque: blur(12px) saturate(180%);
 
-    /* Malla ambiental (fondo en movimiento): base clara y cuatro luces difusas */
-    --malla-base: #fafafc;
-    --malla-carmesi: rgba(225, 27, 34, 0.16);
-    --malla-ambar: rgba(255, 149, 0, 0.12);
-    --malla-rosa: rgba(255, 59, 48, 0.1);
-    --malla-plata: rgba(142, 142, 147, 0.14);
+    /* Fondo dinámico (Canvas 2D): ondas de luz con la paleta USFQ en transparencia; base = --color-fondo */
+    --fondo-onda-carmesi: rgba(225, 27, 34, 0.11);
+    --fondo-onda-blanco: rgba(255, 255, 255, 0.85);
+    --fondo-onda-perla: rgba(35, 31, 32, 0.05);
 }
 
 @media (max-width: 640px) {

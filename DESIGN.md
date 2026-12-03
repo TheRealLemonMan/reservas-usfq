@@ -8,11 +8,11 @@ Reservar un equipo o un espacio debe sentirse como pedir algo en una tienda en l
 
 **Nombre de trabajo:** Reservas USFQ (provisional, el equipo puede cambiarlo).
 **Palabras clave:** claro · rápido · confiable.
-**Dirección visual «Tienda»** (aprobada; prototipo en `docs/diseno/propuesta-tienda/`): reservar se compra como en una tienda en línea moderna. Se entra directo al catálogo: mosaicos con solo foto y nombre; cada uno abre un detalle con todo lo demás, y la fecha y el horario se eligen en el carrito, como al pagar. Cada reserva se sigue como un envío. Todo dentro de la marca USFQ: rojo, negro y blanco, fondo claro con una malla de luz en movimiento, superficies de **vidrio líquido** y un solo color de acción.
+**Dirección visual «Tienda»** (aprobada; prototipo en `docs/diseno/propuesta-tienda/`): reservar se compra como en una tienda en línea moderna. Se entra directo al catálogo: mosaicos con solo foto y nombre; cada uno abre un detalle con todo lo demás, y la fecha y el horario se eligen en el carrito, como al pagar. Cada reserva se sigue como un envío. Todo dentro de la marca USFQ: rojo, negro y blanco, fondo claro con ondas de luz que reaccionan al usuario, superficies de **vidrio líquido** y un solo color de acción.
 
 - **Las fotos del equipo son las protagonistas:** fotos de producto sobre fondo blanco, grandes, sin marcos.
 - **Titulares grandes en dos tonos:** negro y gris tinta en la misma frase («Lo más pedido. *Libre en tu horario.*»). Dan jerarquía sin adornos.
-- **Vidrio líquido:** las superficies son láminas de vidrio claro (blanco translúcido, desenfoque del fondo y un borde de luz arriba) que flotan sobre una malla de luz cálida que deriva despacio (carmesí, ámbar, rosa perla y plata). El vidrio da profundidad sin bordes pesados; las fotos y el texto siguen sobre blanco legible. Ver «Vidrio líquido» más abajo.
+- **Vidrio líquido:** las superficies son láminas de vidrio claro (blanco translúcido, desenfoque del fondo y un borde de luz arriba) que flotan sobre un fondo dinámico de ondas de luz (carmesí, blanco y gris perla) que responde al ratón, al scroll y a las acciones clave. El vidrio da profundidad sin bordes pesados; las fotos y el texto siguen sobre blanco legible. Ver «Vidrio líquido» más abajo.
 
 ## Usuarios y contexto de uso
 
@@ -118,16 +118,22 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 | Sombra | `--sombra-vidrio` | `= --sombra-elevada`: Negro USFQ al 4 % y al 6 %, desplazada hacia abajo y difusa |
 | Vidrio sobre rojo | `--vidrio-hundido` | Negro USFQ al 16 %: botones de la barra superior |
 
-**Malla ambiental (fondo en movimiento):** detrás de toda la aplicación, login incluido, hay una capa fija (`.fondo-ambiental`, en `main.tsx`) sobre `--malla-base` (`#FAFAFC`) con cuatro luces circulares muy difuminadas (`blur(96px)`; la plata, `110px`):
+**Fondo dinámico (`<FondoDinamico />`, Canvas 2D):** detrás de toda la aplicación, login incluido, hay un `<canvas>` fijo a pantalla completa (`.fondo-dinamico`, montado en `main.tsx`; `z-index: 0`, `pointer-events: none`, `aria-hidden`) sobre `--color-fondo` (`#F5F5F5`). Todo el contenido de `#root` va encima con `position: relative; z-index: 1`.
 
-| Luz | Token | Valor | Dónde |
+| Onda | Token | Valor | Profundidad |
 |---|---|---|---|
-| Carmesí coral | `--malla-carmesi` | Rojo USFQ al 16 % | Arriba a la izquierda, ciclo de 28 s |
-| Ámbar durazno | `--malla-ambar` | `rgba(255, 149, 0, 0.12)` | Arriba a la derecha, 34 s |
-| Rosa perla | `--malla-rosa` | `rgba(255, 59, 48, 0.10)` | Abajo al centro, 24 s |
-| Plata | `--malla-plata` | `rgba(142, 142, 147, 0.14)` | Derecha, 30 s en sentido inverso |
+| Gris perla | `--fondo-onda-perla` | Negro USFQ al 5 % | Al fondo (0,25), parte baja |
+| Carmesí | `--fondo-onda-carmesi` | Rojo USFQ al 11 % | Media (0,5), tercio superior |
+| Blanco | `--fondo-onda-blanco` | Blanco al 85 % | Cercana (0,85), centro |
+| Carmesí (eco) | `--fondo-onda-carmesi` | Rojo USFQ al 11 % × 0,7 | Borde inferior |
 
-Se mueven como una lámpara de lava: solo `transform: translate3d() scale()`, `ease-in-out infinite alternate`, sin tocar el contraste: las tarjetas van en blanco al 86 %. Con `prefers-reduced-motion` las luces quedan quietas. Son los únicos colores fuera de la paleta USFQ y solo existen en el fondo, nunca en texto ni en controles.
+- **Ondas:** cada onda son seis luces radiales a lo largo de dos senos desfasados que avanzan en sentidos opuestos, así la cresta se deforma en lugar de desplazarse en bloque.
+- **Puntero (solo ratón, `hover: hover` y `pointer: fine`):** una aureola blanca con borde carmesí sigue al cursor con inercia (lerp 0,06 por fotograma, independiente de la frecuencia de refresco) y las ondas se desplazan en paralaje según su profundidad. Se desvanece cuando el ratón sale de la ventana. En pantallas táctiles no hay aureola.
+- **Scroll:** las ondas se desplazan (`tanh(scroll / 900)`) y giran hasta ≈ 7° según su profundidad, y la velocidad del scroll acelera un poco su flujo.
+- **Pulso:** el evento `usfq:pulso-fondo` (`pulsarFondo()` en `lib/pulsoFondo.ts`) abre un anillo de luz desde la esquina superior derecha (donde está la bolsa) que se desvanece en 700 ms con salida cúbica. Se lanza al aterrizar un ítem en el carrito y al iniciar sesión.
+- **Rendimiento:** la luz es difusa, así que se dibuja a ¼ de resolución (DPR máx. 1,5) y el navegador la escala suavizada; ≈ 25 degradados por fotograma, sin `filter: blur()`. El bucle se detiene con la pestaña oculta y mientras haya un diálogo o el carrito abierto (`.modal-backdrop`), porque su `backdrop-filter` se recalcularía en cada fotograma.
+- **Movimiento reducido:** con `prefers-reduced-motion` se dibuja un único fotograma estático (se redibuja solo al cambiar el tamaño), sin aureola ni pulso.
+- **Contraste:** el punto más oscuro del fondo mantiene 10,7:1 con el Negro USFQ; el texto gris va sobre tarjetas blancas. Estos colores solo existen en el fondo, nunca en texto ni en controles.
 
 **Dónde va:**
 - Tarjetas, mosaicos de ítem, panel del carrito y panel del login: `--vidrio-tarjeta`. Subnavegación: `--vidrio`.
@@ -149,7 +155,7 @@ Se mueven como una lámpara de lava: solo `transform: translate3d() scale()`, `e
 - **Agregar al carrito (vuelo):** al pulsar «Agregar al carrito» el detalle empieza a salir y una miniatura blanca de la foto (máx. 200 px, radio `--radio-mosaico`) vuela hasta la bolsa en 480 ms. Los ejes van desacoplados para que la trayectoria sea una curva y no una línea: X avanza con aceleración suave y Y sube rápido y frena (o salta y cae si el destino está más abajo), mientras la miniatura pasa de escala 1 a 0,22 y se desvanece al llegar. A los 420 ms el ítem entra al carrito y la bolsa lo recibe: se comprime al 92 %, se expande al 112 % y vuelve a reposo en 260 ms, la insignia salta con 40 ms de retraso y un anillo de luz se abre y se apaga. Solo transform y opacity (Web Animations API). Con `prefers-reduced-motion` no hay vuelo ni rebote: el contador cambia al instante.
 - **Login:** «Ingresar» y «Restablecer contraseña» comparten la misma celda de la tarjeta, así que la tarjeta mide lo del más alto y no cambia de alto; al cambiar, uno se desvanece y se desplaza 16 px mientras el otro entra, en 240 ms, y el foco pasa al correo del modo visible. La tarjeta no tiene animación de entrada: en una carga en frío el primer fotograma se retrasa y el formulario quedaría invisible.
 - **Notificaciones y barra del carrito:** suben 12–16 px al aparecer.
-- **Fondo:** la malla ambiental deriva en ciclos de 24–34 s (ver «Vidrio líquido»); es lo único que se mueve sin que el usuario haga nada, y se detiene con `prefers-reduced-motion`. Bajo 640 px las luces son más pequeñas (48 vmax) y menos difuminadas (64–72 px), y con un diálogo abierto la malla se pausa.
+- **Fondo:** las ondas del `<FondoDinamico />` fluyen despacio y responden al ratón (aureola con inercia), al scroll (desplazamiento y giro por profundidad) y con un pulso de 700 ms al aterrizar un ítem en el carrito o al iniciar sesión (ver «Vidrio líquido»). Se pausa con la pestaña oculta o un diálogo abierto, y con `prefers-reduced-motion` queda un fotograma estático.
 - **Presión:** botones, pestañas, opciones del control segmentado, unidades, − / + y el botón de cerrar se reducen al 97 % en 120 ms; los mosaicos, al 98 %. Los efectos de hover solo existen con ratón (`hover: hover` y `pointer: fine`), para que en el celular nada quede «levantado» tras un toque.
 - **Sin saltos en el carrito:** el aviso de estado («Elige horario», «Consultando…», «Todo disponible», conflictos) ocupa una ranura de alto fijo y la línea del rango de fechas se reserva mientras haya ítems, así elegir horario o consultar disponibilidad no desplaza el motivo ni «Confirmar reserva». El panel del carrito ocupa el alto de la ventana y se desplaza por dentro.
 - **Carga:** los esqueletos tienen un brillo que los recorre; mientras se consulta disponibilidad, la rejilla se atenúa al 55 % con `aria-busy` en vez de mostrar «Cargando…».
@@ -240,16 +246,14 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(35, 31, 32, 0.05);
   --sombra-vidrio: var(--sombra-elevada);
 
-  /* Tarjetas sobre la malla: blanco casi opaco */
+  /* Tarjetas sobre el fondo dinámico: blanco casi opaco */
   --vidrio-tarjeta: rgba(255, 255, 255, 0.86);
   --vidrio-tarjeta-desenfoque: blur(12px) saturate(180%);
 
-  /* Malla ambiental (solo fondo) */
-  --malla-base: #fafafc;
-  --malla-carmesi: rgba(225, 27, 34, 0.16);
-  --malla-ambar: rgba(255, 149, 0, 0.12);
-  --malla-rosa: rgba(255, 59, 48, 0.1);
-  --malla-plata: rgba(142, 142, 147, 0.14);
+  /* Ondas del fondo dinámico (solo <FondoDinamico />) */
+  --fondo-onda-carmesi: rgba(225, 27, 34, 0.11);
+  --fondo-onda-blanco: rgba(255, 255, 255, 0.85);
+  --fondo-onda-perla: rgba(35, 31, 32, 0.05);
 }
 
 @media (max-width: 640px) {

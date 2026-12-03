@@ -1,0 +1,7 @@
+/** Evento que hace latir el fondo dinámico: una onda que se abre desde la esquina superior derecha. */
+export const EVENTO_PULSO_FONDO = 'usfq:pulso-fondo';
+
+/** Lanza el pulso (al aterrizar un ítem en el carrito o al iniciar sesión). El fondo lo ignora con movimiento reducido. */
+export function pulsarFondo() {
+  window.dispatchEvent(new CustomEvent(EVENTO_PULSO_FONDO));
+}

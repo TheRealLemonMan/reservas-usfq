@@ -6,6 +6,8 @@
  * o salta y cae si el carrito está más abajo), así la trayectoria es una curva y no una línea recta.
  */
 
+import { pulsarFondo } from './pulsoFondo';
+
 const DURACION_VUELO = 480;
 const ATERRIZAJE = 420; // el botón reacciona un poco antes de que la miniatura termine de desvanecerse
 const LADO_MAX = 200; // 200 px × 0,22 ≈ 44 px: llega del tamaño del botón
@@ -96,6 +98,8 @@ export function volarAlCarrito(origen: HTMLElement | null): Promise<void> {
 /** El botón del carrito recibe el ítem: se comprime, se expande y vuelve al reposo (260 ms) con un destello. */
 export function recibirEnCarrito() {
   if (movimientoReducido()) return;
+  // El fondo también reacciona: una onda suave se abre desde la esquina de la bolsa
+  pulsarFondo();
   const destino = destinoVisible();
   if (!destino || typeof destino.animate !== 'function') return;
 
