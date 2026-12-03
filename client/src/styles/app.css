@@ -12,13 +12,13 @@ body {
   font-size: var(--texto-base);
   line-height: 1.5;
   color: var(--color-texto);
-  background-color: var(--malla-base);
+  background-color: var(--color-fondo);
   -webkit-font-smoothing: antialiased;
 }
 
 body {
   min-height: 100vh;
-  background-color: transparent; /* el color va en html: la malla (z-index -1) queda visible */
+  background-color: transparent; /* el color va en html; encima, el canvas del fondo dinámico */
   caret-color: var(--color-primario);
 }
 
@@ -36,97 +36,22 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Fondo ambiental: malla de luz que deriva lento, como una lámpara de lava (solo transform) */
-.fondo-ambiental {
+/* Fondo dinámico: canvas fijo detrás de todo (FondoDinamico.tsx). Se dibuja a ¼ de resolución y el navegador
+   lo escala con suavizado; la luz es difusa, así que no se nota y cuesta 16 veces menos que a resolución completa */
+.fondo-dinamico {
   position: fixed;
   inset: 0;
-  z-index: -1;
-  overflow: hidden;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
-.fondo-ambiental span {
-  position: absolute;
-  width: 62vmax;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  filter: blur(96px);
-  will-change: transform;
-  animation: deriva-a 28s ease-in-out infinite alternate;
-}
-
-.fondo-ambiental span:nth-child(1) {
-  top: -24vmax;
-  left: -18vmax;
-  background-color: var(--malla-carmesi);
-}
-
-.fondo-ambiental span:nth-child(2) {
-  top: -16vmax;
-  right: -22vmax;
-  background-color: var(--malla-ambar);
-  animation-name: deriva-b;
-  animation-duration: 34s;
-}
-
-.fondo-ambiental span:nth-child(3) {
-  bottom: -30vmax;
-  left: 18vw;
-  background-color: var(--malla-rosa);
-  animation-name: deriva-c;
-  animation-duration: 24s;
-}
-
-.fondo-ambiental span:nth-child(4) {
-  top: 30vh;
-  right: -28vmax;
-  width: 52vmax;
-  background-color: var(--malla-plata);
-  filter: blur(110px);
-  animation-name: deriva-b;
-  animation-duration: 30s;
-  animation-direction: alternate-reverse;
-}
-
-/* El fondo no afecta el layout ni la pintura del resto de la página */
-.fondo-ambiental {
-  contain: strict;
-}
-
-/* Celular: luces más pequeñas y menos difuminadas (el coste del blur crece con el radio) */
-@media (max-width: 639px) {
-  .fondo-ambiental span {
-    width: 48vmax;
-    filter: blur(64px);
-  }
-
-  .fondo-ambiental span:nth-child(4) {
-    width: 40vmax;
-    filter: blur(72px);
-  }
-}
-
-/* Con un diálogo abierto el fondo ya está desenfocado: la malla se detiene y libera la GPU */
-body:has(.modal-backdrop) .fondo-ambiental span {
-  animation-play-state: paused;
-}
-
-@keyframes deriva-a {
-  to {
-    transform: translate3d(14vw, 10vh, 0) scale(1.18);
-  }
-}
-
-@keyframes deriva-b {
-  to {
-    transform: translate3d(-12vw, 14vh, 0) scale(0.9);
-  }
-}
-
-@keyframes deriva-c {
-  to {
-    transform: translate3d(10vw, -16vh, 0) scale(1.12);
-  }
+/* Todo el contenido (barra superior, login, tienda y administración) queda nítido sobre el canvas */
+#root > :not(.fondo-dinamico) {
+  position: relative;
+  z-index: 1;
 }
 
 /* Tarjetas: blanco casi opaco sobre la malla para no perder contraste */

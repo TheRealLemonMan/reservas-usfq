@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, KeyRound, LogIn } from 'lucide-react';
 import { translations } from '../i18n/translations';
+import { pulsarFondo } from '../lib/pulsoFondo';
 import { supabase } from '../lib/supabase.js';
 import type { Language } from '../types';
 import { TopBar } from './TopBar';
@@ -82,6 +83,8 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
         setErrorMsg(error.message);
         return;
       }
+      // Bienvenida: el fondo late una vez mientras carga el catálogo o el panel
+      pulsarFondo();
       await onSignedIn();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
