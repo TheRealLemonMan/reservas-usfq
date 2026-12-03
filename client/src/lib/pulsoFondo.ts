@@ -1,4 +1,4 @@
-/** Evento que hace latir el fondo dinámico: una onda que se abre desde la esquina superior derecha. */
+/** Evento que hace latir el fondo: un destello carmesí de 350 ms desde la esquina superior derecha (la bolsa). */
 export const EVENTO_PULSO_FONDO = 'usfq:pulso-fondo';
 
 /** Lanza el pulso (al aterrizar un ítem en el carrito o al iniciar sesión). El fondo lo ignora con movimiento reducido. */
