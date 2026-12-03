@@ -445,7 +445,8 @@ h3 {
 
 .catalog-layout {
   display: grid;
-  grid-template-columns: 1fr;
+  /* minmax(0, …): las estanterías desplazables no ensanchan la columna más allá de la pantalla */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--espacio-6);
   align-items: start;
 }
@@ -1596,4 +1597,504 @@ h3 {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* =====================================================================
+   Tienda (catálogo del estudiante): encabezado editorial, tira de categorías,
+   estanterías horizontales, tarjetas de 28 px y enlaces rápidos en píldora
+   ===================================================================== */
+
+/* Encabezado editorial: titular en dos tonos a la izquierda, asistencia a la derecha */
+.tienda-hero {
+  display: grid;
+  gap: var(--espacio-4);
+  padding: var(--espacio-2) 0 0;
+}
+
+/* En el celular la asistencia fluye en dos líneas (horario · reservas) para que el catálogo asome antes */
+@media (max-width: 767px) {
+  .tienda-hero .tienda-hero-asistencia {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--espacio-3);
+    row-gap: 0;
+  }
+}
+
+.tienda-hero-titulo {
+  font-size: var(--texto-hero);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  max-width: 22ch;
+  color: var(--color-texto);
+}
+
+.titular-gris {
+  color: var(--color-texto-secundario);
+}
+
+.tienda-hero-asistencia {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-1);
+}
+
+.tienda-hero-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  font-size: var(--texto-ayuda);
+  font-weight: 600;
+  color: var(--color-texto-secundario);
+}
+
+/* La línea de reservas activas se reserva mientras carga: no empuja el enlace */
+.tienda-hero-estado {
+  min-height: 1.55em;
+}
+
+.tienda-hero-enlace {
+  padding-inline: 0;
+}
+
+@media (min-width: 768px) {
+  .tienda-hero {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--espacio-7);
+    padding: var(--espacio-7) 0 var(--espacio-6);
+  }
+
+  .tienda-hero-asistencia {
+    min-width: 240px;
+    padding-left: var(--espacio-5);
+    border-left: 1px solid var(--color-borde);
+  }
+}
+
+/* Al saltar desde un enlace rápido, el catálogo no queda bajo la barra superior */
+.tienda-catalogo {
+  scroll-margin-top: 96px;
+}
+
+/* Tira de categorías: fila desplazable sin barra visible, caja de 72 px y etiqueta debajo */
+.tira-categorias {
+  display: flex;
+  gap: var(--espacio-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  padding: var(--espacio-2) var(--espacio-1) var(--espacio-3);
+  margin-inline: calc(-1 * var(--espacio-1));
+}
+
+.tira-categorias::-webkit-scrollbar,
+.estante-pista::-webkit-scrollbar {
+  display: none;
+}
+
+.categoria-chip {
+  flex: 0 0 auto;
+  width: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-mosaico);
+  background: none;
+  color: var(--color-texto-secundario);
+  font-family: var(--fuente-base);
+  cursor: pointer;
+  scroll-snap-align: start;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: color var(--duracion-corta) var(--curva-entrada);
+}
+
+.categoria-chip-caja {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radio-mosaico);
+  background-color: var(--color-superficie);
+  color: var(--color-texto);
+  box-shadow: var(--sombra-tienda);
+  transition: transform var(--duracion-media) var(--curva-entrada), box-shadow var(--duracion-media) var(--curva-entrada);
+}
+
+.categoria-chip-texto {
+  max-width: 100%;
+  font-size: var(--texto-ayuda);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Categoría elegida: contorno negro en la caja y etiqueta en negro (no depende solo del color) */
+.categoria-chip[aria-pressed='true'] {
+  color: var(--color-texto);
+}
+
+.categoria-chip[aria-pressed='true'] .categoria-chip-caja {
+  box-shadow: inset 0 0 0 2px var(--color-texto), var(--sombra-tienda);
+}
+
+.categoria-chip:active .categoria-chip-caja {
+  transform: scale(var(--escala-presion));
+  transition-duration: var(--duracion-presion);
+}
+
+/* Buscador */
+.campo-buscar {
+  position: relative;
+  max-width: 420px;
+}
+
+.campo-buscar svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-texto-secundario);
+  pointer-events: none;
+}
+
+.campo-buscar .input {
+  padding-left: 36px;
+}
+
+/* Cambiar de categoría: la vista aparece; en la rejilla las tarjetas suben escalonadas */
+.tienda-vista {
+  animation: aparecer var(--duracion-media) var(--curva-entrada) backwards;
+  transition: opacity var(--duracion-media) var(--curva-entrada);
+}
+
+/* Mientras se consulta disponibilidad, el catálogo se atenúa en vez de mostrar «Cargando…» */
+.tienda-vista.cargando {
+  opacity: 0.55;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Titulares de sección en dos tonos */
+.titular-dos-tonos {
+  font-size: var(--texto-titular);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+/* Estantería: carril horizontal con scroll-snap; el relleno deja sitio a la sombra y al hover */
+.estante {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.estante-marco {
+  position: relative;
+}
+
+.estante-pista {
+  display: flex;
+  gap: var(--espacio-4);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--espacio-1);
+  scrollbar-width: none;
+  padding: var(--espacio-2) var(--espacio-1) var(--espacio-6);
+  margin: calc(-1 * var(--espacio-2)) calc(-1 * var(--espacio-1)) calc(-1 * var(--espacio-5));
+}
+
+.estante-pista > .tarjeta-tienda {
+  flex: 0 0 clamp(232px, 68vw, 280px);
+  scroll-snap-align: start;
+}
+
+/* Flechas circulares de vidrio: solo con ratón, al pasar sobre la estantería o con foco de teclado */
+.estante-flecha {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  display: none;
+  place-items: center;
+  width: var(--area-tactil);
+  height: var(--area-tactil);
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--vidrio-borde);
+  background-color: var(--vidrio-denso);
+  -webkit-backdrop-filter: var(--vidrio-tarjeta-desenfoque);
+  backdrop-filter: var(--vidrio-tarjeta-desenfoque);
+  box-shadow: var(--vidrio-brillo), var(--sombra-tienda-hover);
+  color: var(--color-texto);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--duracion-corta) var(--curva-entrada), background-color var(--duracion-corta) var(--curva-entrada),
+    transform var(--duracion-presion) var(--curva-entrada);
+}
+
+.estante-flecha-prev {
+  left: var(--espacio-2);
+}
+
+.estante-flecha-next {
+  right: var(--espacio-2);
+}
+
+.estante-flecha:disabled {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+.estante-flecha:active {
+  transform: scale(var(--escala-presion));
+}
+
+/* Tarjeta de la tienda: blanco puro, radio de 28 px, texto arriba y la foto abajo con aire */
+.tarjeta-tienda {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 380px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-tienda);
+  background-color: var(--color-superficie);
+  box-shadow: var(--sombra-tienda);
+  color: var(--color-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform var(--duracion-media) var(--curva-entrada), box-shadow var(--duracion-media) var(--curva-entrada);
+}
+
+.tarjeta-tienda-texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+  padding: var(--espacio-5) var(--espacio-5) 0;
+}
+
+.tarjeta-tienda-categoria {
+  max-width: 100%;
+  font-size: var(--texto-ayuda);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tarjeta-tienda-nombre {
+  font-size: var(--texto-nombre-tienda);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+/* La foto ocupa la mitad inferior, centrada y con aire alrededor */
+.tarjeta-tienda-foto {
+  position: relative;
+  flex: 1 0 200px;
+}
+
+.tarjeta-tienda-foto img,
+.tarjeta-tienda-respaldo,
+.tarjeta-tienda-foto .skeleton {
+  position: absolute;
+  inset: var(--espacio-5) var(--espacio-6) var(--espacio-6);
+  width: calc(100% - 2 * var(--espacio-6));
+  height: calc(100% - var(--espacio-5) - var(--espacio-6));
+}
+
+.tarjeta-tienda-foto img {
+  object-fit: contain;
+  transition: transform var(--duracion-larga) var(--curva-entrada);
+}
+
+.tarjeta-tienda-respaldo {
+  display: grid;
+  place-items: center;
+  color: var(--color-texto-secundario);
+}
+
+.tarjeta-tienda-respaldo svg {
+  transition: transform var(--duracion-larga) var(--curva-entrada);
+}
+
+.tarjeta-tienda .skeleton {
+  display: block;
+}
+
+.tarjeta-tienda-foto .skeleton {
+  border-radius: var(--radio-mosaico);
+}
+
+.tarjeta-esqueleto {
+  cursor: default;
+}
+
+.tienda-esqueleto-titulo {
+  height: 28px;
+  width: min(60%, 360px);
+}
+
+/* Al presionar la tarjeta se hunde un poco y responde de inmediato */
+.tarjeta-tienda:not(.tarjeta-esqueleto):active {
+  transform: scale(0.98);
+  transition-duration: var(--duracion-presion);
+}
+
+/* Rejilla limpia al filtrar o buscar */
+.tienda-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr));
+  gap: var(--espacio-4);
+}
+
+.tienda-rejilla > * {
+  animation: entrar var(--duracion-larga) var(--curva-entrada) backwards;
+  animation-delay: calc(var(--n, 0) * 40ms);
+}
+
+@media (max-width: 639px) {
+  .tarjeta-tienda {
+    min-height: 340px;
+  }
+}
+
+/* Enlaces rápidos al pie: píldoras de contorno negro */
+.enlaces-rapidos {
+  padding-top: var(--espacio-6);
+  border-top: 1px solid var(--color-borde);
+}
+
+.enlaces-pildoras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2) var(--espacio-3);
+}
+
+.pildora-enlace {
+  min-height: var(--area-tactil);
+  padding: 10px 20px;
+  border-radius: var(--radio-pastilla);
+  border: 1px solid var(--color-texto);
+  background-color: transparent;
+  color: var(--color-texto);
+  font-family: var(--fuente-base);
+  font-size: var(--texto-ayuda);
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color var(--duracion-corta) var(--curva-entrada), color var(--duracion-corta) var(--curva-entrada),
+    transform var(--duracion-presion) var(--curva-entrada);
+}
+
+.pildora-enlace[aria-expanded='true'] {
+  background-color: var(--color-texto);
+  color: var(--color-superficie);
+}
+
+.pildora-enlace:active {
+  transform: scale(var(--escala-presion));
+}
+
+.reglamento ul {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: var(--espacio-2);
+}
+
+/* Hover solo con ratón: en pantallas táctiles nada queda «levantado» después del toque */
+@media (hover: hover) and (pointer: fine) {
+  .tarjeta-tienda:not(.tarjeta-esqueleto):hover {
+    transform: translateY(-4px);
+    box-shadow: var(--sombra-tienda-hover);
+  }
+
+  .tarjeta-tienda:hover .tarjeta-tienda-foto img,
+  .tarjeta-tienda:hover .tarjeta-tienda-respaldo svg {
+    transform: scale(1.03);
+  }
+
+  .categoria-chip:hover {
+    color: var(--color-texto);
+  }
+
+  .categoria-chip:hover .categoria-chip-caja {
+    transform: translateY(-2px);
+    box-shadow: var(--sombra-tienda-hover);
+  }
+
+  .categoria-chip[aria-pressed='true']:hover .categoria-chip-caja {
+    box-shadow: inset 0 0 0 2px var(--color-texto), var(--sombra-tienda-hover);
+  }
+
+  .estante-flecha {
+    display: grid;
+  }
+
+  .estante-marco:hover .estante-flecha,
+  .estante-marco:focus-within .estante-flecha {
+    opacity: 1;
+  }
+
+  .estante-flecha:hover {
+    background-color: var(--color-superficie);
+  }
+
+  .pildora-enlace:hover {
+    background-color: var(--color-texto);
+    color: var(--color-superficie);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta-tienda:hover,
+  .tarjeta-tienda:active,
+  .tarjeta-tienda:hover .tarjeta-tienda-foto img,
+  .tarjeta-tienda:hover .tarjeta-tienda-respaldo svg,
+  .categoria-chip:hover .categoria-chip-caja,
+  .categoria-chip:active .categoria-chip-caja,
+  .estante-flecha:active,
+  .pildora-enlace:active {
+    transform: none !important;
+  }
 }

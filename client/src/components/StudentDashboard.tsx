@@ -1,13 +1,33 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import {
   AlertCircle,
   AlertTriangle,
+  Aperture,
+  ArrowRight,
   Building2,
   Camera,
+  ChevronLeft,
+  ChevronRight,
+  Clapperboard,
+  Clock,
+  Glasses,
+  LayoutGrid,
+  Lightbulb,
   Lock,
+  Mic,
   Package,
   Search,
   ShoppingCart,
+  Video,
 } from 'lucide-react';
 import { formatT, translations } from '../i18n/translations';
 import { api } from '../lib/api.js';
@@ -47,6 +67,42 @@ interface StudentDashboardProps {
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
 
+/** 'ALL' muestra las estanterías; cualquier otro filtro (o una búsqueda) muestra la rejilla. */
+type Filtro = 'ALL' | 'available' | 'kits' | 'spaces' | `cat:${string}`;
+
+/** Lo que necesita una tarjeta de la tienda, venga de un equipo, un kit o un espacio. */
+interface Tarjeta {
+  key: string;
+  name: string;
+  eyebrow: string;
+  imageUrl: string | null;
+  icon: ReactNode;
+  available: boolean;
+  locked?: boolean;
+  onOpen: () => void;
+}
+
+const ESTADOS_ACTIVOS = new Set(['en_revision', 'aprobada', 'retirada']);
+
+/** Icono de cada categoría según su nombre real en la base de datos (las categorías no están fijas). */
+/** Nombre de categoría sin tildes y en minúsculas, para agrupar y elegir icono. */
+function normalizar(nombre: string | null) {
+  return (nombre || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+function iconoCategoria(nombre: string | null, size: number) {
+  const n = normalizar(nombre);
+  const props = { size, strokeWidth: 1.5, 'aria-hidden': true as const };
+  if (/optica|foto/.test(n)) return <Aperture {...props} />;
+  if (/camara/.test(n)) return <Camera {...props} />;
+  if (/micro|grabador|mezcla|audio|sonido/.test(n)) return <Mic {...props} />;
+  if (/luz|luces|ilumin/.test(n)) return <Lightbulb {...props} />;
+  if (/video/.test(n)) return <Video {...props} />;
+  if (/interact|medios|vr|xr|realidad/.test(n)) return <Glasses {...props} />;
+  if (/grip|tripode/.test(n)) return <Clapperboard {...props} />;
+  return <Package {...props} />;
+}
+
 export function StudentDashboard({
   lang,
   profile,
@@ -78,10 +134,11 @@ export function StudentDashboard({
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState('');
 
-  // Filters
-  const [catalogSection, setCatalogSection] = useState<'products' | 'kits' | 'spaces'>('products');
+  // Filtro del catálogo (tira de categorías y enlaces rápidos) y búsqueda
+  const [filtro, setFiltro] = useState<Filtro>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [reglasAbiertas, setReglasAbiertas] = useState(false);
+  const catalogoRef = useRef<HTMLElement>(null);
 
   // Availability snapshot for chosen slot
   const [availability, setAvailability] = useState<AvailabilitySnapshot | null>(null);
@@ -315,32 +372,9 @@ export function StudentDashboard({
     return Array.from(set).sort();
   }, [products]);
 
-  const filteredProducts = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase();
-    return products.filter((p) => {
-      if (selectedCategory !== 'ALL' && p.category !== selectedCategory) return false;
-      if (!q) return true;
-      return (
-        p.name.toLowerCase().includes(q) ||
-        (p.description || '').toLowerCase().includes(q) ||
-        (p.category || '').toLowerCase().includes(q)
-      );
-    });
-  }, [products, searchTerm, selectedCategory]);
-
-  const filteredKits = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase();
-    return kits.filter(
-      (k) => !q || k.name.toLowerCase().includes(q) || (k.description || '').toLowerCase().includes(q)
-    );
-  }, [kits, searchTerm]);
-
-  const filteredSpaces = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase();
-    return spaces.filter(
-      (s) => !q || s.name.toLowerCase().includes(q) || (s.description || '').toLowerCase().includes(q)
-    );
-  }, [spaces, searchTerm]);
+  const query = searchTerm.trim().toLowerCase();
+  const coincide = (...campos: (string | null | undefined)[]) =>
+    !query || campos.some((c) => (c || '').toLowerCase().includes(query));
 
   function addItemToCart(newItem: Omit<CartItem, 'addedAt'>) {
     setSubmittedCode(null);
@@ -456,27 +490,33 @@ export function StudentDashboard({
     }
   }
 
-  function renderCard(card: {
-    key: string;
-    name: string;
-    imageUrl: string | null;
-    icon: ReactNode;
-    available: boolean;
-    locked?: boolean;
-    onOpen: () => void;
-  }) {
+  // Tarjeta de la tienda: categoría y nombre arriba, la foto limpia abajo; abre el detalle (D2)
+  function renderTarjeta(card: Tarjeta, index?: number) {
     const imgBroken = !card.imageUrl || brokenImages[card.key];
     return (
       <button
         key={card.key}
         type="button"
-        className="item-card"
+        className="tarjeta-tienda"
         aria-label={formatT(t.viewDetails, { name: card.name })}
         onClick={card.onOpen}
+        style={index !== undefined ? ({ '--n': Math.min(index, 11) } as CSSProperties) : undefined}
       >
-        <div className="item-media">
+        <span className="tarjeta-tienda-texto">
+          <span className="tarjeta-tienda-categoria">{card.eyebrow}</span>
+          <span className="tarjeta-tienda-nombre">{card.name}</span>
+          {card.locked ? (
+            <span className="pill pill-neutro">
+              <Lock size={14} aria-hidden="true" />
+              {t.professorsOnly}
+            </span>
+          ) : (
+            !card.available && <InventoryStatusPill status="no_disponible" lang={lang} isAdmin={false} />
+          )}
+        </span>
+        <span className="tarjeta-tienda-foto">
           {imgBroken ? (
-            <div className="item-media-fallback">{card.icon}</div>
+            <span className="tarjeta-tienda-respaldo">{card.icon}</span>
           ) : (
             <img
               src={card.imageUrl || ''}
@@ -485,24 +525,133 @@ export function StudentDashboard({
               onError={() => setBrokenImages((prev) => ({ ...prev, [card.key]: true }))}
             />
           )}
-          {card.locked ? (
-            <span className="pill pill-neutro item-insignia">
-              <Lock size={12} aria-hidden="true" />
-              {t.professorsOnly}
-            </span>
-          ) : (
-            !card.available && (
-              <span className="item-insignia">
-                <InventoryStatusPill status="no_disponible" lang={lang} isAdmin={false} />
-              </span>
-            )
-          )}
-        </div>
-        <div className="item-body">
-          <h3>{card.name}</h3>
-        </div>
+        </span>
       </button>
     );
+  }
+
+  // ---- Datos de la tienda: tarjetas, estanterías, rejilla y tira de categorías ----
+  const disponiblesPorProducto = new Map(products.map((p) => [p.id, productInfo(p).availableNow]));
+
+  const tarjetaProducto = (product: CatalogProduct): Tarjeta => ({
+    key: `p-${product.id}`,
+    name: product.name,
+    eyebrow: product.category || t.tabProducts,
+    imageUrl: product.image_url,
+    icon: iconoCategoria(product.category, 56),
+    available: (disponiblesPorProducto.get(product.id) || 0) > 0,
+    onOpen: () => setDetail({ kind: 'product', id: product.id }),
+  });
+
+  const tarjetaKit = (kit: CatalogKit): Tarjeta => ({
+    key: `k-${kit.id}`,
+    name: kit.name,
+    eyebrow: t.tabKits,
+    imageUrl: kit.image_url,
+    icon: <Package size={56} strokeWidth={1.5} aria-hidden="true" />,
+    available: kitAvailable(kit) > 0,
+    onOpen: () => setDetail({ kind: 'kit', id: kit.id }),
+  });
+
+  const tarjetaEspacio = (space: SpaceItem): Tarjeta => ({
+    key: `s-${space.id}`,
+    name: space.name,
+    eyebrow: t.tabSpaces,
+    imageUrl: space.image_url,
+    icon: <Building2 size={56} strokeWidth={1.5} aria-hidden="true" />,
+    available: spaceAvailable(space),
+    // D17: los estudiantes ven los espacios, pero solo los profesores los reservan
+    locked: !isProfessor,
+    onOpen: () => setDetail({ kind: 'space', id: space.id }),
+  });
+
+  const estaDisponible = (p: CatalogProduct) => (disponiblesPorProducto.get(p.id) || 0) > 0;
+  const conHorario = scheduleValidation.valid;
+  const vistaEstanterias = filtro === 'ALL' && !query;
+
+  const estanterias = [
+    {
+      id: 'available',
+      titulo: conHorario ? t.shelfFreeTitle : t.shelfAvailableTitle,
+      subtitulo: conHorario ? t.shelfFreeSub : t.shelfAvailableSub,
+      tarjetas: products.filter(estaDisponible).slice(0, 12).map(tarjetaProducto),
+    },
+    // Estanterías curadas: agrupan categorías reales por nombre; cada categoría suelta sigue en la tira y el buscador
+    ...[
+      { id: 'curada:camaras', titulo: t.shelfCamerasTitle, patron: /camara/ },
+      { id: 'curada:optica-grip', titulo: t.shelfOpticsGripTitle, patron: /optica|grip|tripode/ },
+    ].map((grupo) => {
+      const items = products.filter((p) => grupo.patron.test(normalizar(p.category)));
+      return {
+        id: grupo.id,
+        titulo: grupo.titulo,
+        subtitulo: items.length === 1 ? t.shelfCountOne : formatT(t.shelfCountMany, { n: items.length }),
+        tarjetas: items.map(tarjetaProducto),
+      };
+    }),
+    { id: 'kits', titulo: `${t.tabKits}.`, subtitulo: t.shelfKitsSub, tarjetas: kits.map(tarjetaKit) },
+    {
+      id: 'spaces',
+      titulo: `${t.tabSpaces}.`,
+      subtitulo: t.shelfSpacesSub,
+      tarjetas: spaces.map(tarjetaEspacio),
+    },
+  ].filter((e) => e.tarjetas.length > 0);
+
+  const productosBuscados = products.filter((p) => coincide(p.name, p.description, p.category));
+  let tituloRejilla: string = t.searchResultsTitle;
+  let rejilla: Tarjeta[];
+  if (filtro === 'kits') {
+    tituloRejilla = `${t.tabKits}.`;
+    rejilla = kits.filter((k) => coincide(k.name, k.description)).map(tarjetaKit);
+  } else if (filtro === 'spaces') {
+    tituloRejilla = `${t.tabSpaces}.`;
+    rejilla = spaces.filter((s) => coincide(s.name, s.description)).map(tarjetaEspacio);
+  } else if (filtro === 'available') {
+    tituloRejilla = conHorario ? t.shelfFreeTitle : t.shelfAvailableTitle;
+    rejilla = productosBuscados.filter(estaDisponible).map(tarjetaProducto);
+  } else if (filtro.startsWith('cat:')) {
+    const cat = filtro.slice(4);
+    tituloRejilla = `${cat}.`;
+    rejilla = productosBuscados.filter((p) => p.category === cat).map(tarjetaProducto);
+  } else {
+    rejilla = [
+      ...productosBuscados.map(tarjetaProducto),
+      ...kits.filter((k) => coincide(k.name, k.description)).map(tarjetaKit),
+      ...spaces.filter((s) => coincide(s.name, s.description)).map(tarjetaEspacio),
+    ];
+  }
+
+  const chips: { id: Filtro; label: string; icon: ReactNode }[] = [
+    { id: 'ALL', label: t.categoryAll, icon: <LayoutGrid size={30} strokeWidth={1.5} aria-hidden="true" /> },
+    ...categories.map((cat) => ({ id: `cat:${cat}` as Filtro, label: cat, icon: iconoCategoria(cat, 30) })),
+    ...(kits.length > 0
+      ? [{ id: 'kits' as Filtro, label: t.tabKits, icon: <Package size={30} strokeWidth={1.5} aria-hidden="true" /> }]
+      : []),
+    ...(spaces.length > 0
+      ? [{ id: 'spaces' as Filtro, label: t.tabSpaces, icon: <Building2 size={30} strokeWidth={1.5} aria-hidden="true" /> }]
+      : []),
+  ];
+
+  const reservasActivas = myReservations.filter((r) => ESTADOS_ACTIVOS.has(r.status)).length;
+  const textoActivas =
+    reservasActivas === 0
+      ? t.heroActiveNone
+      : reservasActivas === 1
+        ? t.heroActiveOne
+        : formatT(t.heroActiveMany, { n: reservasActivas });
+
+  // Enlaces rápidos: filtran y llevan al inicio del catálogo
+  function irAFiltro(nuevo: Filtro) {
+    setFiltro(nuevo);
+    setSearchTerm('');
+    const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    catalogoRef.current?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function limpiarFiltros() {
+    setFiltro('ALL');
+    setSearchTerm('');
   }
 
   function renderDetail() {
@@ -651,90 +800,59 @@ export function StudentDashboard({
           onRefresh={loadMyReservations}
         />
       ) : (
-        <div className="catalog-layout">
-          <div className="stack-lg">
-            {/* Catálogo limpio: foto y nombre; el detalle y el horario viven en el modal y el carrito */}
-            <section className="stack-md">
-              <div className="row-between">
-                <div
-                  className="seg-tabs"
-                  role="tablist"
-                  aria-label={t.navCatalog}
-                  style={
-                    {
-                      '--activo': ['products', 'kits', 'spaces'].indexOf(catalogSection),
-                    } as CSSProperties
-                  }
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={catalogSection === 'products'}
-                    className={`seg-tab ${catalogSection === 'products' ? 'active' : ''}`}
-                    onClick={() => setCatalogSection('products')}
-                  >
-                    {t.tabProducts} ({products.length})
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={catalogSection === 'kits'}
-                    className={`seg-tab ${catalogSection === 'kits' ? 'active' : ''}`}
-                    onClick={() => setCatalogSection('kits')}
-                  >
-                    {t.tabKits} ({kits.length})
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={catalogSection === 'spaces'}
-                    className={`seg-tab ${catalogSection === 'spaces' ? 'active' : ''}`}
-                    onClick={() => setCatalogSection('spaces')}
-                  >
-                    {t.tabSpaces} ({spaces.length})
-                  </button>
-                </div>
+        <>
+          {/* Encabezado editorial: titular en dos tonos y, a la derecha, horario de atención y reservas */}
+          <header className="tienda-hero">
+            <h1 className="tienda-hero-titulo">
+              <span>{t.heroTitle}</span> <span className="titular-gris">{t.heroSubtitle}</span>
+            </h1>
+            <div className="tienda-hero-asistencia">
+              <span className="tienda-hero-etiqueta">
+                <Clock size={16} aria-hidden="true" />
+                {t.heroHoursLabel}
+              </span>
+              <strong className="num">{t.heroHours}</strong>
+              <span className="helper-text tienda-hero-estado">{loadingReservations ? '' : textoActivas}</span>
+              <button
+                type="button"
+                className="btn btn-text btn-sm tienda-hero-enlace"
+                onClick={() => onChangeTab('reservations')}
+              >
+                {t.navMyReservations}
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </div>
+          </header>
 
-                <div className="row-wrap" style={{ flex: '1 1 280px', justifyContent: 'flex-end' }}>
-                  <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: '300px' }}>
-                    <Search
-                      size={16}
-                      aria-hidden="true"
-                      style={{
-                        position: 'absolute',
-                        left: '12px',
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        color: 'var(--color-texto-secundario)',
-                      }}
-                    />
-                    <input
-                      type="search"
-                      className="input"
-                      style={{ paddingLeft: '36px' }}
-                      aria-label={t.searchPlaceholder}
-                      placeholder={t.searchPlaceholder}
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                  </div>
-
-                  {catalogSection === 'products' && (
-                    <select
-                      className="select"
-                      style={{ width: 'auto', minWidth: '180px' }}
-                      aria-label={t.allCategories}
-                      value={selectedCategory}
-                      onChange={(e) => setSelectedCategory(e.target.value)}
+          <div className="catalog-layout">
+            {/* Catálogo limpio: foto y nombre; el detalle y el horario viven en el modal y el carrito (D2) */}
+            <section ref={catalogoRef} className="tienda-catalogo stack-lg" aria-label={t.navCatalog}>
+              <div className="stack-md">
+                <nav className="tira-categorias" aria-label={t.categoriesLabel}>
+                  {chips.map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      className="categoria-chip"
+                      aria-pressed={filtro === chip.id}
+                      onClick={() => setFiltro(chip.id)}
                     >
-                      <option value="ALL">{t.allCategories}</option>
-                      {categories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  )}
+                      <span className="categoria-chip-caja">{chip.icon}</span>
+                      <span className="categoria-chip-texto">{chip.label}</span>
+                    </button>
+                  ))}
+                </nav>
+
+                <div className="campo-buscar">
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    type="search"
+                    className="input"
+                    aria-label={t.searchPlaceholder}
+                    placeholder={t.searchPlaceholder}
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
                 </div>
               </div>
 
@@ -746,128 +864,140 @@ export function StudentDashboard({
               )}
 
               {loadingCatalog ? (
-                <div className="items-grid">
-                  {[1, 2, 3, 4, 5, 6].map((idx) => (
-                    <div key={idx} className="item-card">
-                      <div className="item-media skeleton" />
-                      <div className="item-body">
-                        <div className="skeleton" style={{ height: '20px', width: '70%' }} />
+                <div className="estante" aria-hidden="true">
+                  <div className="skeleton tienda-esqueleto-titulo" />
+                  <div className="estante-pista">
+                    {[1, 2, 3, 4].map((idx) => (
+                      <div key={idx} className="tarjeta-tienda tarjeta-esqueleto">
+                        <span className="tarjeta-tienda-texto">
+                          <span className="skeleton" style={{ height: '14px', width: '40%' }} />
+                          <span className="skeleton" style={{ height: '24px', width: '80%' }} />
+                        </span>
+                        <span className="tarjeta-tienda-foto">
+                          <span className="skeleton" style={{ height: '100%', width: '100%' }} />
+                        </span>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              ) : catalogSection === 'products' ? (
-                filteredProducts.length === 0 ? (
-                  <div className="card stack-sm">
-                    <p className="helper-text">{t.noItemsMatch}</p>
-                    <div>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => {
-                          setSearchTerm('');
-                          setSelectedCategory('ALL');
-                        }}
-                      >
-                        {t.clearFilters}
-                      </button>
-                    </div>
+                    ))}
                   </div>
-                ) : (
-                  <div
-                    className={`items-grid ${loadingAvail ? 'cargando' : ''}`}
-                    aria-busy={loadingAvail}
-                    key={`${catalogSection}-${selectedCategory}`}
-                  >
-                    {filteredProducts.map((product) =>
-                      renderCard({
-                        key: `p-${product.id}`,
-                        name: product.name,
-                        imageUrl: product.image_url,
-                        icon: <Camera size={40} aria-hidden="true" />,
-                        available: productInfo(product).availableNow > 0,
-                        onOpen: () => setDetail({ kind: 'product', id: product.id }),
-                      })
-                    )}
-                  </div>
-                )
-              ) : catalogSection === 'kits' ? (
-                filteredKits.length === 0 ? (
-                  <div className="card">
-                    <p className="helper-text">{t.noItemsMatch}</p>
-                  </div>
-                ) : (
-                  <div
-                    className={`items-grid ${loadingAvail ? 'cargando' : ''}`}
-                    aria-busy={loadingAvail}
-                    key={`${catalogSection}-${selectedCategory}`}
-                  >
-                    {filteredKits.map((kit) =>
-                      renderCard({
-                        key: `k-${kit.id}`,
-                        name: kit.name,
-                        imageUrl: kit.image_url,
-                        icon: <Package size={40} aria-hidden="true" />,
-                        available: kitAvailable(kit) > 0,
-                        onOpen: () => setDetail({ kind: 'kit', id: kit.id }),
-                      })
-                    )}
-                  </div>
-                )
-              ) : filteredSpaces.length === 0 ? (
-                <div className="card">
-                  <p className="helper-text">{t.noItemsMatch}</p>
                 </div>
               ) : (
                 <div
-                  className={`items-grid ${loadingAvail ? 'cargando' : ''}`}
+                  key={`${filtro}-${vistaEstanterias ? 'estantes' : 'rejilla'}`}
+                  className={`tienda-vista ${loadingAvail ? 'cargando' : ''}`}
                   aria-busy={loadingAvail}
-                  key={`${catalogSection}-${selectedCategory}`}
                 >
-                  {filteredSpaces.map((space) =>
-                    renderCard({
-                      key: `s-${space.id}`,
-                      name: space.name,
-                      imageUrl: space.image_url,
-                      icon: <Building2 size={40} aria-hidden="true" />,
-                      available: spaceAvailable(space),
-                      // D17: los estudiantes ven los espacios, pero solo los profesores los reservan
-                      locked: !isProfessor,
-                      onOpen: () => setDetail({ kind: 'space', id: space.id }),
-                    })
+                  {vistaEstanterias ? (
+                    estanterias.length === 0 ? (
+                      <div className="card">
+                        <p className="helper-text">{t.noItemsMatch}</p>
+                      </div>
+                    ) : (
+                      <div className="stack-lg">
+                        {estanterias.map((estante) => (
+                          <Estante
+                            key={estante.id}
+                            titulo={estante.titulo}
+                            subtitulo={estante.subtitulo}
+                            prevLabel={t.shelfPrev}
+                            nextLabel={t.shelfNext}
+                          >
+                            {estante.tarjetas.map((card) => renderTarjeta(card))}
+                          </Estante>
+                        ))}
+                      </div>
+                    )
+                  ) : (
+                    <section className="stack-md" aria-label={tituloRejilla}>
+                      <h2 className="titular-dos-tonos">
+                        <span>{tituloRejilla}</span>{' '}
+                        <span className="titular-gris num">
+                          {rejilla.length === 1 ? t.resultsOne : formatT(t.resultsMany, { n: rejilla.length })}
+                        </span>
+                      </h2>
+                      {rejilla.length === 0 ? (
+                        <div className="card stack-sm">
+                          <p className="helper-text">{t.noItemsMatch}</p>
+                          <div>
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={limpiarFiltros}>
+                              {t.clearFilters}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="tienda-rejilla">
+                          {rejilla.map((card, index) => renderTarjeta(card, index))}
+                        </div>
+                      )}
+                    </section>
                   )}
                 </div>
               )}
-            </section>
-          </div>
 
-          {/* Desktop sticky cart */}
-          <aside className="cart-desktop" aria-label={t.cartTitle}>
-            <CartPanel
-              lang={lang}
-              items={cart}
-              pickupIso={scheduleValidation.pickupIso}
-              returnIso={scheduleValidation.returnIso}
-              schedule={<ScheduleFields lang={lang} idPrefix="carrito" value={schedule} onChange={updateSchedule} />}
-              scheduleError={scheduleValidation.error}
-              checkingAvailability={loadingAvail}
-              conflictKeys={conflictKeys}
-              reasonNote={reasonNote}
-              onChangeReason={setReasonNote}
-              onRemoveItem={removeCartItem}
-              onSubmit={handleSubmitReservation}
-              submitting={submitting}
-              submitError={submitError}
-              submittedCode={submittedCode}
-              onNewReservation={() => {
-                setSubmittedCode(null);
-                onChangeTab('reservations');
-              }}
-              isBlocked={isBlocked}
-              nowMs={nowMs}
-            />
-          </aside>
-        </div>
+              {/* Enlaces rápidos al pie: píldoras de contorno, ninguna compite con el botón primario */}
+              <section className="enlaces-rapidos stack-md" aria-labelledby="enlaces-rapidos-titulo">
+                <h2 id="enlaces-rapidos-titulo" className="titular-dos-tonos">
+                  {t.quickLinksTitle}
+                </h2>
+                <div className="enlaces-pildoras">
+                  <button type="button" className="pildora-enlace" onClick={() => irAFiltro('available')}>
+                    {t.quickAvailable}
+                  </button>
+                  {spaces.length > 0 && (
+                    <button type="button" className="pildora-enlace" onClick={() => irAFiltro('spaces')}>
+                      {t.quickStudios}
+                    </button>
+                  )}
+                  <button type="button" className="pildora-enlace" onClick={() => onChangeTab('reservations')}>
+                    {t.quickActive}
+                  </button>
+                  <button
+                    type="button"
+                    className="pildora-enlace"
+                    aria-expanded={reglasAbiertas}
+                    aria-controls="reglamento-prestamo"
+                    onClick={() => setReglasAbiertas((v) => !v)}
+                  >
+                    {t.quickRules}
+                  </button>
+                </div>
+                <div id="reglamento-prestamo" className="card reglamento" hidden={!reglasAbiertas}>
+                  <ul>
+                    {t.rulesItems.map((regla) => (
+                      <li key={regla}>{regla}</li>
+                    ))}
+                  </ul>
+                </div>
+              </section>
+            </section>
+
+            {/* Desktop sticky cart */}
+            <aside className="cart-desktop" aria-label={t.cartTitle}>
+              <CartPanel
+                lang={lang}
+                items={cart}
+                pickupIso={scheduleValidation.pickupIso}
+                returnIso={scheduleValidation.returnIso}
+                schedule={<ScheduleFields lang={lang} idPrefix="carrito" value={schedule} onChange={updateSchedule} />}
+                scheduleError={scheduleValidation.error}
+                checkingAvailability={loadingAvail}
+                conflictKeys={conflictKeys}
+                reasonNote={reasonNote}
+                onChangeReason={setReasonNote}
+                onRemoveItem={removeCartItem}
+                onSubmit={handleSubmitReservation}
+                submitting={submitting}
+                submitError={submitError}
+                submittedCode={submittedCode}
+                onNewReservation={() => {
+                  setSubmittedCode(null);
+                  onChangeTab('reservations');
+                }}
+                isBlocked={isBlocked}
+                nowMs={nowMs}
+              />
+            </aside>
+          </div>
+        </>
       )}
 
       {/* Mobile bottom cart bar */}
@@ -966,3 +1096,79 @@ function CarritoHoja({
   );
 }
 
+/**
+ * Estantería horizontal: título en dos tonos y un carril con scroll-snap.
+ * Las flechas aparecen con ratón (hover o foco) y se ocultan en los extremos; en el celular se desliza con el dedo.
+ */
+function Estante({
+  titulo,
+  subtitulo,
+  prevLabel,
+  nextLabel,
+  children,
+}: {
+  titulo: string;
+  subtitulo: string;
+  prevLabel: string;
+  nextLabel: string;
+  children: ReactNode;
+}) {
+  const tituloId = useId();
+  const pistaRef = useRef<HTMLDivElement>(null);
+  const [bordes, setBordes] = useState({ inicio: true, fin: true });
+
+  const medir = useCallback(() => {
+    const el = pistaRef.current;
+    if (!el) return;
+    const inicio = el.scrollLeft <= 4;
+    const fin = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+    setBordes((prev) => (prev.inicio === inicio && prev.fin === fin ? prev : { inicio, fin }));
+  }, []);
+
+  // El observador mide al montar y cada vez que cambia el ancho (sin setState síncrono en el efecto)
+  useEffect(() => {
+    const el = pistaRef.current;
+    if (!el) return;
+    const observador = new ResizeObserver(medir);
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, [medir]);
+
+  const desplazar = (direccion: 1 | -1) => {
+    const el = pistaRef.current;
+    if (!el) return;
+    const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({ left: direccion * el.clientWidth * 0.85, behavior: reducido ? 'auto' : 'smooth' });
+  };
+
+  return (
+    <section className="estante" aria-labelledby={tituloId}>
+      <h2 id={tituloId} className="titular-dos-tonos">
+        <span>{titulo}</span> <span className="titular-gris">{subtitulo}</span>
+      </h2>
+      <div className="estante-marco">
+        <div ref={pistaRef} className="estante-pista" onScroll={medir}>
+          {children}
+        </div>
+        <button
+          type="button"
+          className="estante-flecha estante-flecha-prev"
+          aria-label={prevLabel}
+          disabled={bordes.inicio}
+          onClick={() => desplazar(-1)}
+        >
+          <ChevronLeft size={22} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="estante-flecha estante-flecha-next"
+          aria-label={nextLabel}
+          disabled={bordes.fin}
+          onClick={() => desplazar(1)}
+        >
+          <ChevronRight size={22} aria-hidden="true" />
+        </button>
+      </div>
+    </section>
+  );
+}
