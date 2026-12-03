@@ -87,14 +87,15 @@
     --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(35, 31, 32, 0.05);
     --sombra-vidrio: var(--sombra-elevada);
 
-    /* Tarjetas sobre la malla: blanco casi opaco */
+    /* Tarjetas sobre el fondo de video: blanco casi opaco */
     --vidrio-tarjeta: rgba(255, 255, 255, 0.86);
     --vidrio-tarjeta-desenfoque: blur(12px) saturate(180%);
 
-    /* Fondo dinámico (Canvas 2D): ondas de luz con la paleta USFQ en transparencia; base = --color-fondo */
-    --fondo-onda-carmesi: rgba(225, 27, 34, 0.11);
-    --fondo-onda-blanco: rgba(255, 255, 255, 0.85);
-    --fondo-onda-perla: rgba(35, 31, 32, 0.05);
+    /* Fondo de video (FondoDinamico.tsx): calibración hacia el carmesí USFQ, velo de lectura y destello del pulso */
+    --fondo-video-filtro: saturate(0.85) hue-rotate(-8deg);
+    --fondo-velo: rgba(245, 245, 245, 0.85);       /* catálogo y administración: --color-fondo al 85 % (gris #5C5F62 ≥ 4,59:1 en todo fotograma) */
+    --fondo-velo-login: rgba(245, 245, 245, 0.45); /* login: el video luce más; el texto va en la tarjeta blanca */
+    --fondo-destello: rgba(225, 27, 34, 0.16);     /* Rojo USFQ, solo durante los 350 ms del pulso */
 }
 
 @media (max-width: 640px) {

@@ -36,19 +36,49 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Fondo dinámico: canvas fijo detrás de todo (FondoDinamico.tsx). Se dibuja a ¼ de resolución y el navegador
-   lo escala con suavizado; la luz es difusa, así que no se nota y cuesta 16 veces menos que a resolución completa */
+/* Fondo de video: capa fija detrás de todo (FondoDinamico.tsx). Video local en bucle → velo de lectura →
+   destello del pulso. Sin video (o sin póster) queda el gris de la marca */
 .fondo-dinamico {
   position: fixed;
   inset: 0;
   z-index: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
+  overflow: hidden;
   pointer-events: none;
+  background: var(--color-fondo);
+  contain: strict;
 }
 
-/* Todo el contenido (barra superior, login, tienda y administración) queda nítido sobre el canvas */
+.fondo-video,
+.fondo-velo,
+.fondo-destello {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.fondo-video {
+  object-fit: cover;
+  filter: var(--fondo-video-filtro);
+}
+
+.fondo-velo {
+  background: var(--fondo-velo);
+  transition: background-color 400ms var(--curva-entrada);
+}
+
+/* En el login el velo es más traslúcido: solo hay barra roja y tarjeta blanca encima */
+body:has(.login-shell) .fondo-velo {
+  background: var(--fondo-velo-login);
+}
+
+/* Destello del pulso: nace en la esquina de la bolsa; solo se anima su opacidad (Web Animations, 350 ms) */
+.fondo-destello {
+  opacity: 0;
+  background: radial-gradient(circle at calc(100% - 48px) 24px, var(--fondo-destello), transparent 70%);
+}
+
+/* Todo el contenido (barra superior, login, tienda y administración) queda nítido sobre el video */
 #root > :not(.fondo-dinamico) {
   position: relative;
   z-index: 1;
