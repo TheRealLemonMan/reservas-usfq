@@ -63,6 +63,10 @@ interface StudentDashboardProps {
   onChangeTab: (tab: 'catalog' | 'reservations') => void;
   notifications: NotificationItem[];
   onRefreshNotifications: () => Promise<void>;
+  /** El carrito se abre desde la bolsa de la barra superior (App) o desde la barra inferior del celular */
+  cartOpen: boolean;
+  onCartOpenChange: (open: boolean) => void;
+  onCartCountChange: (count: number) => void;
 }
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
@@ -111,6 +115,9 @@ export function StudentDashboard({
   activeTab,
   onChangeTab,
   onRefreshNotifications,
+  cartOpen,
+  onCartOpenChange,
+  onCartCountChange,
 }: StudentDashboardProps) {
   const t = translations[lang];
 
@@ -150,7 +157,6 @@ export function StudentDashboard({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
-  const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [detail, setDetail] = useState<{ kind: 'product' | 'kit' | 'space'; id: number } | null>(
     null
@@ -162,6 +168,19 @@ export function StudentDashboard({
   const [myRatings, setMyRatings] = useState<RatingItem[]>([]);
   const [loadingReservations, setLoadingReservations] = useState(false);
   const [reservationsError, setReservationsError] = useState('');
+
+  // La bolsa de la barra superior muestra cuántos ítems hay; al salir (cerrar sesión) vuelve a cero
+  useEffect(() => {
+    onCartCountChange(cart.length);
+  }, [cart.length, onCartCountChange]);
+
+  useEffect(
+    () => () => {
+      onCartCountChange(0);
+      onCartOpenChange(false);
+    },
+    [onCartCountChange, onCartOpenChange]
+  );
 
   // Tick every second when cart has items to enforce 1-hour expiry (D11)
   useEffect(() => {
@@ -702,7 +721,6 @@ export function StudentDashboard({
                 quantity,
               });
             }
-            close();
           }}
         />
       );
@@ -740,7 +758,6 @@ export function StudentDashboard({
               name: kit.name,
               quantity: 1,
             });
-            close();
           }}
         />
       );
@@ -771,7 +788,6 @@ export function StudentDashboard({
             name: space.name,
             quantity: 1,
           });
-          close();
         }}
       />
     );
@@ -824,179 +840,150 @@ export function StudentDashboard({
             </div>
           </header>
 
-          <div className="catalog-layout">
-            {/* Catálogo limpio: foto y nombre; el detalle y el horario viven en el modal y el carrito (D2) */}
-            <section ref={catalogoRef} className="tienda-catalogo stack-lg" aria-label={t.navCatalog}>
-              <div className="stack-md">
-                <nav className="tira-categorias" aria-label={t.categoriesLabel}>
-                  {chips.map((chip) => (
-                    <button
-                      key={chip.id}
-                      type="button"
-                      className="categoria-chip"
-                      aria-pressed={filtro === chip.id}
-                      onClick={() => setFiltro(chip.id)}
-                    >
-                      <span className="categoria-chip-caja">{chip.icon}</span>
-                      <span className="categoria-chip-texto">{chip.label}</span>
-                    </button>
-                  ))}
-                </nav>
+          {/* Catálogo limpio: foto y nombre; el detalle y el horario viven en el modal y el carrito (D2) */}
+          <section ref={catalogoRef} className="tienda-catalogo stack-lg" aria-label={t.navCatalog}>
+            <div className="stack-md">
+              <nav className="tira-categorias" aria-label={t.categoriesLabel}>
+                {chips.map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    className="categoria-chip"
+                    aria-pressed={filtro === chip.id}
+                    onClick={() => setFiltro(chip.id)}
+                  >
+                    <span className="categoria-chip-caja">{chip.icon}</span>
+                    <span className="categoria-chip-texto">{chip.label}</span>
+                  </button>
+                ))}
+              </nav>
 
-                <div className="campo-buscar">
-                  <Search size={16} aria-hidden="true" />
-                  <input
-                    type="search"
-                    className="input"
-                    aria-label={t.searchPlaceholder}
-                    placeholder={t.searchPlaceholder}
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
+              <div className="campo-buscar">
+                <Search size={16} aria-hidden="true" />
+                <input
+                  type="search"
+                  className="input"
+                  aria-label={t.searchPlaceholder}
+                  placeholder={t.searchPlaceholder}
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {catalogError && (
+              <div className="banner banner-error" role="alert">
+                <AlertCircle size={18} aria-hidden="true" />
+                <span>{catalogError}</span>
+              </div>
+            )}
+
+            {loadingCatalog ? (
+              <div className="estante" aria-hidden="true">
+                <div className="skeleton tienda-esqueleto-titulo" />
+                <div className="estante-pista">
+                  {[1, 2, 3, 4].map((idx) => (
+                    <div key={idx} className="tarjeta-tienda tarjeta-esqueleto">
+                      <span className="tarjeta-tienda-texto">
+                        <span className="skeleton" style={{ height: '14px', width: '40%' }} />
+                        <span className="skeleton" style={{ height: '24px', width: '80%' }} />
+                      </span>
+                      <span className="tarjeta-tienda-foto">
+                        <span className="skeleton" style={{ height: '100%', width: '100%' }} />
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
-
-              {catalogError && (
-                <div className="banner banner-error" role="alert">
-                  <AlertCircle size={18} aria-hidden="true" />
-                  <span>{catalogError}</span>
-                </div>
-              )}
-
-              {loadingCatalog ? (
-                <div className="estante" aria-hidden="true">
-                  <div className="skeleton tienda-esqueleto-titulo" />
-                  <div className="estante-pista">
-                    {[1, 2, 3, 4].map((idx) => (
-                      <div key={idx} className="tarjeta-tienda tarjeta-esqueleto">
-                        <span className="tarjeta-tienda-texto">
-                          <span className="skeleton" style={{ height: '14px', width: '40%' }} />
-                          <span className="skeleton" style={{ height: '24px', width: '80%' }} />
-                        </span>
-                        <span className="tarjeta-tienda-foto">
-                          <span className="skeleton" style={{ height: '100%', width: '100%' }} />
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div
-                  key={`${filtro}-${vistaEstanterias ? 'estantes' : 'rejilla'}`}
-                  className={`tienda-vista ${loadingAvail ? 'cargando' : ''}`}
-                  aria-busy={loadingAvail}
-                >
-                  {vistaEstanterias ? (
-                    estanterias.length === 0 ? (
-                      <div className="card">
+            ) : (
+              <div
+                key={`${filtro}-${vistaEstanterias ? 'estantes' : 'rejilla'}`}
+                className={`tienda-vista ${loadingAvail ? 'cargando' : ''}`}
+                aria-busy={loadingAvail}
+              >
+                {vistaEstanterias ? (
+                  estanterias.length === 0 ? (
+                    <div className="card">
+                      <p className="helper-text">{t.noItemsMatch}</p>
+                    </div>
+                  ) : (
+                    <div className="stack-lg">
+                      {estanterias.map((estante) => (
+                        <Estante
+                          key={estante.id}
+                          titulo={estante.titulo}
+                          subtitulo={estante.subtitulo}
+                          prevLabel={t.shelfPrev}
+                          nextLabel={t.shelfNext}
+                        >
+                          {estante.tarjetas.map((card) => renderTarjeta(card))}
+                        </Estante>
+                      ))}
+                    </div>
+                  )
+                ) : (
+                  <section className="stack-md" aria-label={tituloRejilla}>
+                    <h2 className="titular-dos-tonos">
+                      <span>{tituloRejilla}</span>{' '}
+                      <span className="titular-gris num">
+                        {rejilla.length === 1 ? t.resultsOne : formatT(t.resultsMany, { n: rejilla.length })}
+                      </span>
+                    </h2>
+                    {rejilla.length === 0 ? (
+                      <div className="card stack-sm">
                         <p className="helper-text">{t.noItemsMatch}</p>
+                        <div>
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={limpiarFiltros}>
+                            {t.clearFilters}
+                          </button>
+                        </div>
                       </div>
                     ) : (
-                      <div className="stack-lg">
-                        {estanterias.map((estante) => (
-                          <Estante
-                            key={estante.id}
-                            titulo={estante.titulo}
-                            subtitulo={estante.subtitulo}
-                            prevLabel={t.shelfPrev}
-                            nextLabel={t.shelfNext}
-                          >
-                            {estante.tarjetas.map((card) => renderTarjeta(card))}
-                          </Estante>
-                        ))}
+                      <div className="tienda-rejilla">
+                        {rejilla.map((card, index) => renderTarjeta(card, index))}
                       </div>
-                    )
-                  ) : (
-                    <section className="stack-md" aria-label={tituloRejilla}>
-                      <h2 className="titular-dos-tonos">
-                        <span>{tituloRejilla}</span>{' '}
-                        <span className="titular-gris num">
-                          {rejilla.length === 1 ? t.resultsOne : formatT(t.resultsMany, { n: rejilla.length })}
-                        </span>
-                      </h2>
-                      {rejilla.length === 0 ? (
-                        <div className="card stack-sm">
-                          <p className="helper-text">{t.noItemsMatch}</p>
-                          <div>
-                            <button type="button" className="btn btn-secondary btn-sm" onClick={limpiarFiltros}>
-                              {t.clearFilters}
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="tienda-rejilla">
-                          {rejilla.map((card, index) => renderTarjeta(card, index))}
-                        </div>
-                      )}
-                    </section>
-                  )}
-                </div>
-              )}
+                    )}
+                  </section>
+                )}
+              </div>
+            )}
 
-              {/* Enlaces rápidos al pie: píldoras de contorno, ninguna compite con el botón primario */}
-              <section className="enlaces-rapidos stack-md" aria-labelledby="enlaces-rapidos-titulo">
-                <h2 id="enlaces-rapidos-titulo" className="titular-dos-tonos">
-                  {t.quickLinksTitle}
-                </h2>
-                <div className="enlaces-pildoras">
-                  <button type="button" className="pildora-enlace" onClick={() => irAFiltro('available')}>
-                    {t.quickAvailable}
+            {/* Enlaces rápidos al pie: píldoras de contorno, ninguna compite con el botón primario */}
+            <section className="enlaces-rapidos stack-md" aria-labelledby="enlaces-rapidos-titulo">
+              <h2 id="enlaces-rapidos-titulo" className="titular-dos-tonos">
+                {t.quickLinksTitle}
+              </h2>
+              <div className="enlaces-pildoras">
+                <button type="button" className="pildora-enlace" onClick={() => irAFiltro('available')}>
+                  {t.quickAvailable}
+                </button>
+                {spaces.length > 0 && (
+                  <button type="button" className="pildora-enlace" onClick={() => irAFiltro('spaces')}>
+                    {t.quickStudios}
                   </button>
-                  {spaces.length > 0 && (
-                    <button type="button" className="pildora-enlace" onClick={() => irAFiltro('spaces')}>
-                      {t.quickStudios}
-                    </button>
-                  )}
-                  <button type="button" className="pildora-enlace" onClick={() => onChangeTab('reservations')}>
-                    {t.quickActive}
-                  </button>
-                  <button
-                    type="button"
-                    className="pildora-enlace"
-                    aria-expanded={reglasAbiertas}
-                    aria-controls="reglamento-prestamo"
-                    onClick={() => setReglasAbiertas((v) => !v)}
-                  >
-                    {t.quickRules}
-                  </button>
-                </div>
-                <div id="reglamento-prestamo" className="card reglamento" hidden={!reglasAbiertas}>
-                  <ul>
-                    {t.rulesItems.map((regla) => (
-                      <li key={regla}>{regla}</li>
-                    ))}
-                  </ul>
-                </div>
-              </section>
+                )}
+                <button type="button" className="pildora-enlace" onClick={() => onChangeTab('reservations')}>
+                  {t.quickActive}
+                </button>
+                <button
+                  type="button"
+                  className="pildora-enlace"
+                  aria-expanded={reglasAbiertas}
+                  aria-controls="reglamento-prestamo"
+                  onClick={() => setReglasAbiertas((v) => !v)}
+                >
+                  {t.quickRules}
+                </button>
+              </div>
+              <div id="reglamento-prestamo" className="card reglamento" hidden={!reglasAbiertas}>
+                <ul>
+                  {t.rulesItems.map((regla) => (
+                    <li key={regla}>{regla}</li>
+                  ))}
+                </ul>
+              </div>
             </section>
-
-            {/* Desktop sticky cart */}
-            <aside className="cart-desktop" aria-label={t.cartTitle}>
-              <CartPanel
-                lang={lang}
-                items={cart}
-                pickupIso={scheduleValidation.pickupIso}
-                returnIso={scheduleValidation.returnIso}
-                schedule={<ScheduleFields lang={lang} idPrefix="carrito" value={schedule} onChange={updateSchedule} />}
-                scheduleError={scheduleValidation.error}
-                checkingAvailability={loadingAvail}
-                conflictKeys={conflictKeys}
-                reasonNote={reasonNote}
-                onChangeReason={setReasonNote}
-                onRemoveItem={removeCartItem}
-                onSubmit={handleSubmitReservation}
-                submitting={submitting}
-                submitError={submitError}
-                submittedCode={submittedCode}
-                onNewReservation={() => {
-                  setSubmittedCode(null);
-                  onChangeTab('reservations');
-                }}
-                isBlocked={isBlocked}
-                nowMs={nowMs}
-              />
-            </aside>
-          </div>
+          </section>
         </>
       )}
 
@@ -1010,16 +997,17 @@ export function StudentDashboard({
           <button
             type="button"
             className="btn btn-primary btn-sm"
-            onClick={() => setMobileCartOpen(true)}
+            data-carrito-destino
+            onClick={() => onCartOpenChange(true)}
           >
             {t.cartTitle}
           </button>
         </div>
       )}
 
-      {/* Mobile cart sheet modal */}
-      {mobileCartOpen && (
-        <CarritoHoja title={t.cartTitle} closeLabel={t.close} onClose={() => setMobileCartOpen(false)}>
+      {/* Carrito aparte: panel que se desliza desde la derecha (hoja inferior en el celular) */}
+      {cartOpen && (
+        <CarritoHoja title={t.cartTitle} closeLabel={t.close} onClose={() => onCartOpenChange(false)}>
             <CartPanel
               lang={lang}
               items={cart}
@@ -1038,7 +1026,7 @@ export function StudentDashboard({
               submittedCode={submittedCode}
               onNewReservation={() => {
                 setSubmittedCode(null);
-                setMobileCartOpen(false);
+                onCartOpenChange(false);
                 onChangeTab('reservations');
               }}
               isBlocked={isBlocked}
@@ -1052,7 +1040,10 @@ export function StudentDashboard({
   );
 }
 
-/** Hoja del carrito en el celular: sube desde abajo y baja al cerrar (Escape, tocar fuera o «Cerrar»). */
+/**
+ * Carrito aparte: en escritorio, panel blanco que entra desde la derecha (280 ms, --curva-panel) y sale en 160 ms;
+ * en el celular, hoja inferior. Se cierra con Escape, tocando fuera o con «Cerrar».
+ */
 function CarritoHoja({
   title,
   closeLabel,
@@ -1076,14 +1067,14 @@ function CarritoHoja({
 
   return (
     <div
-      className="modal-backdrop"
+      className="modal-backdrop carrito-velo"
       role="presentation"
       data-cerrando={cerrando || undefined}
       onClick={(e) => {
         if (e.target === e.currentTarget) cerrar();
       }}
     >
-      <div className="modal-panel stack-md" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="modal-panel carrito-panel stack-md" role="dialog" aria-modal="true" aria-label={title}>
         {/* El título visible lo pone el propio carrito; aquí solo queda «Cerrar» */}
         <div className="row-wrap" style={{ justifyContent: 'flex-end', marginBottom: 'calc(-1 * var(--espacio-4))' }}>
           <button type="button" className="btn btn-text btn-sm" onClick={() => cerrar()}>

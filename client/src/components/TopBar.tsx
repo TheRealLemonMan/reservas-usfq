@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Bell, CheckCheck, Globe, LogOut, Mail, ShieldCheck, User } from 'lucide-react';
-import { translations } from '../i18n/translations';
+import { Bell, CheckCheck, Globe, LogOut, Mail, ShieldCheck, ShoppingBag, User } from 'lucide-react';
+import { formatT, translations } from '../i18n/translations';
 import { formatTimestamp } from '../lib/dateFormat';
 import type { Language, NotificationItem, Profile } from '../types';
 
@@ -12,6 +12,9 @@ interface TopBarProps {
   notifications?: NotificationItem[];
   onMarkAllRead?: () => void;
   onLogout?: () => void;
+  /** Solo estudiantes y profesores: bolsa con el número de ítems de la reserva actual */
+  cartCount?: number;
+  onOpenCart?: () => void;
 }
 
 export function TopBar({
@@ -22,6 +25,8 @@ export function TopBar({
   notifications = [],
   onMarkAllRead,
   onLogout,
+  cartCount = 0,
+  onOpenCart,
 }: TopBarProps) {
   const t = translations[lang];
   const [bellOpen, setBellOpen] = useState(false);
@@ -125,6 +130,20 @@ export function TopBar({
                 </div>
               )}
             </div>
+          )}
+
+          {/* Bolsa del carrito: abre el panel lateral (hoja en el celular) y recibe el vuelo al agregar */}
+          {profile && onOpenCart && (
+            <button
+              type="button"
+              className="topbar-btn topbar-carrito"
+              data-carrito-destino
+              aria-label={formatT(t.cartButtonLabel, { n: cartCount })}
+              onClick={onOpenCart}
+            >
+              <ShoppingBag size={18} aria-hidden="true" />
+              {cartCount > 0 && <span className="badge-count">{cartCount}</span>}
+            </button>
           )}
 
           <button

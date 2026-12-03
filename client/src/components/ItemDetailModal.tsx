@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, Lock, Minus, Plus, Wrench, X } from 'lucide-react';
 import { formatT, translations } from '../i18n/translations';
 import { useCierreAnimado } from '../lib/useCierreAnimado';
+import { recibirEnCarrito, volarAlCarrito } from '../lib/vueloCarrito';
 import type { AssetUnit, Language } from '../types';
 import { InventoryStatusPill } from './StatusPill';
 
@@ -56,6 +57,8 @@ export function ItemDetailModal({
   const { cerrando, cerrar } = useCierreAnimado(onClose);
   const [imgBroken, setImgBroken] = useState(!imageUrl);
   const [quantity, setQuantity] = useState(1);
+  const mediaRef = useRef<HTMLDivElement>(null);
+  const agregando = useRef(false);
 
   const canPickUnit = (u: AssetUnit) =>
     u.status === 'disponible' && !unavailableAssetIds.has(u.id) && !inCartAssetIds.has(u.id);
@@ -96,7 +99,7 @@ export function ItemDetailModal({
           <X size={18} aria-hidden="true" />
         </button>
 
-        <div className="detalle-media">
+        <div className="detalle-media" ref={mediaRef}>
           {imgBroken ? (
             <div className="item-media-fallback">{fallbackIcon}</div>
           ) : (
@@ -209,9 +212,18 @@ export function ItemDetailModal({
               className="btn btn-primary"
               disabled={!canAdd}
               onClick={() => {
+                if (agregando.current) return;
+                agregando.current = true;
                 const seleccion = { unit: selectedUnit ?? undefined, quantity: qty };
-                // El ítem llega al carrito justo cuando termina la salida del diálogo
-                cerrar(() => onAdd(seleccion));
+                // La miniatura despega de la foto mientras el diálogo sale; el ítem entra al carrito
+                // cuando aterriza en la bolsa, que lo recibe con un rebote (sin vuelo con movimiento reducido)
+                const vuelo = volarAlCarrito(mediaRef.current);
+                cerrar();
+                vuelo.then(() => {
+                  onAdd(seleccion);
+                  // Un instante para que la insignia ya muestre el número nuevo cuando rebota
+                  window.setTimeout(recibirEnCarrito, 40);
+                });
               }}
             >
               {t.addToCart}

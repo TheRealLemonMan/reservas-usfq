@@ -27,6 +27,9 @@ export function App() {
 
   const [studentTab, setStudentTab] = useState<'catalog' | 'reservations'>('catalog');
   const [adminTab, setAdminTab] = useState<AdminTab>('inbox');
+  // El carrito vive en StudentDashboard; la barra superior solo muestra cuántos ítems hay y lo abre
+  const [cartCount, setCartCount] = useState(0);
+  const [cartOpen, setCartOpen] = useState(false);
 
   const t = translations[lang];
 
@@ -146,6 +149,8 @@ export function App() {
         notifications={notifications}
         onMarkAllRead={handleMarkAllRead}
         onLogout={handleLogout}
+        cartCount={cartCount}
+        onOpenCart={me.profile.role === 'admin' ? undefined : () => setCartOpen(true)}
       />
 
       <nav className="subnav" aria-label="Main navigation">
@@ -227,6 +232,9 @@ export function App() {
             isBlocked={me.isBlocked}
             activeTab={studentTab}
             onChangeTab={setStudentTab}
+            cartOpen={cartOpen}
+            onCartOpenChange={setCartOpen}
+            onCartCountChange={setCartCount}
             notifications={notifications}
             onRefreshNotifications={() => loadNotifications(me.profile.id)}
           />

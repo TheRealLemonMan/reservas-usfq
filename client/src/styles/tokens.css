@@ -63,6 +63,9 @@
     --sombra-tienda-hover: 0 12px 32px rgba(35, 31, 32, 0.08);
     --texto-hero: clamp(2rem, 4.5vw, 3rem);
     --texto-nombre-tienda: 1.375rem;
+    --texto-login: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+    /* Carrito aparte: panel lateral blanco con sombra ambiental hacia la izquierda */
+    --sombra-cajon: -16px 0 48px rgba(35, 31, 32, 0.12);
 
     /* Movimiento: entradas y hover / paneles, modales y hojas */
     --curva-entrada: cubic-bezier(0.22, 1, 0.36, 1);
