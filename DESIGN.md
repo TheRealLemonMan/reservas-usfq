@@ -72,7 +72,9 @@ Fuente web gratuita de Google Fonts, sustituta de Helvetica Neue (la tipografía
 
 | Uso | Variable | Tamaño | Peso |
 |---|---|---|---|
-| Vitrina (título de pantalla: «Reservas.», «Revisa tu carrito.») | `--texto-vitrina` | 56 px (40 px en móvil) | 700 |
+| Encabezado de la tienda («Reservas. *El equipo profesional que necesitas para tu proyecto.*») | `--texto-hero` | `clamp(32px, 4.5vw, 48px)`, interlineado 1,08, espaciado −0,03 em | 600 |
+| Vitrina (título de pantalla: «Revisa tu carrito.») | `--texto-vitrina` | 56 px (40 px en móvil) | 700 |
+| Nombre en la tarjeta de la tienda | `--texto-nombre-tienda` | 22 px, espaciado −0,02 em | 600 |
 | Título de producto y de login | — | 40 px | 700 |
 | Titular de sección en dos tonos | `--texto-titular` | 28 px (22 px en móvil) | 700 |
 | Título de bloque («Retiro.», «Dispositivo.») | — | 20 px | 700 |
@@ -95,7 +97,8 @@ Interlineado 1,55 en el cuerpo (1,1 en h1, 1,3 en h3). Los títulos llevan espac
 | `--espacio-7` | 48 px | Margen de página en escritorio |
 | `--espacio-8` | 72 px (56 px en móvil) | Entre secciones grandes de una pantalla |
 
-- **Radios:** `--radio-pastilla` 999 px (botones, pastillas de hora, chips, etiquetas de estado); `--radio-control` 8 px (opciones de controles segmentados); `--radio-tarjeta` 12 px (campos y modales); `--radio-mosaico` 18 px (mosaicos, resúmenes, tarjetas de pedido, tablas). Los mosaicos de día y de dispositivo usan 14 px.
+- **Radios:** `--radio-pastilla` 999 px (botones, pastillas de hora, chips, etiquetas de estado); `--radio-control` 8 px (opciones de controles segmentados); `--radio-tarjeta` 12 px (campos y modales); `--radio-mosaico` 18 px (resúmenes, tarjetas de pedido, tablas, cajas de la tira de categorías); `--radio-tienda` 28 px (tarjetas de las estanterías y de la rejilla del catálogo). Los mosaicos de día y de dispositivo usan 14 px. Las píldoras de enlaces rápidos usan `--radio-pastilla`.
+- **Sombras de la tienda:** las tarjetas del catálogo son blanco puro (sin vidrio) con `--sombra-tienda` (`0 4px 24px`, Negro USFQ al 4 %) y, al pasar el ratón, `--sombra-tienda-hover` (`0 12px 32px`, al 8 %).
 - **Sombras:** elevaciones sutiles con Negro USFQ, nunca bordes pesados: `--sombra-elevada` (`0 1px 2px` al 4 % + `0 8px 24px -4px` al 6 %) en reposo y `--sombra-elevada-hover` al pasar el cursor sobre un mosaico. Las superficies de vidrio usan `--sombra-vidrio` (= `--sombra-elevada`) junto con `--vidrio-brillo`. Fuera de eso se separa con espacio y bordes de 1 px.
 - **Movimiento:** dos curvas y tres duraciones. `--curva-entrada` (`cubic-bezier(0.22, 1, 0.36, 1)`) para entradas y hover; `--curva-panel` (`cubic-bezier(0.32, 0.72, 0, 1)`) para modales, hojas e indicadores que se deslizan. `--duracion-corta` 180 ms (botones, colores), `--duracion-media` 320 ms (hover, pestañas, estados), `--duracion-larga` 480 ms (entradas). Además, `--duracion-presion` 120 ms con `--escala-presion` 0,97 para el feedback al presionar y `--duracion-salida` 160 ms para cerrar diálogos (cerrar siempre es más rápido que abrir). Solo se animan `transform` y `opacity` (y el color de las pastillas al cambiar de estado). Con `prefers-reduced-motion` nada se desplaza ni escala: los cambios de color y opacidad duran 150 ms y las animaciones se omiten.
 - **Área táctil:** todo elemento interactivo mide al menos 44 × 44 px.
@@ -137,8 +140,9 @@ Se mueven como una lámpara de lava: solo `transform: translate3d() scale()`, `e
 **Sin vidrio cuando se pide:** con `prefers-reduced-transparency`, `prefers-contrast: more` o un navegador sin `backdrop-filter`, los tokens de vidrio pasan a Blanco sólido y bordes `--color-borde`. La interfaz se ve igual de ordenada, solo opaca.
 
 **Movimiento:**
-- **Catálogo:** al cambiar de pestaña o categoría, los mosaicos entran escalonados (subiendo 12 px y apareciendo, 40 ms entre cada uno, solo las primeras 12). Al pasar el cursor el mosaico sube 3 px con `--sombra-elevada-hover` y la foto (o el icono de respaldo) crece al 103 %.
-- **Pestañas en pastilla:** un indicador negro se desliza bajo la pestaña activa con `--curva-panel` en 260 ms. Bajo 640 px las pestañas miden lo que su texto y la activa se rellena de negro (transición de color de 180 ms) sin deslizar, para que «Productos (18)» quepa en 360 px.
+- **Catálogo:** al cambiar de categoría la vista aparece en 320 ms; en la rejilla las tarjetas entran escalonadas (subiendo 12 px y apareciendo, 40 ms entre cada una, solo las primeras 12). Al pasar el ratón la tarjeta sube 4 px con `--sombra-tienda-hover` y la foto (o el icono de respaldo) crece al 103 %; la caja de la categoría sube 2 px.
+- **Estanterías:** se deslizan con el dedo o el trackpad (`scroll-snap-type: x mandatory`). Las flechas circulares aparecen en 180 ms solo con ratón (al pasar sobre la estantería o con foco de teclado), avanzan un 85 % del ancho con desplazamiento suave (instantáneo con `prefers-reduced-motion`) y se ocultan en los extremos.
+- **Pestañas en pastilla** (ya no se usan en el catálogo; quedan disponibles para otras vistas): un indicador negro se desliza bajo la pestaña activa con `--curva-panel` en 260 ms.
 - **Control segmentado (duración):** dos columnas iguales y una lámina blanca que se desliza bajo la opción elegida con `--curva-panel` en 240 ms. Ambas opciones van en 600 (solo cambia el color) para que el texto no cambie de ancho; «During the semester» cabe en una línea desde 360 px.
 - **Diálogos:** el velo y el panel entran juntos en 280 ms con `--curva-entrada`; el panel pasa de 97 % a 100 % con opacidad. Al cerrar (botón, Escape o tocar fuera) salen juntos en 160 ms (el panel al 98 % y transparente) y luego se desmontan. En el celular (<640 px) el diálogo es una hoja blanca sólida que sube desde abajo en 400 ms con `--curva-panel` (sin rebote) y baja en 200 ms, con radio de 22 px arriba, respeta el área segura y el velo se desenfoca 4 px. La hoja del carrito se cierra igual que el detalle.
 - **Notificaciones y barra del carrito:** suben 12–16 px al aparecer.
@@ -208,6 +212,11 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --sombra-mosaico-hover: 0 10px 30px rgba(35, 31, 32, 0.12);
   --sombra-elevada: 0 1px 2px rgba(35, 31, 32, 0.04), 0 8px 24px -4px rgba(35, 31, 32, 0.06);
   --sombra-elevada-hover: 0 2px 4px rgba(35, 31, 32, 0.05), 0 16px 36px -6px rgba(35, 31, 32, 0.12);
+  --radio-tienda: 28px;
+  --sombra-tienda: 0 4px 24px rgba(35, 31, 32, 0.04);
+  --sombra-tienda-hover: 0 12px 32px rgba(35, 31, 32, 0.08);
+  --texto-hero: clamp(2rem, 4.5vw, 3rem);
+  --texto-nombre-tienda: 1.375rem;
   --area-tactil: 44px;
 
   /* Movimiento */
@@ -277,7 +286,7 @@ Todos usan solo variables. Toda lista, formulario o acción tiene los cuatro est
 ### Campos de formulario
 
 - Etiqueta siempre visible arriba (no solo placeholder), 14 px 600. Borde 1 px `--color-borde-campo` (`--color-texto` al hover), radio `--radio-tarjeta`, altura 44 px, relleno `--vidrio-denso` con una sombra interior leve; al enfocar pasa a blanco sólido. El cursor de escritura es Rojo USFQ.
-- **Pestañas en pastilla** (Productos, Kits, Espacios): vidrio `--vidrio-denso` con borde `--color-borde-campo`; la activa es Negro USFQ con texto blanco.
+- **Pestañas en pastilla** (el catálogo usa ahora la tira de categorías): vidrio `--vidrio-denso` con borde `--color-borde-campo`; la activa es Negro USFQ con texto blanco.
 - **Control segmentado** para elegir entre pocas opciones (duración de la reserva, pestañas): fondo `--estado-neutro-fondo`, columnas iguales, una lámina blanca que se desliza bajo la opción elegida (texto `--color-texto`; las demás en `--color-texto-secundario`, todas en 600) y `aria-pressed`. Cada opción mide 44 px de alto.
 - Obligatorios se marcan con la palabra «(obligatorio)»; los opcionales, con «(opcional)». La nota del motivo es opcional.
 - **Error:** borde y mensaje en `--estado-error`, con icono, debajo del campo y enlazado con `aria-describedby`. El mensaje dice qué pasó y cómo arreglarlo.
@@ -292,16 +301,23 @@ Todos usan solo variables. Toda lista, formulario o acción tiene los cuatro est
 
 ### Catálogo
 
-- **Tira de categorías con foto** (Cámaras, Microfonía, Luces…); la elegida va en `--color-enlace` 700. Debajo, **chips de filtro**; el activo va en negro con texto blanco.
-- **«Lo más pedido.»** en carrusel horizontal y **«Todo el equipo.»** en rejilla. «Lo más pedido» solo se muestra con un conteo real de reservas; no se inventa un ranking.
+Estructura editorial de tienda, de arriba abajo:
 
-### Mosaico de ítem o espacio
+1. **Encabezado en dos tonos** (`.tienda-hero`, relleno 48 px arriba y 32 px abajo desde 768 px): a la izquierda el `h1` «**Reservas.** El equipo profesional que necesitas para tu proyecto.», con la primera frase en `--color-texto` y el resto en `--color-texto-secundario` (`--texto-hero`, 600). A la derecha, separado por una línea `--color-borde`, el bloque de asistencia: «Horario de atención», «Lun–Vie · 8:00–17:20», cuántas reservas activas tiene el usuario (en revisión, aprobadas o retiradas, contadas de sus datos reales) y el enlace «Mis reservas». En el celular el bloque va debajo del titular en dos líneas.
+2. **Tira de categorías** (`.tira-categorias`): fila desplazable sin barra visible. Cada categoría es una caja blanca de 72 × 72 px (`--radio-mosaico`, `--sombra-tienda`) con su icono y la etiqueta debajo en 14 px 600. «Todos» primero, luego **las categorías reales de la base de datos** (no una lista fija), y al final Kits y Espacios. La elegida lleva un contorno de 2 px `--color-texto` y la etiqueta en negro (`aria-pressed`). Debajo, el buscador.
+3. **Vista general («Todos», sin búsqueda): estanterías horizontales.** Cada una tiene un titular en dos tonos (`--texto-titular`, 600) y un carril con `scroll-snap`: como máximo **cinco estanterías curadas**: «Disponibles ahora. *Listos para tu próximo proyecto.*» (o «Libres en tu horario.» cuando el carrito ya tiene horario), «Cámaras.» (categorías cuyo nombre contiene «cámara»), «Óptica y Grip.» (óptica, grip y trípodes), «Kits.» y «Espacios.». Una estantería sin ítems no se muestra; cada categoría suelta se abre desde la tira o el buscador. Flechas circulares `<` / `>` de 44 px en vidrio `--vidrio-denso` con `blur(12px)`, solo con ratón.
+4. **Al elegir una categoría, un enlace rápido o buscar: rejilla limpia** de las mismas tarjetas (`repeat(auto-fill, minmax(232px, 1fr))`) con el titular «Cámaras. *2 resultados.*».
+5. **Enlaces rápidos** al pie, tras una línea fina: píldoras de contorno (`border: 1px solid --color-texto`, `--radio-pastilla`, relleno 10 × 20 px, 14 px 600, 44 px de alto) para «Disponibles ahora», «Estudios de TV (profesores)», «Mis reservas activas» y «Reglamento de préstamo». Al pasar el ratón (o abierta) la píldora se rellena de negro. El reglamento se despliega debajo con las reglas reales del PRD (horario D6, carrito de 1 h D11, revisión, cancelar hasta 1 h antes, bloqueo de 2 semanas D13, espacios solo para profesores D17).
 
-Mosaico casi blanco (`--vidrio-tarjeta`) con `--radio-mosaico`: foto cuadrada arriba sobre panel blanco (`object-fit: contain`) y debajo **solo el nombre** (16 px, 600, espaciado −0,02 em, hasta dos líneas). Sin descripción, sin cantidad y sin botones: todo el mosaico es un botón que abre el detalle («Ver detalles de …» para lectores de pantalla). Rejilla de 2 columnas en el celular, 3 desde 768 px y 4 desde 1280 px.
+No hay estantería «Lo más pedido» mientras no exista un conteo real de reservas.
 
-- **Insignia mínima** arriba a la izquierda de la foto, solo cuando aplica: «No disponible» (sin unidades libres, o ocupado en el horario del carrito) o «Solo profesores» con candado en los espacios, para estudiantes (D17).
+### Tarjeta de la tienda (ítem o espacio)
+
+Tarjeta **blanca pura** (`--color-superficie`, sin vidrio) con `--radio-tienda` (28 px) y `--sombra-tienda`. Jerarquía invertida: arriba a la izquierda la **categoría** en mayúsculas (14 px 600, `--color-texto-secundario`), debajo el **nombre** (22 px 600, hasta tres líneas) y la insignia cuando aplica; la **mitad inferior es la foto** centrada con aire alrededor (`object-fit: contain`). Todo la tarjeta es un botón que abre el detalle («Ver detalles de …» para lectores de pantalla); el flujo D2 no cambia. En las estanterías mide entre 232 y 280 px de ancho; alto mínimo 380 px (340 px bajo 640 px).
+
+- **Insignia mínima** debajo del nombre, solo cuando aplica: «No disponible» (sin unidades libres, o ocupado en el horario del carrito) o «Solo profesores» con candado en los espacios, para estudiantes (D17).
 - **Sin foto:** icono de la categoría sobre el panel blanco, nunca una imagen inventada.
-- **Cargando:** mosaicos esqueleto con las mismas medidas. **Vacío:** «No hay equipos que coincidan» con botón secundario «Limpiar filtros».
+- **Cargando:** una estantería de tarjetas esqueleto con las mismas medidas. **Error:** aviso con el mensaje sobre el catálogo. **Vacío:** «No hay equipos que coincidan» con botón secundario «Limpiar filtros».
 
 ### Detalle del ítem (diálogo)
 
