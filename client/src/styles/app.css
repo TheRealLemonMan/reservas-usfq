@@ -187,7 +187,6 @@ h3 {
   .topbar-btn:active,
   .seg-tab:active,
   .seg-control button:active,
-  .cantidad button:active:not(:disabled),
   .unidad-opcion:active:not(:disabled),
   .detalle-cerrar:active {
     transform: none !important;
@@ -209,7 +208,6 @@ h3 {
 .topbar-btn,
 .seg-tab,
 .seg-control button,
-.cantidad button,
 .unidad-opcion,
 .detalle-cerrar,
 .item-card {
@@ -218,7 +216,6 @@ h3 {
 }
 
 .topbar-btn,
-.cantidad button,
 .detalle-cerrar {
   transition: transform var(--duracion-presion) var(--curva-entrada),
     background-color var(--duracion-corta) var(--curva-entrada);
@@ -228,7 +225,6 @@ h3 {
 .topbar-btn:active,
 .seg-tab:active,
 .seg-control button:active,
-.cantidad button:active:not(:disabled),
 .unidad-opcion:active:not(:disabled),
 .detalle-cerrar:active {
   transform: scale(var(--escala-presion));
@@ -969,39 +965,6 @@ h3 {
 .unidad-check {
   color: var(--estado-ok);
   flex-shrink: 0;
-}
-
-/* Selector de cantidad en pastilla */
-.cantidad {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--color-borde-campo);
-  border-radius: var(--radio-pastilla);
-  background-color: var(--color-superficie);
-}
-
-.cantidad button {
-  width: 44px;
-  height: 44px;
-  border: 0;
-  background: none;
-  color: var(--color-texto);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  border-radius: var(--radio-pastilla);
-}
-
-.cantidad button:disabled {
-  color: var(--color-texto-secundario);
-  cursor: not-allowed;
-}
-
-.cantidad output {
-  min-width: 2ch;
-  text-align: center;
-  font-weight: 600;
 }
 
 /* Control segmentado (duración): una lámina blanca se desliza bajo la opción elegida (--activo: 0 o 1).
@@ -2197,5 +2160,508 @@ h3 {
   .topbar-carrito:active,
   .login-pasos .login-paso {
     transform: none !important;
+  }
+}
+
+/* ───────────────────────── Píldora óptica (Optical Pill) ─────────────────────────
+   Cápsulas táctiles en Negro y Blanco USFQ con borde especular de 1 px y brillo interno arriba.
+   El rojo solo aparece como relleno de progreso (deslizador, mantener) y en las micro-burbujas. */
+.optical-pill-dark {
+  background-color: var(--pildora-oscura);
+  color: var(--color-superficie);
+  border: 1px solid var(--pildora-borde-oscura);
+  border-radius: var(--radio-pastilla);
+  box-shadow: var(--pildora-brillo-oscura), var(--pildora-sombra-oscura);
+}
+
+.optical-pill-light {
+  background-color: var(--color-superficie);
+  color: var(--color-texto);
+  border: 1px solid var(--pildora-borde-clara);
+  border-radius: var(--radio-pastilla);
+  box-shadow: var(--pildora-brillo-clara), var(--pildora-sombra-clara);
+}
+
+/* Efectos efímeros (lib/microinteracciones.ts): capa fija sobre todo, nunca reciben el puntero */
+.micro-burbuja,
+.flotante-indicador,
+.flotante-pildora {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.micro-burbuja {
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  border: 1px solid var(--burbuja-borde);
+  background: radial-gradient(circle at 32% 30%, var(--burbuja-brillo) 0 24%, var(--burbuja-relleno) 62%);
+}
+
+.flotante-indicador {
+  font-size: var(--texto-ayuda);
+  font-weight: 700;
+  color: var(--color-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.flotante-pildora {
+  padding: var(--espacio-1) var(--espacio-3);
+  border-radius: var(--radio-pastilla);
+  background-color: var(--pildora-oscura);
+  color: var(--color-superficie);
+  border: 1px solid var(--pildora-borde-oscura);
+  box-shadow: var(--pildora-brillo-oscura), var(--pildora-sombra-oscura);
+  font-size: var(--texto-ayuda);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 1 · Stepper de cantidad: tres cámaras (− | cantidad · disponible | +) */
+.stepper-optico {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+}
+
+.stepper-optico button {
+  width: var(--area-tactil);
+  height: var(--area-tactil);
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-superficie);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color var(--duracion-corta) var(--curva-entrada),
+    transform var(--duracion-presion) var(--curva-entrada);
+}
+
+.stepper-optico button:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.stepper-optico button:disabled {
+  color: var(--pildora-borde-oscura);
+  cursor: not-allowed;
+}
+
+.stepper-optico button:focus-visible {
+  outline: 2px solid var(--color-superficie);
+  outline-offset: -4px;
+}
+
+.stepper-optico-valor {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--espacio-1);
+  min-width: 7.5em;
+  padding: 0 var(--espacio-2);
+  border-inline: 1px solid var(--pildora-borde-oscura);
+  line-height: 1.2;
+}
+
+.stepper-optico-valor output {
+  font-size: var(--texto-destacado);
+  font-weight: 600;
+}
+
+.stepper-optico-disp {
+  font-size: var(--texto-ayuda);
+  color: var(--pildora-texto-tenue);
+}
+
+/* «✓ Agregado»: el botón confirma 220 ms antes de que la miniatura despegue hacia la bolsa */
+.btn-agregado-check {
+  animation: aparecer-check var(--duracion-agregado) var(--curva-resorte) backwards;
+}
+
+@keyframes aparecer-check {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* 2 · Buscador: píldora clara con burbuja conectada de resultados */
+.campo-buscar.optical-pill-light {
+  display: flex;
+  align-items: center;
+  border-color: var(--color-borde-campo); /* contorno de campo ≥ 3:1 */
+}
+
+.campo-buscar.optical-pill-light:focus-within {
+  outline: 2px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.campo-buscar.optical-pill-light .input {
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  box-shadow: none;
+  padding-right: var(--espacio-4);
+  transition: padding-right var(--duracion-emergente) var(--curva-entrada);
+}
+
+.campo-buscar.optical-pill-light .input:focus {
+  outline: none;
+}
+
+.campo-buscar[data-activo] .input {
+  padding-right: 9.5rem; /* el texto no pasa bajo la burbuja */
+}
+
+/* La burbuja trae su propio «×»: sin el del navegador */
+.campo-buscar input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.burbuja-busqueda {
+  position: absolute;
+  top: 0;
+  right: var(--espacio-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  padding: 2px 2px 2px var(--espacio-3);
+  font-size: var(--texto-ayuda);
+  font-weight: 600;
+  white-space: nowrap;
+  transform-origin: 16px 100%;
+  transform: translateY(-20%) scale(0.6);
+  opacity: 0;
+  transition: transform var(--duracion-emergente) var(--curva-resorte),
+    opacity var(--duracion-corta) var(--curva-entrada);
+}
+
+.burbuja-busqueda[data-visible] {
+  transform: translateY(-55%) scale(1);
+  opacity: 1;
+}
+
+/* Gota de unión: la burbuja «brota» de la barra */
+.burbuja-busqueda::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: var(--pildora-oscura);
+  border: 1px solid var(--pildora-borde-oscura);
+}
+
+.burbuja-busqueda button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--pildora-hover-oscura);
+  color: var(--color-superficie);
+  cursor: pointer;
+  position: relative;
+  transition: transform var(--duracion-presion) var(--curva-entrada);
+}
+
+/* Área táctil de 44 px sin agrandar el círculo */
+.burbuja-busqueda button::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.burbuja-busqueda button:active {
+  transform: scale(0.9);
+}
+
+.burbuja-busqueda button:focus-visible {
+  outline: 2px solid var(--color-superficie);
+  outline-offset: 1px;
+}
+
+/* 3 · Deslizar para confirmar */
+.deslizador {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.deslizador-estela {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-primario-hover), var(--color-primario));
+  clip-path: inset(0 calc(100% - 56px) 0 0 round var(--radio-pastilla));
+}
+
+.deslizador-texto {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 60px; /* el tirador nunca tapa el texto, esté al inicio o al final */
+  font-size: var(--texto-base);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-superficie);
+  text-align: center;
+  pointer-events: none;
+}
+
+.deslizador-tirador {
+  position: relative;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  margin-left: 4px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--color-superficie);
+  color: var(--color-texto);
+  box-shadow: 0 2px 8px rgba(35, 31, 32, 0.32), inset 0 -1px 0 rgba(35, 31, 32, 0.08);
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.deslizador-tirador:active {
+  cursor: grabbing;
+}
+
+.deslizador-tirador:focus-visible {
+  outline: 2px solid var(--color-superficie);
+  outline-offset: 2px;
+}
+
+.deslizador[data-fase="hecho"] .deslizador-tirador {
+  color: var(--color-primario);
+}
+
+.deslizador[data-desactivado] {
+  opacity: 0.45;
+}
+
+.deslizador[data-desactivado] .deslizador-tirador {
+  cursor: not-allowed;
+}
+
+/* 4 · Mantener presionado: la copia roja (texto blanco, 4,8:1) se descubre con clip-path */
+.boton-mantener {
+  position: relative;
+  display: inline-grid;
+  min-height: var(--area-tactil);
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  font-family: var(--fuente-base);
+  font-size: var(--texto-base);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  transition: transform var(--duracion-presion) var(--curva-entrada);
+}
+
+.boton-mantener-base,
+.boton-mantener-relleno {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  padding: 0 var(--espacio-5);
+}
+
+.boton-mantener-relleno {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background-color: var(--color-primario);
+  color: var(--color-superficie);
+  clip-path: inset(0 100% 0 0 round var(--radio-pastilla));
+}
+
+/* En reposo la acción destructiva se lee como tal: texto en --estado-error (6,5:1 sobre blanco) */
+.boton-mantener.optical-pill-light .boton-mantener-base {
+  color: var(--estado-error);
+}
+
+.boton-mantener-pct:empty {
+  display: none;
+}
+
+.boton-mantener-sm {
+  font-size: var(--texto-ayuda);
+}
+
+.boton-mantener-sm .boton-mantener-base,
+.boton-mantener-sm .boton-mantener-relleno {
+  padding: 0 var(--espacio-4);
+}
+
+.boton-mantener[data-fase="manteniendo"] {
+  transform: scale(var(--escala-presion));
+}
+
+/* Micro-temblor en los últimos 300 ms: está a punto de confirmarse */
+.boton-mantener[data-temblor="si"] {
+  animation: temblor 90ms linear infinite;
+}
+
+@keyframes temblor {
+  0%,
+  100% {
+    transform: scale(var(--escala-presion)) translateX(0);
+  }
+  25% {
+    transform: scale(var(--escala-presion)) translateX(-1px);
+  }
+  75% {
+    transform: scale(var(--escala-presion)) translateX(1px);
+  }
+}
+
+.boton-mantener:disabled {
+  cursor: not-allowed;
+}
+
+.boton-mantener:disabled:not([data-fase="hecho"]):not([data-fase="enviando"]) {
+  opacity: 0.5;
+}
+
+/* 5 · Copia líquida */
+.boton-copiar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--area-tactil);
+  max-width: 100%;
+  padding: 0 var(--espacio-3) 0 var(--espacio-4);
+  font-family: var(--fuente-base);
+  font-size: var(--texto-ayuda);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform var(--duracion-presion) var(--curva-entrada),
+    border-color var(--duracion-corta) var(--curva-entrada);
+}
+
+.boton-copiar-destacado {
+  font-size: var(--texto-destacado);
+  font-weight: 600;
+}
+
+.boton-copiar-valor {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.boton-copiar:active {
+  transform: scale(var(--escala-presion));
+}
+
+.boton-copiar[data-estado="copiado"] {
+  border-color: var(--color-texto);
+}
+
+.boton-copiar-icono {
+  display: grid;
+  flex-shrink: 0;
+  color: var(--color-texto-secundario);
+}
+
+.boton-copiar-icono > * {
+  grid-area: 1 / 1;
+  transition: opacity var(--duracion-corta) var(--curva-entrada),
+    transform var(--duracion-emergente) var(--curva-resorte);
+}
+
+.boton-copiar-check {
+  opacity: 0;
+  transform: scale(0.6);
+  stroke: var(--color-texto);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.boton-copiar-check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset var(--duracion-media) var(--curva-entrada) 60ms;
+}
+
+.boton-copiar[data-estado="copiado"] .boton-copiar-copiar {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.boton-copiar[data-estado="copiado"] .boton-copiar-check {
+  opacity: 1;
+  transform: none;
+}
+
+.boton-copiar[data-estado="copiado"] .boton-copiar-check path {
+  stroke-dashoffset: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stepper-optico button:hover:not(:disabled) {
+    background-color: var(--pildora-hover-oscura);
+  }
+
+  .boton-copiar:hover {
+    border-color: var(--color-borde-campo);
+  }
+}
+
+/* Movimiento reducido: sin resortes, sin temblor ni estiramientos; los cambios de estado son inmediatos */
+@media (prefers-reduced-motion: reduce) {
+  .burbuja-busqueda,
+  .burbuja-busqueda[data-visible] {
+    transform: translateY(-55%);
+    transition: opacity var(--duracion-corta) linear;
+  }
+
+  .boton-mantener[data-temblor="si"],
+  .btn-agregado-check {
+    animation: none;
+  }
+
+  .boton-mantener,
+  .boton-mantener[data-fase="manteniendo"],
+  .stepper-optico button:active:not(:disabled),
+  .boton-copiar:active,
+  .burbuja-busqueda button:active {
+    transform: none;
+  }
+
+  .boton-copiar-icono > *,
+  .boton-copiar-check path,
+  .campo-buscar.optical-pill-light .input {
+    transition: none;
   }
 }

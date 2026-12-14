@@ -29,7 +29,9 @@ import type {
   SecurityContact,
   SpaceItem,
 } from '../types';
+import { BotonCopiar } from './CopyButton';
 import { Dialogo } from './Dialogo';
+import { BotonMantener } from './HoldButton';
 import { RatingModal } from './RatingModal';
 import { ReceivedRating } from './ReceivedRating';
 import { InventoryStatusPill, ReservationStatusPill } from './StatusPill';
@@ -221,9 +223,9 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
     }
   }
 
-  async function handleRejectSubmit(e: FormEvent, cerrar: (despues?: () => void) => void) {
-    e.preventDefault();
-    if (!rejectModalRes) return;
+  /** Mantener para rechazar: devuelve si salió bien; el diálogo sale cuando ya se vio «✓ Rechazado» */
+  async function rechazar(cerrar: (despues?: () => void) => void) {
+    if (!rejectModalRes) return false;
     setBusyId(rejectModalRes.id);
     setErrorMsg('');
     setSuccessMsg('');
@@ -233,10 +235,12 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
         note: rejectReason.trim(),
       });
       // El diálogo sale con su animación y luego se limpia el motivo
-      cerrar(() => setRejectReason(''));
+      window.setTimeout(() => cerrar(() => setRejectReason('')), 700);
       await loadAll();
+      return true;
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
+      return false;
     } finally {
       setBusyId(null);
     }
@@ -259,8 +263,10 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       if (status === 'devuelta') {
         setRatingTarget(res);
       }
+      return true;
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
+      return false;
     } finally {
       setBusyId(null);
     }
@@ -415,9 +421,12 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
     setErrorMsg('');
     try {
       await api.delete(`/api/admin/security-contacts/${id}`);
-      await loadAll();
+      // «✓ Quitado» se ve un momento antes de que la fila desaparezca
+      window.setTimeout(() => void loadAll(), 700);
+      return true;
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
+      return false;
     }
   }
 
@@ -562,9 +571,15 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                       <div className="row-wrap">
                         <strong className="num">{res.code}</strong>
                         <ReservationStatusPill status={res.status} lang={lang} />
-                        <span>
-                          {res.profiles?.full_name} ({res.profiles?.email})
-                        </span>
+                        <span>{res.profiles?.full_name}</span>
+                        {res.profiles?.email && (
+                          <BotonCopiar
+                            value={res.profiles.email}
+                            label={formatT(t.copyLabel, { value: res.profiles.email })}
+                            copiedLabel={t.copied}
+                            failedLabel={t.copyFailed}
+                          />
+                        )}
                       </div>
                       <span className="helper-text num">
                         {formatRangeDisplay(res.pickup_at, res.return_at, lang)}
@@ -702,9 +717,15 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                       <div className="row-wrap">
                         <strong className="num">{res.code}</strong>
                         <ReservationStatusPill status={res.status} lang={lang} />
-                        <span>
-                          {res.profiles?.full_name} ({res.profiles?.email})
-                        </span>
+                        <span>{res.profiles?.full_name}</span>
+                        {res.profiles?.email && (
+                          <BotonCopiar
+                            value={res.profiles.email}
+                            label={formatT(t.copyLabel, { value: res.profiles.email })}
+                            copiedLabel={t.copied}
+                            failedLabel={t.copyFailed}
+                          />
+                        )}
                       </div>
                       <span className="helper-text num">
                         {formatRangeDisplay(res.pickup_at, res.return_at, lang)}
@@ -1280,14 +1301,15 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                   <span>
                     <strong>{c.name}</strong> · {c.email}
                   </span>
-                  <button
-                    type="button"
-                    className="btn btn-text btn-sm"
-                    onClick={() => handleDeleteContact(c.id)}
-                  >
-                    <Trash2 size={14} aria-hidden="true" />
-                    <span>{t.removeContactBtn}</span>
-                  </button>
+                  <BotonMantener
+                    label={t.holdToRemove}
+                    doneLabel={t.holdRemoved}
+                    sendingLabel={t.sending}
+                    hint={`${c.name}. ${t.holdHint}`}
+                    confirmMessage={formatT(t.holdConfirmRemove, { name: c.name })}
+                    size="sm"
+                    onConfirm={() => handleDeleteContact(c.id)}
+                  />
                 </div>
               ))}
             </div>
@@ -1306,7 +1328,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
           }}
         >
           {(cerrar) => (
-            <form onSubmit={(e) => handleRejectSubmit(e, cerrar)} className="stack-md">
+            <form onSubmit={(e: FormEvent) => e.preventDefault()} className="stack-md">
               <div className="field">
                 <label className="field-label" htmlFor="reject-reason">
                   {t.rejectReasonLabel}
@@ -1322,9 +1344,14 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                 <button type="button" className="btn btn-secondary" onClick={() => cerrar()}>
                   {t.back}
                 </button>
-                <button type="submit" className="btn btn-danger" disabled={busyId === rejectModalRes.id}>
-                  {t.rejectBtn}
-                </button>
+                <BotonMantener
+                  label={t.holdToReject}
+                  doneLabel={t.holdRejected}
+                  sendingLabel={t.sending}
+                  hint={t.holdHint}
+                  confirmMessage={formatT(t.holdConfirmReject, { code: rejectModalRes.code })}
+                  onConfirm={() => rechazar(cerrar)}
+                />
               </div>
             </form>
           )}
@@ -1342,14 +1369,19 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                 <button type="button" className="btn btn-secondary" onClick={() => cerrar()}>
                   {t.back}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  disabled={busyId === cancelConfirmRes.id}
-                  onClick={() => handleStatusChange(cancelConfirmRes, 'cancelada', cerrar)}
-                >
-                  {t.confirm}
-                </button>
+                <BotonMantener
+                  label={t.holdToCancel}
+                  doneLabel={t.holdCancelled}
+                  sendingLabel={t.sending}
+                  hint={t.holdHint}
+                  confirmMessage={`${cancelConfirmRes.code} — ${t.cancelConfirmTitle} ${t.cancelConfirmBody}`}
+                  onConfirm={() =>
+                    // El diálogo sale cuando ya se vio «✓ Cancelado»
+                    handleStatusChange(cancelConfirmRes, 'cancelada', (despues) =>
+                      window.setTimeout(() => cerrar(despues), 700)
+                    )
+                  }
+                />
               </div>
             </>
           )}
