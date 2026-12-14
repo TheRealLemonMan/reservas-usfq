@@ -3,8 +3,9 @@ import { AlertCircle, Star } from 'lucide-react';
 import { formatT, translations } from '../i18n/translations';
 import { api } from '../lib/api.js';
 import { formatRangeDisplay } from '../lib/dateFormat';
-import type { Language, RatingItem, Reservation } from '../types';
-import { Dialogo } from './Dialogo';
+import type { Language, RatingItem, Reservation, ReservationStatus } from '../types';
+import { BotonCopiar } from './CopyButton';
+import { BotonMantener } from './HoldButton';
 import { RatingModal } from './RatingModal';
 import { ReceivedRating } from './ReceivedRating';
 import { ReservationStatusPill } from './StatusPill';
@@ -19,6 +20,8 @@ interface MyReservationsViewProps {
 }
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
+/** Cuánto se ve «✓ Cancelado» antes de que la tarjeta pase a «Cancelada» */
+const VER_CONFIRMACION_MS = 350;
 
 export function MyReservationsView({
   lang,
@@ -29,23 +32,25 @@ export function MyReservationsView({
   onRefresh,
 }: MyReservationsViewProps) {
   const t = translations[lang];
-  const [cancelTarget, setCancelTarget] = useState<Reservation | null>(null);
-  const [cancelling, setCancelling] = useState(false);
   const [actionError, setActionError] = useState('');
+  // Estado confirmado por el servidor que la lista aún no trae: la tarjeta cambia sin esperar la recarga
+  const [estadosLocales, setEstadosLocales] = useState<Record<string, ReservationStatus>>({});
   const [ratingTarget, setRatingTarget] = useState<Reservation | null>(null);
 
-  async function confirmCancel(cerrar: (despues?: () => void) => void) {
-    if (!cancelTarget) return;
-    setCancelling(true);
+  /** Mantener para cancelar: el gesto mismo es la confirmación (sin diálogo). Devuelve si salió bien. */
+  async function cancelar(res: Reservation) {
     setActionError('');
     try {
-      await api.patch(`/api/reservations/${cancelTarget.id}/cancel`, {});
-      cerrar();
-      await onRefresh();
+      await api.patch(`/api/reservations/${res.id}/cancel`, {});
+      // 200 OK: «✓ Cancelado» un instante y la tarjeta pasa a «Cancelada»; la lista se refresca por detrás
+      window.setTimeout(() => {
+        setEstadosLocales((prev) => ({ ...prev, [res.id]: 'cancelada' }));
+        void onRefresh();
+      }, VER_CONFIRMACION_MS);
+      return true;
     } catch (err) {
       setActionError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setCancelling(false);
+      return false;
     }
   }
 
@@ -77,8 +82,8 @@ export function MyReservationsView({
       ) : (
         <div className="stack-md">
           {reservations.map((res) => {
-            const canStatusCancel =
-              res.status === 'en_revision' || res.status === 'aprobada';
+            const status = estadosLocales[res.id] ?? res.status;
+            const canStatusCancel = status === 'en_revision' || status === 'aprobada';
             const msUntilPickup = new Date(res.pickup_at).getTime() - Date.now();
             const canCancelByTime = msUntilPickup >= ONE_HOUR_MS;
             const myRating = ratings.find(
@@ -95,10 +100,14 @@ export function MyReservationsView({
               <article key={res.id} className="card stack-sm">
                 <div className="row-between">
                   <div className="row-wrap">
-                    <strong className="texto-destacado num">
-                      {res.code}
-                    </strong>
-                    <ReservationStatusPill status={res.status} lang={lang} />
+                    <BotonCopiar
+                      value={res.code}
+                      label={formatT(t.copyLabel, { value: res.code })}
+                      copiedLabel={t.copied}
+                      failedLabel={t.copyFailed}
+                      tone="destacado"
+                    />
+                    <ReservationStatusPill status={status} lang={lang} />
                   </div>
                   <span className="helper-text num">
                     {formatRangeDisplay(res.pickup_at, res.return_at, lang)}
@@ -139,14 +148,16 @@ export function MyReservationsView({
                 <div className="row-wrap">
                   {canStatusCancel && (
                     <>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
+                      <BotonMantener
+                        label={t.holdToCancel}
+                        doneLabel={t.holdCancelled}
+                        sendingLabel={t.sending}
+                        hint={`${t.cancelConfirmBody} ${t.holdHint}`}
+                        confirmMessage={`${res.code} — ${t.cancelConfirmTitle} ${t.cancelConfirmBody}`}
                         disabled={!canCancelByTime}
-                        onClick={() => setCancelTarget(res)}
-                      >
-                        {t.cancelReservation}
-                      </button>
+                        size="sm"
+                        onConfirm={() => cancelar(res)}
+                      />
                       {!canCancelByTime && (
                         <span className="helper-text">{t.cancelDisabledHint}</span>
                       )}
@@ -182,31 +193,6 @@ export function MyReservationsView({
             );
           })}
         </div>
-      )}
-
-      {cancelTarget && (
-        <Dialogo key={cancelTarget.id} titulo={t.cancelConfirmTitle} onClose={() => setCancelTarget(null)}>
-          {(cerrar) => (
-            <>
-              <p className="helper-text">
-                {cancelTarget.code} — {t.cancelConfirmBody}
-              </p>
-              <div className="row-between">
-                <button type="button" className="btn btn-secondary" onClick={() => cerrar()}>
-                  {t.back}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  disabled={cancelling}
-                  onClick={() => confirmCancel(cerrar)}
-                >
-                  {cancelling ? t.sending : t.confirm}
-                </button>
-              </div>
-            </>
-          )}
-        </Dialogo>
       )}
 
       {ratingTarget && (

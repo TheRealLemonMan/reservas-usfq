@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, Lock, Minus, Plus, Wrench, X } from 'lucide-react';
 import { formatT, translations } from '../i18n/translations';
+import { duracionToken, emitirBurbujas, emitirFlotante, empujar, movimientoReducido } from '../lib/microinteracciones';
 import { useCierreAnimado } from '../lib/useCierreAnimado';
 import { recibirEnCarrito, volarAlCarrito } from '../lib/vueloCarrito';
 import type { AssetUnit, Language } from '../types';
@@ -57,8 +58,17 @@ export function ItemDetailModal({
   const { cerrando, cerrar } = useCierreAnimado(onClose);
   const [imgBroken, setImgBroken] = useState(!imageUrl);
   const [quantity, setQuantity] = useState(1);
+  const [agregado, setAgregado] = useState(false);
   const mediaRef = useRef<HTMLDivElement>(null);
+  const agregarRef = useRef<HTMLButtonElement>(null);
   const agregando = useRef(false);
+
+  /** Stepper: micro-empujón en la dirección del cambio y un «+1» / «−1» que sube y se desvanece */
+  function cambiarCantidad(boton: HTMLButtonElement, delta: 1 | -1) {
+    setQuantity(qty + delta);
+    empujar(boton, delta);
+    emitirFlotante(boton, delta > 0 ? '+1' : '−1');
+  }
 
   const canPickUnit = (u: AssetUnit) =>
     u.status === 'disponible' && !unavailableAssetIds.has(u.id) && !inCartAssetIds.has(u.id);
@@ -177,25 +187,30 @@ export function ItemDetailModal({
           {maxQuantity !== undefined && availableNow > 1 && !lockedReason && (
             <div className="row-between">
               <span className="etiqueta-fuerte">{t.quantityLabel}</span>
-              <div className="cantidad" role="group" aria-label={t.quantityLabel}>
+              {/* Píldora óptica de tres cámaras: − | cantidad · disponible | + */}
+              <div className="stepper-optico optical-pill-dark" role="group" aria-label={t.quantityLabel}>
                 <button
                   type="button"
                   aria-label={`${t.quantityLabel} −1`}
                   disabled={qty <= 1}
-                  onClick={() => setQuantity(qty - 1)}
+                  onClick={(e) => cambiarCantidad(e.currentTarget, -1)}
                 >
-                  <Minus size={16} aria-hidden="true" />
+                  <Minus size={18} aria-hidden="true" />
                 </button>
-                <output className="num" aria-live="polite">
-                  {qty}
-                </output>
+                <span className="stepper-optico-valor num">
+                  <output aria-live="polite">{qty}</output>
+                  <span className="stepper-optico-disp">
+                    <span aria-hidden="true">· </span>
+                    {formatT(t.stepperAvailable, { n: qtyMax })}
+                  </span>
+                </span>
                 <button
                   type="button"
                   aria-label={`${t.quantityLabel} +1`}
                   disabled={qty >= qtyMax}
-                  onClick={() => setQuantity(qty + 1)}
+                  onClick={(e) => cambiarCantidad(e.currentTarget, 1)}
                 >
-                  <Plus size={16} aria-hidden="true" />
+                  <Plus size={18} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -208,25 +223,39 @@ export function ItemDetailModal({
             </span>
           ) : (
             <button
+              ref={agregarRef}
               type="button"
               className="btn btn-primary"
               disabled={!canAdd}
+              aria-live="polite"
               onClick={() => {
                 if (agregando.current) return;
                 agregando.current = true;
                 const seleccion = { unit: selectedUnit ?? undefined, quantity: qty };
-                // La miniatura despega de la foto mientras el diálogo sale; el ítem entra al carrito
-                // cuando aterriza en la bolsa, que lo recibe con un rebote (sin vuelo con movimiento reducido)
-                const vuelo = volarAlCarrito(mediaRef.current);
-                cerrar();
-                vuelo.then(() => {
-                  onAdd(seleccion);
-                  // Un instante para que la insignia ya muestre el número nuevo cuando rebota
-                  window.setTimeout(recibirEnCarrito, 40);
-                });
+                // «✓ Agregado» durante 220 ms con micro-burbujas; luego la miniatura despega de la foto
+                // mientras el diálogo sale, y el ítem entra al carrito cuando aterriza en la bolsa
+                setAgregado(true);
+                emitirBurbujas(agregarRef.current);
+                const espera = movimientoReducido() ? 0 : duracionToken('--duracion-agregado', 220);
+                window.setTimeout(() => {
+                  const vuelo = volarAlCarrito(mediaRef.current);
+                  cerrar();
+                  vuelo.then(() => {
+                    onAdd(seleccion);
+                    // Un instante para que la insignia ya muestre el número nuevo cuando rebota
+                    window.setTimeout(recibirEnCarrito, 40);
+                  });
+                }, espera);
               }}
             >
-              {t.addToCart}
+              {agregado ? (
+                <>
+                  <Check size={18} aria-hidden="true" className="btn-agregado-check" />
+                  <span>{t.addedToCart}</span>
+                </>
+              ) : (
+                t.addToCart
+              )}
             </button>
           )}
         </div>

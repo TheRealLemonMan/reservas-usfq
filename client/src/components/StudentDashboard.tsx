@@ -28,6 +28,7 @@ import {
   Search,
   ShoppingCart,
   Video,
+  X,
 } from 'lucide-react';
 import { formatT, translations } from '../i18n/translations';
 import { api } from '../lib/api.js';
@@ -223,8 +224,9 @@ export function StudentDashboard({
     }
   }, []);
 
-  const loadMyReservations = useCallback(async () => {
-    setLoadingReservations(true);
+  /** `silencioso`: refresca tras una acción sin volver a los esqueletos (la lista ya está a la vista) */
+  const loadMyReservations = useCallback(async (silencioso = false) => {
+    if (!silencioso) setLoadingReservations(true);
     setReservationsError('');
     try {
       const [resResult, ratingResult] = await Promise.all([
@@ -652,6 +654,9 @@ export function StudentDashboard({
       : []),
   ];
 
+  // La burbuja del buscador solo aparece con búsqueda o filtro activo y el catálogo ya cargado
+  const busquedaActiva = !vistaEstanterias && !loadingCatalog;
+
   const reservasActivas = myReservations.filter((r) => ESTADOS_ACTIVOS.has(r.status)).length;
   const textoActivas =
     reservasActivas === 0
@@ -813,7 +818,7 @@ export function StudentDashboard({
           ratings={myRatings}
           loading={loadingReservations}
           errorMsg={reservationsError}
-          onRefresh={loadMyReservations}
+          onRefresh={() => loadMyReservations(true)}
         />
       ) : (
         <>
@@ -858,7 +863,8 @@ export function StudentDashboard({
                 ))}
               </nav>
 
-              <div className="campo-buscar">
+              {/* Píldora óptica clara; con búsqueda o filtro activo brota una burbuja conectada con el conteo */}
+              <div className="campo-buscar optical-pill-light" data-activo={busquedaActiva || undefined}>
                 <Search size={16} aria-hidden="true" />
                 <input
                   type="search"
@@ -868,6 +874,19 @@ export function StudentDashboard({
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
+                <div
+                  className="burbuja-busqueda optical-pill-dark"
+                  data-visible={busquedaActiva || undefined}
+                  inert={!busquedaActiva}
+                  aria-hidden={!busquedaActiva}
+                >
+                  <span className="num">
+                    {rejilla.length === 1 ? t.bubbleResultsOne : formatT(t.bubbleResultsMany, { n: rejilla.length })}
+                  </span>
+                  <button type="button" aria-label={t.bubbleClear} onClick={limpiarFiltros}>
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             </div>
 

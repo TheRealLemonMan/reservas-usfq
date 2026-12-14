@@ -3,6 +3,8 @@ import { AlertCircle, CalendarClock, CheckCircle2, Clock, Loader2, ShoppingCart,
 import { formatT, translations } from '../i18n/translations';
 import { formatRangeDisplay } from '../lib/dateFormat';
 import type { CartItem, Language } from '../types';
+import { BotonCopiar } from './CopyButton';
+import { DeslizadorConfirmar } from './SlideToConfirm';
 
 interface CartPanelProps {
   lang: Language;
@@ -52,13 +54,29 @@ export function CartPanel({
   if (submittedCode) {
     return (
       <div className="card stack-md" role="status">
+        {/* El deslizador termina lleno con «✓ Reserva enviada» y micro-burbujas */}
+        <DeslizadorConfirmar
+          label={t.slideToConfirm}
+          releaseLabel={t.slideRelease}
+          sendingLabel={t.submittingReservation}
+          doneLabel={t.slideDone}
+          hint={t.slideHint}
+          onConfirm={() => undefined}
+          done
+        />
         <div className="banner banner-ok">
           <CheckCircle2 size={24} aria-hidden="true" style={{ flexShrink: 0 }} />
           <div className="stack-sm">
             <h3>{t.orderSubmittedTitle}</h3>
-            <p>
-              <strong>{t.orderCodeLabel}:</strong> {submittedCode}
-            </p>
+            <div className="row-wrap" style={{ gap: 'var(--espacio-2)' }}>
+              <strong>{t.orderCodeLabel}:</strong>
+              <BotonCopiar
+                value={submittedCode}
+                label={formatT(t.copyLabel, { value: submittedCode })}
+                copiedLabel={t.copied}
+                failedLabel={t.copyFailed}
+              />
+            </div>
             <p className="helper-text" style={{ color: 'var(--estado-ok)' }}>
               {t.orderSubmittedBody}
             </p>
@@ -214,22 +232,18 @@ export function CartPanel({
             />
           </div>
 
-          {/* Único botón primario del carrito: solo con horario válido y todo disponible */}
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={
-              submitting ||
-              !pickupIso ||
-              !returnIso ||
-              checkingAvailability ||
-              conflictKeys.size > 0 ||
-              isBlocked
-            }
-            onClick={onSubmit}
-          >
-            {submitting ? t.submittingReservation : t.confirmReservation}
-          </button>
+          {/* Única acción principal del carrito: deslizar para confirmar. Siempre ocupa su sitio (sin saltos);
+              queda atenuada hasta que el horario es válido y todo está disponible */}
+          <DeslizadorConfirmar
+            label={t.slideToConfirm}
+            releaseLabel={t.slideRelease}
+            sendingLabel={t.submittingReservation}
+            doneLabel={t.slideDone}
+            hint={t.slideHint}
+            onConfirm={onSubmit}
+            sending={submitting}
+            disabled={!pickupIso || !returnIso || checkingAvailability || conflictKeys.size > 0 || isBlocked}
+          />
         </>
       )}
     </div>

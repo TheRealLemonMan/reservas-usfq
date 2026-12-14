@@ -156,7 +156,7 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 - **Notificaciones y barra del carrito:** suben 12–16 px al aparecer.
 - **Fondo:** el video de `<FondoDinamico />` corre en bucle bajo el velo y responde con un destello carmesí de 350 ms al aterrizar un ítem en el carrito o al iniciar sesión (ver «Vidrio líquido»). Se pausa con la pestaña oculta o un diálogo abierto, y con `prefers-reduced-motion` queda en su primer fotograma.
 - **Presión:** botones, pestañas, opciones del control segmentado, unidades, − / + y el botón de cerrar se reducen al 97 % en 120 ms; los mosaicos, al 98 %. Los efectos de hover solo existen con ratón (`hover: hover` y `pointer: fine`), para que en el celular nada quede «levantado» tras un toque.
-- **Sin saltos en el carrito:** el aviso de estado («Elige horario», «Consultando…», «Todo disponible», conflictos) ocupa una ranura de alto fijo y la línea del rango de fechas se reserva mientras haya ítems, así elegir horario o consultar disponibilidad no desplaza el motivo ni «Confirmar reserva». El panel del carrito ocupa el alto de la ventana y se desplaza por dentro.
+- **Sin saltos en el carrito:** el aviso de estado («Elige horario», «Consultando…», «Todo disponible», conflictos) ocupa una ranura de alto fijo y la línea del rango de fechas se reserva mientras haya ítems, así elegir horario o consultar disponibilidad no desplaza el motivo ni el deslizador «Desliza para confirmar reserva», que ocupa su sitio desde el principio (atenuado hasta que se puede confirmar). El panel del carrito ocupa el alto de la ventana y se desplaza por dentro.
 - **Carga:** los esqueletos tienen un brillo que los recorre; mientras se consulta disponibilidad, la rejilla se atenúa al 55 % con `aria-busy` en vez de mostrar «Cargando…».
 - **Estados:** las pastillas cambian de color con transición (En revisión → Aprobada → Retirada → Devuelta); el aviso del carrito pasa de azul a ámbar a los 10 minutos sin salto.
 
@@ -231,6 +231,26 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
 
   /* Movimiento */
   --curva-entrada: cubic-bezier(0.22, 1, 0.36, 1);
+  --curva-resorte: cubic-bezier(0.34, 1.56, 0.64, 1); /* solo microinteracciones táctiles */
+  --duracion-agregado: 220ms;
+  --duracion-emergente: 260ms;
+  --duracion-indicador: 380ms;
+  --duracion-burbujas: 450ms;
+  --duracion-mantener: 1100ms;
+
+  /* Píldora óptica */
+  --pildora-oscura: var(--color-texto);
+  --pildora-borde-oscura: rgba(255, 255, 255, 0.14);
+  --pildora-brillo-oscura: inset 0 1px 1px rgba(255, 255, 255, 0.22);
+  --pildora-sombra-oscura: 0 1px 2px rgba(35, 31, 32, 0.16), 0 8px 24px -6px rgba(35, 31, 32, 0.32);
+  --pildora-texto-tenue: rgba(255, 255, 255, 0.72);
+  --pildora-hover-oscura: rgba(255, 255, 255, 0.1);
+  --pildora-borde-clara: rgba(35, 31, 32, 0.14);
+  --pildora-brillo-clara: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(35, 31, 32, 0.06);
+  --pildora-sombra-clara: 0 1px 2px rgba(35, 31, 32, 0.04), 0 6px 18px -6px rgba(35, 31, 32, 0.14);
+  --burbuja-relleno: rgba(225, 27, 34, 0.16);
+  --burbuja-borde: rgba(225, 27, 34, 0.55);
+  --burbuja-brillo: rgba(255, 255, 255, 0.95);
   --curva-panel: cubic-bezier(0.32, 0.72, 0, 1);
   --duracion-corta: 180ms;
   --duracion-media: 320ms;
@@ -280,7 +300,7 @@ Todos usan solo variables. Toda lista, formulario o acción tiene los cuatro est
 
 | Tipo | Aspecto | Uso |
 |---|---|---|
-| Primario | Fondo `--color-primario`, texto blanco, borde de luz arriba y sombra roja suave debajo | Una sola acción principal por pantalla: «Agregar al carrito» en el detalle, «Confirmar reserva» en el carrito, «Iniciar sesión» |
+| Primario | Fondo `--color-primario`, texto blanco, borde de luz arriba y sombra roja suave debajo | Una sola acción principal por pantalla: «Agregar al carrito» en el detalle, «Iniciar sesión». En el carrito la acción principal es el deslizador «Desliza para confirmar reserva» (píldora óptica) |
 | Oscuro | Fondo `--color-texto`, texto blanco | La acción que se repite en cada fila de una lista: «Aprobar» en la bandeja del admin |
 | Secundario | Vidrio (`--vidrio-denso` con desenfoque y borde de luz), borde `--color-borde-campo` 1 px (`--color-texto` y blanco sólido al hover), texto `--color-texto` | «Agregar» en los mosaicos, «Modificar», «Descargar Excel», «Cambiar fecha» |
 | Peligro | Fondo `--estado-error`, texto blanco | Confirmar cancelar reserva, bloquear o dar de baja; siempre dentro de una confirmación |
@@ -291,6 +311,29 @@ Todos usan solo variables. Toda lista, formulario o acción tiene los cuatro est
 - Hover: primario pasa a `--color-primario-hover`. Foco: anillo de 3 px `--color-foco` con separación de 2 px.
 - **Cargando:** el botón queda deshabilitado, muestra un indicador y cambia el texto a «Enviando…». No cambia de tamaño.
 - **Deshabilitado:** fondo `--estado-neutro-fondo`, texto `--color-texto-secundario`, con la razón escrita al lado.
+
+### Píldora óptica (Optical Pill)
+
+Cápsulas táctiles (`--radio-pastilla`) con profundidad de vidrio óptico, solo en Negro y Blanco USFQ: el rojo aparece únicamente como relleno de progreso y en las micro-burbujas. Todo se anima con `transform`, `opacity` y `clip-path` (GPU), sin WebGL.
+
+| Variante | Clase | Aspecto | Uso |
+|---|---|---|---|
+| Oscura | `.optical-pill-dark` | Fondo `--pildora-oscura` (Negro USFQ), borde especular `--pildora-borde-oscura` (blanco al 14 %), brillo interno `--pildora-brillo-oscura` (`inset 0 1px 1px` blanco al 22 %) y sombra ambiental `--pildora-sombra-oscura`. Texto blanco; el secundario, `--pildora-texto-tenue` (blanco al 72 %, 9:1) | Stepper de cantidad, deslizador de confirmar, burbuja de resultados, mini-píldora «Copiado al portapapeles» |
+| Clara | `.optical-pill-light` | Fondo blanco, borde `--pildora-borde-clara` (Negro al 14 %; en el buscador, `--color-borde-campo` para 3:1), brillo `--pildora-brillo-clara` y sombra `--pildora-sombra-clara` | Buscador sobre el fondo de video, mantener presionado, copiar |
+
+**Resorte:** `--curva-resorte` (`cubic-bezier(0.34, 1.56, 0.64, 1)`, sobrepasa un poco y vuelve) solo para microinteracciones táctiles: retornos, emergencias y check. Duraciones: `--duracion-agregado` 220 ms, `--duracion-emergente` 260 ms, `--duracion-indicador` 380 ms, `--duracion-burbujas` 450 ms, `--duracion-mantener` 1,1 s.
+
+**Micro-burbujas de confirmación** (`emitirBurbujas()` en `lib/microinteracciones.ts`): al completar una acción (agregar, confirmar, copiar, cancelar) brotan 4 burbujas de 4–7 px de la esquina superior derecha del control, en trayectorias fijas (nunca aleatorias) y escalonadas 0/40/70/100 ms; flotan y se disipan en 450 ms. Son decorativas (`aria-hidden`), viven en una capa fija sobre el documento (no las recorta el `overflow` de la cápsula ni mueven el layout) y se borran al terminar. Relleno `--burbuja-relleno` (Rojo USFQ al 16 %) con brillo blanco y borde `--burbuja-borde`.
+
+Las cinco microinteracciones:
+
+1. **Stepper de cantidad** (detalle del ítem, `.stepper-optico`): píldora oscura de tres cámaras `−` | `2 · 5 disp.` | `+`, botones de 44 px. Al pulsar, el botón da un micro-empujón de ±3 px en la dirección del cambio y vuelve con resorte (240 ms), y un «+1» / «−1» sube desde él y se desvanece en 380 ms. «Agregar al carrito» muestra **«✓ Agregado»** con micro-burbujas durante 220 ms y luego despega el vuelo parabólico hacia la bolsa.
+2. **Buscador con burbuja emergente** (catálogo): el buscador es una píldora clara. Con búsqueda escrita o un filtro activo brota del borde superior derecho una burbuja oscura conectada (con una gota de unión) que dice «4 resultados» en tiempo real y lleva un «×» de 44 px de área táctil que limpia búsqueda y filtro. Entra con `translateY` + `scale` desde su base en 260 ms con resorte; el campo reserva sitio a la derecha para que el texto no pase bajo ella. Oculta, es `inert`.
+3. **Deslizar para confirmar** (`DeslizadorConfirmar`, carrito): sustituye al botón «Confirmar reserva» y es la única acción principal del carrito. Píldora oscura de 56 px con un tirador blanco de 48 px. El tirador sigue al dedo o al ratón 1:1 (sin transición, sin re-render) y se estira un poco al arrastrar; detrás, una estela líquida en Rojo USFQ lo sigue con `clip-path`. Más allá de los extremos cede con resistencia (sin topes secos). Pasado el 80 % el texto cambia a «Suelta para confirmar»; al soltar (o con un impulso rápido pasado el 40 %) completa con resorte, si no vuelve. Al enviar, la cápsula queda llena con «✓ Reserva enviada» y micro-burbujas. Mientras no hay horario válido o hay conflictos queda en su sitio atenuada (sin saltos de layout). Teclado: Enter o Espacio sobre el tirador.
+4. **Mantener presionado** (`BotonMantener`): para acciones destructivas: cancelar una reserva (Mis reservas, sin diálogo: el gesto es la confirmación), rechazar y cancelar en los diálogos del administrador y quitar un contacto de Seguridad. Una onda en Rojo USFQ avanza de izquierda a derecha durante 1,1 s en `linear` (representa tiempo) con el porcentaje escrito; es una copia del botón recortada con `clip-path`, así el texto blanco sobre rojo mantiene 4,8:1 en cualquier punto. En los últimos 300 ms tiembla ±1 px. Si se suelta antes, retrocede con resorte; al 100 % ejecuta la acción, muestra «✓ Cancelado», «✓ Rechazado» o «✓ Quitado» con micro-burbujas, y luego se actualiza la vista: en Mis reservas, tras 350 ms la tarjeta pasa a «Cancelada» sin recargar (la lista se refresca por detrás, sin esqueletos); en el administrador, el diálogo o la fila se cierran 0,7 s después. Si la acción falla, vuelve a reposo y el error se muestra en el banner. Teclado: mantener Enter o Espacio.
+5. **Copia líquida** (`BotonCopiar`): el código de la reserva (Mis reservas y la pantalla de éxito del carrito) y el correo institucional del estudiante (bandeja y entregas del administrador) son píldoras claras con el icono de copiar. Al copiar, el icono se convierte en un check que se dibuja, una mini-píldora oscura «Copiado al portapapeles» sube con resorte y se desvanece, y vuelve a reposo a los 1,6 s. Sin API del portapapeles (http local) usa un respaldo.
+
+**Accesibilidad:** todos los textos ≥ 14 px; áreas táctiles de 44 px; los anuncios van por `role="status"` (los efectos son `aria-hidden`); el deslizador y mantener explican su uso con `aria-describedby`. **Con `prefers-reduced-motion`:** sin resortes, sin empujones, sin temblor, sin burbujas ni flotantes; el deslizador se confirma con un clic (sigue fijo en el carrito, atenuado mientras el horario no es válido) y mantener presionado se reemplaza por una confirmación estándar (`window.confirm` con la pregunta concreta, p. ej. «¿Rechazar la solicitud R-00011?»): un toque accidental nunca cancela, rechaza ni quita nada; la burbuja del buscador solo aparece por opacidad.
 
 ### Campos de formulario
 
@@ -306,7 +349,7 @@ Todos usan solo variables. Toda lista, formulario o acción tiene los cuatro est
 - El catálogo no tiene formularios arriba. **Fecha de retiro, hora de retiro, fecha de devolución, hora de devolución y duración** («Menos de un mes» o «Durante el semestre») viven en el bloque **«Fecha y horario»** del carrito (panel aparte que entra desde la derecha, hoja en el celular), separado de los ítems por una línea fina. Fechas en rejilla de dos columnas; la duración ocupa el ancho completo.
 - Mismas reglas de siempre: lunes a viernes, 8:00–17:20 hora de Quito (D6), retiro no en el pasado, devolución posterior al retiro y «Menos de un mes» hasta 31 días. El error se muestra debajo con el mensaje de qué arreglar.
 - Con un horario válido se consulta la disponibilidad (`GET /api/availability`) y el catálogo pasa a mostrar lo libre en ese horario. Cada ítem del carrito que choca se marca en rojo suave (`--estado-error-fondo`, borde `--estado-error`) con «No disponible en ese horario.», y arriba del botón aparece el aviso para cambiar la hora o quitarlo.
-- **«Confirmar reserva»**, el único botón rojo del carrito, se habilita solo con horario válido, la disponibilidad ya consultada y ningún ítem en conflicto. Al enviar, el servidor vuelve a validar (`POST /api/reservations/validate`) antes de crear la reserva.
+- **«Desliza para confirmar reserva»**, la única acción principal del carrito, se habilita solo con horario válido, la disponibilidad ya consultada y ningún ítem en conflicto. Al enviar, el servidor vuelve a validar (`POST /api/reservations/validate`) antes de crear la reserva.
 
 ### Catálogo
 
@@ -334,9 +377,9 @@ Diálogo de vidrio (`--vidrio-denso`, `blur(16px) saturate(180%)`), de 560 px de
 
 - **Foto grande** en panel blanco 16:10 de borde a borde; debajo, categoría, nombre, pastilla de disponibilidad con «n de m disponibles», descripción técnica y, si aplica, la nota de mantenimiento en `--estado-aviso` (D15).
 - **Ítem numerado (D16): «Elige el número de dispositivo»**, una fila por unidad (nombre y S/N). La elegida lleva borde `--estado-ok`, fondo `--estado-ok-fondo` y un check; las ocupadas o en el carrito, deshabilitadas con «No disponible».
-- **Ítem con stock: «Cantidad»** con control − / + en pastilla de botones de 44 px, entre 1 y las unidades libres. La unidad se asigna automáticamente.
+- **Ítem con stock: «Cantidad»** con el stepper de la píldora óptica (− | cantidad · disponible | +, botones de 44 px), entre 1 y las unidades libres. La unidad se asigna automáticamente.
 - **Kits:** la línea «Incluye: 2× …».
-- **Un solo botón primario rojo, «Agregar al carrito»**, pegado abajo del diálogo para que no se pierda al desplazarse. Si el usuario no puede reservar (espacio y no es profesor, o perfil bloqueado) el botón se reemplaza por la pastilla con el motivo.
+- **Un solo botón primario rojo, «Agregar al carrito»**, pegado abajo del diálogo para que no se pierda al desplazarse. Al pulsarlo muestra «✓ Agregado» 220 ms y luego despega el vuelo a la bolsa. Si el usuario no puede reservar (espacio y no es profesor, o perfil bloqueado) el botón se reemplaza por la pastilla con el motivo.
 
 ### Barra superior y login
 
@@ -374,25 +417,25 @@ Pastilla con icono + texto, 14 px 600, fondo y texto de la tabla de estados. Nun
 ### Carrito
 
 - Es una página de revisión, **«Revisa tu carrito.»**: filas grandes con foto, nombre, unidad («Dispositivo 3») o control de cantidad, y el enlace «Quitar». Sin límite de ítems.
-- **Carrito aparte:** el catálogo no tiene columna de carrito. La bolsa de la barra superior lleva una insignia blanca con el número de ítems y abre el panel lateral (hoja en el celular); por dentro es el mismo `CartPanel` con «Fecha y horario» y «Confirmar reserva». En el celular, mientras hay ítems, una barra de vidrio flotante (`--vidrio-denso`, radio `--radio-mosaico`, separada 12 px de los bordes y respetando el área segura) dice «2 equipos en tu carrito · Se liberan en 1 hora si no envías» con «Revisar».
+- **Carrito aparte:** el catálogo no tiene columna de carrito. La bolsa de la barra superior lleva una insignia blanca con el número de ítems y abre el panel lateral (hoja en el celular); por dentro es el mismo `CartPanel` con «Fecha y horario» y «Desliza para confirmar reserva». En el celular, mientras hay ítems, una barra de vidrio flotante (`--vidrio-denso`, radio `--radio-mosaico`, separada 12 px de los bordes y respetando el área segura) dice «2 equipos en tu carrito · Se liberan en 1 hora si no envías» con «Revisar».
 - **Caducidad (D11):** cada fila dice cuándo se libera («Se libera en 52 min»); en los últimos 10 minutos se vuelve una pastilla de aviso.
-- **Debajo de los ítems:** el bloque «Fecha y horario» (ver «Horario dentro del carrito»), el motivo «(opcional)» y el botón primario «Confirmar reserva».
+- **Debajo de los ítems:** el bloque «Fecha y horario» (ver «Horario dentro del carrito»), el motivo «(opcional)» y **«Desliza para confirmar reserva»** (ver «Píldora óptica»), que sustituye al botón primario.
 - **Vacío:** «Tu carrito está vacío. Abre un equipo del catálogo para agregarlo.» (el bloque de horario sigue visible para elegirlo antes). **Conflicto:** si un ítem no está libre en el horario elegido, su fila se marca con «No disponible en ese horario.» y se ofrece quitarlo o cambiar la hora.
-- **Éxito al enviar:** pantalla con un sello verde, el mensaje «Tu orden está siendo procesada, espera la aprobación», el número de la solicitud y la línea «Te avisaremos por correo y aquí».
+- **Éxito al enviar:** pantalla con un sello verde, el mensaje «Tu orden está siendo procesada, espera la aprobación», el número de la solicitud (píldora de copia líquida) y la línea «Te avisaremos por correo y aquí». Encima, el deslizador lleno con «✓ Reserva enviada».
 
 ### Mis reservas (seguimiento)
 
 - Pestañas segmentadas «Activas y recientes» e «Historial».
 - Cada reserva es una tarjeta de pedido: código, etiqueta de estado, rango de fechas, miniaturas de los ítems y una **línea de pasos** En revisión → Aprobada → Retirada → Devuelta. Los pasos cumplidos llevan un punto negro con check; el actual, un anillo `--color-primario` y la palabra «Ahora».
 - Sobre los pasos, una frase que dice qué sigue: «Retira el martes 8 de diciembre a las 10:00 en la bodega.» Rechazada, Cancelada y Vencida explican el motivo sin culpar.
-- **Cancelar** (hasta 1 h antes del inicio) es un enlace en `--estado-error` con confirmación.
+- **Cancelar** (hasta 1 h antes del inicio): botón «Mantén para cancelar» (ver «Píldora óptica»); el gesto es la confirmación, sin diálogo. El código de la reserva es una píldora de copia líquida.
 - **Calificar el servicio** (reserva devuelta): en línea, dentro de la tarjeta, con cinco estrellas de 44 px (`role="radio"`, `aria-checked`), comentario opcional y «Enviar». Sin modal.
 - **Calificación recibida:** en cuanto el administrador califica la devolución, la tarjeta muestra «Calificación que recibiste» con estrellas, puntuación `N/5` y el comentario. Después de calificar, se muestra también «Tu calificación del servicio».
 
 ### Panel del administrador
 
 - Barra superior roja (sin bolsa de carrito). **Encabezado editorial en dos tonos**, el mismo de la tienda: «**Administración.** Gestión de inventario, solicitudes y préstamos.» y, a la derecha, «Solicitudes en revisión» con la cifra real y «3 solicitudes esperan tu revisión.».
-- Las pestañas de la subnavegación y todos los botones se reducen al 97 % en 120 ms al presionar (`--duracion-presion`, `--escala-presion`). Los diálogos de rechazar, confirmar cancelación, bloquear y calificar usan `Dialogo`: entran con su velo, salen en 160 ms (también al confirmar) y se cierran con Escape o tocando fuera.
+- Las pestañas de la subnavegación y todos los botones se reducen al 97 % en 120 ms al presionar (`--duracion-presion`, `--escala-presion`). Los diálogos de rechazar, confirmar cancelación, bloquear y calificar usan `Dialogo`: entran con su velo, salen en 160 ms (también al confirmar) y se cierran con Escape o tocando fuera. Rechazar y cancelar se confirman con «Mantén para rechazar» / «Mantén para cancelar», y quitar un contacto de Seguridad con «Mantén para quitar»; el correo de cada estudiante es una píldora de copia líquida.
 - **Pestañas segmentadas:** Bandeja (con contador rojo de solicitudes en revisión), Entregas, Inventario, Usuarios y Reportes.
 - **Bandeja:** cada solicitud es un mosaico en tres columnas: persona (avatar, nombre y correo), solicitud (código, estado, fechas, hace cuánto llegó, ítems con miniatura y cantidad «×3», motivo) y acciones: «Aprobar» (botón oscuro), «Modificar» (secundario) y «Rechazar» (enlace en `--estado-error`).
 - **Modificar el carrito:** abre en el mismo mosaico, por cada ítem, un control − / + entre 1 y la cantidad pedida y el enlace «Quitar». Así se puede bajar 3 micrófonos a 2 sin quitar el ítem. «Guardar cambios» y «Descartar» cierran la edición.
