@@ -98,7 +98,8 @@ Interlineado 1,55 en el cuerpo (1,1 en h1, 1,3 en h3). Los títulos llevan espac
 | `--espacio-8` | 72 px (56 px en móvil) | Entre secciones grandes de una pantalla |
 
 - **Radios:** `--radio-pastilla` 999 px (botones, pastillas de hora, chips, etiquetas de estado); `--radio-control` 8 px (opciones de controles segmentados); `--radio-tarjeta` 12 px (campos y modales); `--radio-mosaico` 18 px (resúmenes, tarjetas de pedido, tablas, cajas de la tira de categorías); `--radio-tienda` 28 px (tarjetas de las estanterías y de la rejilla del catálogo). Los mosaicos de día y de dispositivo usan 14 px. La pastilla blanca del logotipo usa `--radio-pastilla`.
-- **Sombras de la tienda:** las tarjetas del catálogo son blanco puro (sin vidrio) con `--sombra-tienda` (`0 4px 24px`, Negro USFQ al 4 %) y, al pasar el ratón, `--sombra-tienda-hover` (`0 12px 32px`, al 8 %).
+- **Sombras de la tienda:** las tarjetas del catálogo son de vidrio (ver «Liquid Glass») con `--sombra-vidrio-tarjeta` (`0 10px 22px -10px`, Negro USFQ al 10 %): corta, sin halo hacia los lados (llega 12 px por los lados y 22 px abajo). Las cajas de categoría y otras superficies blancas usan `--sombra-tienda` (`0 4px 24px`, al 4 %) y `--sombra-tienda-hover` (`0 12px 32px`, al 8 %).
+- **Estanterías transparentes:** el carril (`.estante-pista`) no tiene fondo, sombra ni máscara: las tarjetas flotan sobre las partículas. Su relleno (16 px a los lados, 32 px abajo, compensado con margen negativo) es más ancho que la sombra de la tarjeta, porque un carril con `overflow` recorta lo que sobresale: con la sombra de 56 px de `GlassCard` ese recorte dibujaba un rectángulo gris alrededor de cada fila.
 - **Sombras:** elevaciones sutiles con Negro USFQ, nunca bordes pesados: `--sombra-elevada` (`0 1px 2px` al 4 % + `0 8px 24px -4px` al 6 %) en reposo y `--sombra-elevada-hover` al pasar el cursor sobre un mosaico. Las superficies de vidrio usan `--sombra-vidrio` (= `--sombra-elevada`) junto con `--vidrio-brillo`. Fuera de eso se separa con espacio y bordes de 1 px.
 - **Movimiento:** dos curvas y tres duraciones. `--curva-entrada` (`cubic-bezier(0.22, 1, 0.36, 1)`) para entradas y hover; `--curva-panel` (`cubic-bezier(0.32, 0.72, 0, 1)`) para modales, hojas e indicadores que se deslizan. `--duracion-corta` 180 ms (botones, colores), `--duracion-media` 320 ms (hover, pestañas, estados), `--duracion-larga` 480 ms (entradas). Además, `--duracion-presion` 120 ms con `--escala-presion` 0,97 para el feedback al presionar y `--duracion-salida` 160 ms para cerrar diálogos (cerrar siempre es más rápido que abrir). Solo se animan `transform` y `opacity` (y el color de las pastillas al cambiar de estado). Con `prefers-reduced-motion` nada se desplaza ni escala: los cambios de color y opacidad duran 150 ms y las animaciones se omiten.
 - **Área táctil:** todo elemento interactivo mide al menos 44 × 44 px.
@@ -152,29 +153,48 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 
 ### Liquid Glass (WebGL2)
 
-Vidrio real dibujado en la GPU con la librería [`bilalgursen/liquid-glass`](https://github.com/bilalgursen/liquid-glass) (MIT), copiada sin cambios en `client/src/components/liquid-glass/` con su `LICENSE`. Cada pieza copia lo que tiene detrás (incluido el canvas de partículas), lo esmerila, lo tiñe de blanco y dobla el canto como una lente. Depende de `@ui-sdk/core` y `@ui-sdk/react` (versión exacta `0.1.0-beta.13`).
+Vidrio real dibujado en la GPU con la librería [`bilalgursen/liquid-glass`](https://github.com/bilalgursen/liquid-glass) (MIT), copiada en `client/src/components/liquid-glass/` con su `LICENSE`. Tiene **un solo cambio local**, marcado en `glass-layer.tsx`: el atributo `data-glass-pausa` en el host congela la copia en vivo sin desmontar el vidrio (cambiar la prop `live` lo desmonta y la tarjeta parpadea en blanco). Cada pieza copia lo que tiene detrás (incluido el canvas de partículas), lo esmerila, lo tiñe de blanco y dobla el canto como una lente. Depende de `@ui-sdk/core` y `@ui-sdk/react` (versión exacta `0.1.0-beta.13`).
 
 | Pieza | Componente | Dónde |
 |---|---|---|
-| Tarjeta | `GlassCard` (`.tarjeta-vidrio`) | Tarjetas de la tienda (estanterías y rejilla), estáticas; tarjeta del login con `live` (las partículas se mueven detrás) |
+| Tarjeta de producto | `TarjetaVidrio` (`components/TarjetaVidrio.tsx`, sobre `GlassLayer`; `.tarjeta-vidrio`) | Tarjetas de la tienda (estanterías y rejilla), **en vivo** |
+| Tarjeta del login | `GlassCard live` | Login |
 | Botón principal | `GlassButton material="tinted"` (`.boton-vidrio-primario`) | «Iniciar sesión», «Enviar enlace de recuperación» y «Agregar al carrito». El vidrio toma el Rojo USFQ del botón como color |
 | Buscador | `GlassInput` (`.buscador-vidrio`) | Catálogo |
 | Deslizar para confirmar | `GlassSlideToConfirm` (`.deslizador-vidrio`) | Carrito: única acción principal |
 
 - **Un solo motor:** todas las piezas comparten un único contexto WebGL2 (`getGlassEngine()`, un singleton). No hace falta envolver la app en un proveedor. Medido: 1 contexto creado y 0 pérdidas en toda la sesión.
-- **Solo lo visible:** el motor dibuja cada pieza solo mientras está en pantalla (`IntersectionObserver` propio). Las tarjetas del catálogo no son `live`: copian el fondo al aparecer y al cambiar de tamaño, no en cada fotograma. Con `live`, cada tarjeta repintaba el DOM de detrás en cada fotograma y el scroll caía a 72 FPS (p95 28 ms).
+- **Tarjeta de producto en vivo (`TarjetaVidrio`):** cada fotograma copia el canvas de partículas que tiene detrás y lo pasa por una lente de canto redondo, así las partículas rojas y negras se doblan, se amplían y se separan en color al cruzar la tarjeta.
+
+  | Parte | Valor |
+  |---|---|
+  | Tinte | Blanco al 50 % (`--color-superficie` antes del primer fotograma y sin WebGL2) |
+  | Lente | `bendMode: 'bezel'`: bisel del 20 % de media tarjeta, refracción 2,2, separación de color 0,7, centro ampliado ×1,06, saturación 1,35 |
+  | Luz | Solo la línea de luz del canto (`rimShine` 0,6) y un Fresnel al 25 %. Sin sombreado interior, cáustica ni reflejo superior: con ellos la cara quedaba gris azulada |
+  | Sombra | CSS, `--sombra-vidrio-tarjeta` en `::after` (el motor quita la `box-shadow` del host al dibujar) |
+
+- **Qué se copia:** solo el canvas de partículas (`except="#root > :not(.fondo-dinamico)"` deja fuera el resto de la app). Copiar el DOM completo en cada fotograma hundía el scroll a 72 FPS.
+- **Qué tarjetas van en vivo** (controlador en `TarjetaVidrio.tsx`, un `IntersectionObserver` para todas):
+  - Las que tienen al menos la mitad a la vista, hasta 8 en escritorio (≥ 768 px) y 2 en el celular. Las que están fuera de pantalla, asoman por el borde o quedan en un estante desplazado no se copian.
+  - Mientras la página o un estante se desplazan, ninguna: viajan con la página como vidrio quieto y vuelven a ir en vivo 150 ms después del último scroll.
+  - Tope adaptativo: si con tarjetas en vivo la página baja de 55 FPS dos segundos seguidos, el número de tarjetas vivas se reduce a la mitad (hasta 0); tras 10 s buenos sube de una en una. Un equipo débil se queda con el vidrio estático.
+  - Con `prefers-reduced-motion`, ninguna.
+- **Sin reflejo del entorno en el canto** (`mirror: 0`): en vivo, el motor fotografiaba lo que rodea a cada tarjeta y lo comparaba en la CPU en cada fotograma; era el mayor coste y sobre un fondo casi blanco no se ve.
+- **Solo lo visible:** además, el motor dibuja cada pieza solo mientras está en pantalla (`IntersectionObserver` propio).
 - **Antes del primer fotograma y sin WebGL2:** cada pieza conserva su fondo CSS (blanco en las tarjetas, Rojo USFQ en el botón). Cuando el vidrio ya dibujó, la librería marca `data-glass-ready` y quita ese fondo.
 - **Tailwind solo para la librería:** la librería escribe sus estilos con clases de Tailwind v4. `styles/liquid-glass.css` carga solo el tema y las utilidades (sin preflight), escanea únicamente `components/liquid-glass/` y `lib/clasesVidrio.ts`, y añade un reinicio mínimo para el `input` y los botones de la librería. Los colores de la app que la librería necesita (relleno del deslizador, texto de ayuda) van en `lib/clasesVidrio.ts` como clases con tokens (`bg-(--color-primario)`), nunca con hexadecimales.
 - **El canto no ensancha la página:** cada vidrio se dibuja en un canvas un poco más grande que su elemento (para la sombra y la hinchazón). `#root` lleva `overflow-x: clip` para que ese margen no cree scroll horizontal en el celular. `clip` no crea un contenedor de scroll, así `position: sticky` sigue funcionando.
 - **Fotos:** las de producto suelen tener fondo blanco; sobre el vidrio se multiplican (`mix-blend-mode: multiply`) para que ese blanco se funda con el cristal en vez de verse como un recuadro.
 - **Sin elevación al pasar el ratón** en las tarjetas de vidrio: el vidrio ya responde a lo que tiene detrás y moverlo obligaría a volver a copiar el fondo.
+- **Fotos sin recuadro:** la foto no tiene panel propio y se multiplica con el vidrio; el blanco de la imagen queda a 1 nivel (de 255) del vidrio que la rodea.
 - **Bisel de superficies sólidas:** las cajas de categoría y el canto del carrito aparte siguen siendo blancos sólidos con `--cristal-bisel` / `--cristal-bisel-activo` (la elegida con reflejo superior de 3 px).
 - **Movimiento reducido:** la librería respeta `prefers-reduced-motion`. El vidrio se dibuja igual, sin ondas ni brillo que recorre el texto.
 - **Contraste (medido en vivo, Edge, 1280 y 390 px):** se oculta el texto, se captura el vidrio real y se toma el píxel más oscuro detrás de cada línea.
 
   | Texto | Peor caso |
   |---|---|
-  | Gris `#5C5F62` en las tarjetas del catálogo | 6,32:1 |
+  | Gris `#5C5F62` en las tarjetas del catálogo en vivo | 5,39:1 (celular), 5,45:1 (escritorio) |
+  | Negro `#231F20` en las tarjetas del catálogo en vivo | 13,79:1 |
   | Login (titular, ayuda, enlace) | 5,76:1 |
   | Texto blanco en «Iniciar sesión» y «Agregar al carrito» | 5,21:1 |
   | Instrucción del deslizador (también deshabilitado) | 6,10:1 |
@@ -185,10 +205,16 @@ Vidrio real dibujado en la GPU con la librería [`bilalgursen/liquid-glass`](htt
   | Situación | FPS (p95 del fotograma) |
   |---|---|
   | Login en escritorio y en el celular | 144 (7 ms) |
-  | Catálogo en reposo | 144 (7 ms) |
-  | Catálogo con scroll, escritorio | 129 (7,1 ms) |
-  | Catálogo con scroll, celular (390 px, densidad 3) | 142 (7 ms) |
-  | Celular con la CPU 4 veces más lenta | 144 (7 ms) |
+  | Catálogo en reposo con tarjetas en vivo, escritorio (4 vivas) | 144 (7,1 ms) |
+  | Catálogo con scroll vertical, escritorio | 114 (14 ms) |
+  | Estante desplazándose, escritorio | 130 (13,9 ms) |
+  | Catálogo en reposo con tarjeta en vivo, celular (390 px, densidad 3) | 144 (7,1 ms) |
+  | Catálogo con scroll vertical, celular | 138 (7,1 ms) |
+  | Estante desplazándose, celular | 144 (7,1 ms) |
+  | Celular con la CPU 4 veces más lenta, en reposo con una tarjeta en vivo | 64 |
+  | Celular con la CPU 4 veces más lenta, con scroll (ninguna en vivo) | 51 |
+
+  Una sola tarjeta en vivo cuesta entre 30 y 40 FPS con la CPU 4 veces más lenta (72–89 pausadas, 40–53 en vivo), de ahí el tope adaptativo. Se cuentan las copias del canvas de partículas por fotograma: 2 en escritorio con 4 tarjetas vivas (una copia cada dos fotogramas a 144 Hz) y 0 durante el scroll. Un solo contexto WebGL2, sin pérdidas.
 
 ## Tokens en CSS
 
@@ -253,6 +279,7 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --radio-tienda: 28px;
   --sombra-tienda: 0 4px 24px rgba(35, 31, 32, 0.04);
   --sombra-tienda-hover: 0 12px 32px rgba(35, 31, 32, 0.08);
+  --sombra-vidrio-tarjeta: 0 10px 22px -10px rgba(35, 31, 32, 0.1);
   --texto-hero: clamp(2rem, 4.5vw, 3rem);
   --texto-nombre-tienda: 1.375rem;
   --texto-login: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
@@ -409,7 +436,7 @@ No hay estantería «Lo más pedido» mientras no exista un conteo real de reser
 
 ### Tarjeta de la tienda (ítem o espacio)
 
-Tarjeta de **Liquid Glass** (`GlassCard`, `.tarjeta-vidrio`: vidrio esmerilado WebGL2 que dobla el canto; las fotos se multiplican con el vidrio; sin elevación al pasar el ratón) con `--radio-tienda` (28 px) y `--sombra-tienda`. Jerarquía invertida: arriba a la izquierda la **categoría** en mayúsculas (14 px 600, `--color-texto-secundario`), debajo el **nombre** (22 px 600, hasta tres líneas) y la insignia cuando aplica; la **mitad inferior es la foto** centrada con aire alrededor (`object-fit: contain`). Todo la tarjeta es un botón que abre el detalle («Ver detalles de …» para lectores de pantalla); el flujo D2 no cambia. En las estanterías mide entre 232 y 280 px de ancho; alto mínimo 380 px (340 px bajo 640 px).
+Tarjeta de **Liquid Glass en vivo** (`TarjetaVidrio`, `.tarjeta-vidrio`: lente WebGL2 que dobla y amplía las partículas que pasan por detrás; las fotos se multiplican con el vidrio; sin elevación al pasar el ratón) con `--radio-tienda` (28 px) y `--sombra-vidrio-tarjeta`. Jerarquía invertida: arriba a la izquierda la **categoría** en mayúsculas (14 px 600, `--color-texto-secundario`), debajo el **nombre** (22 px 600, hasta tres líneas) y la insignia cuando aplica; la **mitad inferior es la foto** centrada con aire alrededor (`object-fit: contain`). Todo la tarjeta es un botón que abre el detalle («Ver detalles de …» para lectores de pantalla); el flujo D2 no cambia. En las estanterías mide entre 232 y 280 px de ancho; alto mínimo 380 px (340 px bajo 640 px).
 
 - **Insignia mínima** debajo del nombre, solo cuando aplica: «No disponible» (sin unidades libres, o ocupado en el horario del carrito) o «Solo profesores» con candado en los espacios, para estudiantes (D17).
 - **Sin foto:** icono de la categoría sobre el panel blanco, nunca una imagen inventada.

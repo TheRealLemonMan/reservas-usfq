@@ -73,7 +73,7 @@ import { CartPanel } from './CartPanel';
 import { MyReservationsView } from './MyReservationsView';
 import { InventoryStatusPill } from './StatusPill';
 import { ItemDetailModal } from './ItemDetailModal';
-import { GlassCard } from './liquid-glass/glass-card';
+import { TarjetaVidrio } from './TarjetaVidrio';
 import { GlassInput } from './liquid-glass/glass-input';
 import { BUSCADOR_ANCHO, BUSCADOR_TEXTO } from '../lib/clasesVidrio';
 import { ScheduleFields, type ScheduleValue } from './ScheduleFields';
@@ -595,12 +595,11 @@ export function StudentDashboard({
   // Tarjeta de la tienda: categoría y nombre arriba, la foto limpia abajo; abre el detalle (D2)
   function renderTarjeta(card: Tarjeta, index?: number) {
     const imgBroken = !card.imageUrl || brokenImages[card.key];
-    // GlassCard (Liquid Glass, live): solo las tarjetas a la vista se dibujan (IntersectionObserver del motor);
-    // su canto dobla las partículas que pasan por detrás. El botón de dentro ocupa toda la tarjeta.
+    // Liquid Glass vivo (TarjetaVidrio): solo las tarjetas a la vista se dibujan (IntersectionObserver del
+    // motor); su canto dobla y amplía las partículas que pasan por detrás. El botón de dentro ocupa toda la tarjeta.
     return (
-      <GlassCard
+      <TarjetaVidrio
         key={card.key}
-        className="tarjeta-vidrio"
         style={index !== undefined ? ({ '--n': Math.min(index, 11) } as CSSProperties) : undefined}
       >
         <button
@@ -634,7 +633,7 @@ export function StudentDashboard({
             )}
           </span>
         </button>
-      </GlassCard>
+      </TarjetaVidrio>
     );
   }
 
