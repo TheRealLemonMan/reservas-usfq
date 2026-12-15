@@ -15,6 +15,8 @@ interface TopBarProps {
   /** Solo estudiantes y profesores: bolsa con el número de ítems de la reserva actual */
   cartCount?: number;
   onOpenCart?: () => void;
+  /** Al tocar el logotipo: vuelve al inicio de la vista principal (catálogo o bandeja) */
+  onHome?: () => void;
 }
 
 export function TopBar({
@@ -27,6 +29,7 @@ export function TopBar({
   onLogout,
   cartCount = 0,
   onOpenCart,
+  onHome,
 }: TopBarProps) {
   const t = translations[lang];
   const [bellOpen, setBellOpen] = useState(false);
@@ -42,12 +45,18 @@ export function TopBar({
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <div className="brand-group">
-          <div className="usfq-logo-box" aria-label="USFQ">
-            USFQ
-          </div>
-          <div className="brand-title">{t.brand}</div>
-        </div>
+        {/* Logotipo oficial en pastilla blanca: el rojo del dragón no puede ir sobre la barra roja */}
+        <a
+          className="marca-logo"
+          href="/"
+          onClick={(e) => {
+            if (!onHome) return;
+            e.preventDefault();
+            onHome();
+          }}
+        >
+          <img src="/LogoBodegaCOCOA2.png" alt={t.brandLogoAlt} width={591} height={112} decoding="async" />
+        </a>
 
         <div className="topbar-actions">
           {profile && (

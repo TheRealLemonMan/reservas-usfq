@@ -97,7 +97,7 @@ Interlineado 1,55 en el cuerpo (1,1 en h1, 1,3 en h3). Los títulos llevan espac
 | `--espacio-7` | 48 px | Margen de página en escritorio |
 | `--espacio-8` | 72 px (56 px en móvil) | Entre secciones grandes de una pantalla |
 
-- **Radios:** `--radio-pastilla` 999 px (botones, pastillas de hora, chips, etiquetas de estado); `--radio-control` 8 px (opciones de controles segmentados); `--radio-tarjeta` 12 px (campos y modales); `--radio-mosaico` 18 px (resúmenes, tarjetas de pedido, tablas, cajas de la tira de categorías); `--radio-tienda` 28 px (tarjetas de las estanterías y de la rejilla del catálogo). Los mosaicos de día y de dispositivo usan 14 px. Las píldoras de enlaces rápidos usan `--radio-pastilla`.
+- **Radios:** `--radio-pastilla` 999 px (botones, pastillas de hora, chips, etiquetas de estado); `--radio-control` 8 px (opciones de controles segmentados); `--radio-tarjeta` 12 px (campos y modales); `--radio-mosaico` 18 px (resúmenes, tarjetas de pedido, tablas, cajas de la tira de categorías); `--radio-tienda` 28 px (tarjetas de las estanterías y de la rejilla del catálogo). Los mosaicos de día y de dispositivo usan 14 px. La pastilla blanca del logotipo usa `--radio-pastilla`.
 - **Sombras de la tienda:** las tarjetas del catálogo son blanco puro (sin vidrio) con `--sombra-tienda` (`0 4px 24px`, Negro USFQ al 4 %) y, al pasar el ratón, `--sombra-tienda-hover` (`0 12px 32px`, al 8 %).
 - **Sombras:** elevaciones sutiles con Negro USFQ, nunca bordes pesados: `--sombra-elevada` (`0 1px 2px` al 4 % + `0 8px 24px -4px` al 6 %) en reposo y `--sombra-elevada-hover` al pasar el cursor sobre un mosaico. Las superficies de vidrio usan `--sombra-vidrio` (= `--sombra-elevada`) junto con `--vidrio-brillo`. Fuera de eso se separa con espacio y bordes de 1 px.
 - **Movimiento:** dos curvas y tres duraciones. `--curva-entrada` (`cubic-bezier(0.22, 1, 0.36, 1)`) para entradas y hover; `--curva-panel` (`cubic-bezier(0.32, 0.72, 0, 1)`) para modales, hojas e indicadores que se deslizan. `--duracion-corta` 180 ms (botones, colores), `--duracion-media` 320 ms (hover, pestañas, estados), `--duracion-larga` 480 ms (entradas). Además, `--duracion-presion` 120 ms con `--escala-presion` 0,97 para el feedback al presionar y `--duracion-salida` 160 ms para cerrar diálogos (cerrar siempre es más rápido que abrir). Solo se animan `transform` y `opacity` (y el color de las pastillas al cambiar de estado). Con `prefers-reduced-motion` nada se desplaza ni escala: los cambios de color y opacidad duran 150 ms y las animaciones se omiten.
@@ -270,6 +270,11 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --texto-login: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
   --sombra-cajon: -16px 0 48px rgba(35, 31, 32, 0.12);
   --area-tactil: 44px;
+  --logo-pastilla-alto: 38px;
+
+  /* Pie de página */
+  --pie-fondo: rgba(255, 255, 255, 0.8);
+  --pie-borde: rgba(35, 31, 32, 0.08);
 
   /* Movimiento */
   --curva-entrada: cubic-bezier(0.22, 1, 0.36, 1);
@@ -415,8 +420,8 @@ Estructura editorial de tienda, de arriba abajo:
 1. **Encabezado en dos tonos** (`.tienda-hero`, relleno 48 px arriba y 32 px abajo desde 768 px): a la izquierda el `h1` «**Reservas.** El equipo profesional que necesitas para tu proyecto.», con la primera frase en `--color-texto` y el resto en `--color-texto-secundario` (`--texto-hero`, 600). A la derecha, separado por una línea `--color-borde`, el bloque de asistencia: «Horario de atención», «Lun–Vie · 8:00–17:20», cuántas reservas activas tiene el usuario (en revisión, aprobadas o retiradas, contadas de sus datos reales) y el enlace «Mis reservas». En el celular el bloque va debajo del titular en dos líneas.
 2. **Tira de categorías** (`.tira-categorias`): fila desplazable sin barra visible. Cada categoría es una caja blanca de 72 × 72 px (`--radio-mosaico`, `--cristal-bisel` y `--sombra-tienda`) con su icono y la etiqueta debajo en 14 px 600. «Todos» primero, luego **las categorías reales de la base de datos** (no una lista fija), y al final Kits y Espacios. La elegida lleva un contorno de 2 px `--color-texto`, el reflejo superior marcado de `--cristal-bisel-activo` y la etiqueta en negro (`aria-pressed`). Debajo, el buscador.
 3. **Vista general («Todos», sin búsqueda): estanterías horizontales.** Cada una tiene un titular en dos tonos (`--texto-titular`, 600) y un carril con `scroll-snap`: como máximo **cinco estanterías curadas**: «Disponibles ahora. *Listos para tu próximo proyecto.*» (o «Libres en tu horario.» cuando el carrito ya tiene horario), «Cámaras.» (categorías cuyo nombre contiene «cámara»), «Óptica y Grip.» (óptica, grip y trípodes), «Kits.» y «Espacios.». Una estantería sin ítems no se muestra; cada categoría suelta se abre desde la tira o el buscador. Flechas circulares `<` / `>` de 44 px en vidrio `--vidrio-denso` con `blur(12px)`, solo con ratón.
-4. **Al elegir una categoría, un enlace rápido o buscar: rejilla limpia** de las mismas tarjetas (`repeat(auto-fill, minmax(232px, 1fr))`) con el titular «Cámaras. *2 resultados.*».
-5. **Enlaces rápidos** al pie, tras una línea fina: píldoras de contorno (`border: 1px solid --color-texto`, `--radio-pastilla`, relleno 10 × 20 px, 14 px 600, 44 px de alto) para «Disponibles ahora», «Estudios de TV (profesores)», «Mis reservas activas» y «Reglamento de préstamo». Al pasar el ratón (o abierta) la píldora se rellena de negro. El reglamento se despliega debajo con las reglas reales del PRD (horario D6, carrito de 1 h D11, revisión, cancelar hasta 1 h antes, bloqueo de 2 semanas D13, espacios solo para profesores D17).
+4. **Al elegir una categoría o buscar: rejilla limpia** de las mismas tarjetas (`repeat(auto-fill, minmax(232px, 1fr))`) con el titular «Cámaras. *2 resultados.*».
+5. El catálogo termina en la última estantería o rejilla; no hay enlaces sueltos debajo. Los atajos y el reglamento viven en el **pie de página** (ver «Pie de página»).
 
 No hay estantería «Lo más pedido» mientras no exista un conteo real de reservas.
 
@@ -440,9 +445,35 @@ Diálogo de vidrio (`--vidrio-denso`, `blur(16px) saturate(180%)`), de 560 px de
 
 ### Barra superior y login
 
-- **Barra superior** en `--color-primario` sólido, con un borde de luz arriba y una sombra roja suave debajo, texto blanco. Sus botones (notificaciones, bolsa del carrito, idioma, cerrar sesión) son pastillas de vidrio hundido (`--vidrio-hundido`, borde blanco al 34 %), y su anillo de foco es blanco. Contenido: logotipo USFQ con siglas en blanco, «Reservas», enlaces «Tienda» y «Mis reservas» (el actual subrayado), la bolsa del carrito (solo estudiantes y profesores) junto a las notificaciones, con su insignia numérica, y el avatar con iniciales sobre negro. Sin subtítulo.
+- **Barra superior** en `--color-primario` sólido, con un borde de luz arriba y una sombra roja suave debajo, texto blanco. Sus botones (notificaciones, bolsa del carrito, idioma, cerrar sesión) son pastillas de vidrio hundido (`--vidrio-hundido`, borde blanco al 34 %), y su anillo de foco es blanco. Contenido: el **logotipo oficial** (ver «Logotipos»), la bolsa del carrito (solo estudiantes y profesores) junto a las notificaciones, con su insignia numérica, y el avatar con iniciales sobre negro. Sin subtítulo.
 - **Login** en una tarjeta de Cristal Líquido Óptico (`--radio-tienda`, `--sombra-tienda-hover`, 480 px de ancho, con reflejo que sigue al cursor) centrada sobre la luz ambiental: titular en dos tonos «**Reservas USFQ.** El equipo y espacios de COCOA para tus proyectos.» (`--texto-login`, 600), «Inicia sesión con tu cuenta institucional», campos de 44 px con anillo de foco de 3 px, botón primario de ancho completo y el enlace «¿Olvidaste tu contraseña?». El acceso es con correo institucional y contraseña (no hay código de un solo uso). No hay registro abierto (D18).
 - **Subnavegación** (Catálogo, Mis reservas): franja de vidrio bajo la barra roja; la pestaña actual en `--color-enlace` con subrayado de 3 px `--color-primario`.
+
+### Logotipos
+
+Los dos logotipos oficiales de Bodega COCOA viven en `client/public/` como PNG con fondo transparente, recortados al borde del dibujo (los originales de 2720 × 1530 px quedan fuera del repositorio, en `docs/marca/originales/`). Llevan las siglas USFQ con el dragón rojo; nunca el escudo clásico.
+
+| Archivo | Forma | Dónde | Medidas |
+|---|---|---|---|
+| `LogoBodegaCOCOA2.png` (591 × 112 px) | Horizontal: «USFQ \| Bodega COCOA» | Barra superior, en todas las vistas (login incluido) | Pastilla blanca `--color-superficie`, `--radio-pastilla`, alto `--logo-pastilla-alto` (38 px), relleno 5 × 14 px; imagen a 28 px de alto con `object-fit: contain` |
+| `LogoBodegaCOCOA3.png` (438 × 192 px) | Apilado: «USFQ» y «Bodega COCOA» debajo | Primera columna del pie | 64 px de alto como máximo, ancho automático, `object-fit: contain` |
+
+- **Por qué la pastilla:** el dragón es Rojo USFQ y no se lee sobre la barra roja; el blanco le da fondo propio sin recolorear la marca.
+- **Es un enlace** (`alt="USFQ - Bodega COCOA"`, `href="/"`): con sesión vuelve al inicio del catálogo (estudiantes y profesores) o a Solicitudes (administrador) y sube al principio de la página. La pastilla mide 38 px y su área táctil se extiende a 44 px con un pseudo-elemento. Al presionar escala a `--escala-presion`; foco con anillo blanco de 2 px.
+- No se recolorea, no se estira ni se pone sobre fotos. El texto «Bodega COCOA» del logotipo no reemplaza al texto de la interfaz: todo lo que se lee sigue en `translations.ts`.
+
+### Pie de página
+
+Pie editorial (`Footer.tsx`) al final de Catálogo, Mis reservas y Administración. Fondo `--pie-fondo` (blanco al 80 % sobre las partículas), línea superior de 1 px `--pie-borde` (Negro USFQ al 8 %), texto de 14 px en `--color-texto-secundario` y títulos de 14 px 600 en `--color-texto`. Mismo ancho máximo y márgenes que el catálogo (1280 px, 16 px de margen; 48 px desde 1024 px).
+
+1. **Columnas** (tres desde 768 px en proporción 1,4 : 1 : 1 con 48 px de separación; una sola columna apilada en el celular):
+   - **Marca:** `LogoBodegaCOCOA3.png` y «Sistema oficial de préstamo de equipos audiovisuales y espacios académicos — Colegio de Comunicación y Artes Contemporáneas (COCOA), Universidad San Francisco de Quito.» (42 caracteres de ancho como máximo).
+   - **Atención:** «Atención en Bodega — Lunes a viernes, 08:00 a 17:20 (hora de Quito).» y «Ubicación — Campus Cumbayá, Diego de Robles y Vía Interoceánica, Quito – Ecuador.».
+   - **Enlaces** (`<nav>`): estudiantes y profesores ven «Catálogo de equipos» y «Mis reservas»; el administrador, «Solicitudes», «Entregas y devoluciones» e «Inventario». Todos cambian de vista y suben al inicio. El último es «Reglamento de préstamo / Ayuda», que despliega debajo de las columnas, a todo el ancho y tras una línea fina, las reglas reales del PRD (horario D6, carrito de 1 h D11, revisión, cancelar hasta 1 h antes, bloqueo de 2 semanas D13, espacios solo para profesores D17). Los enlaces son texto en `--color-texto` de 44 px de alto, subrayado solo al pasar el ratón; el reglamento abierto va en 600 (`aria-expanded`).
+2. **Línea legal**, tras una línea fina `--pie-borde`: «© 2026 Universidad San Francisco de Quito (USFQ) · Bodega COCOA» a la izquierda y «Creado por MAP» / «Created by MAP» a la derecha, en `--color-texto` 600. En el celular pasan a dos líneas.
+- **Login:** solo la línea legal (`compacto`), con 12 px de relleno vertical; el login también reduce su relleno vertical a 12 px para que la tarjeta y el pie quepan sin scroll a 1280 × 800 y 390 × 844.
+- Bajo 1024 px, si existe la barra flotante del carrito, el pie deja 112 px abajo para no quedar tapado.
+- **Contraste medido** (texto oculto, píxel más oscuro detrás de cada línea, a 1280, 390 y 360 px): el peor caso es el gris `#5C5F62` con 5,4:1 en el login y 6,0:1 en el catálogo.
 
 ### Etiquetas de estado
 

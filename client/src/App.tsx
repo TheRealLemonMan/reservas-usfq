@@ -14,6 +14,7 @@ import { api } from './lib/api.js';
 import { supabase } from './lib/supabase.js';
 import type { Language, MeResponse, NotificationItem } from './types';
 import { AdminDashboard, type AdminTab } from './components/AdminDashboard';
+import { Footer, type EnlacePie } from './components/Footer';
 import { LoginView } from './components/LoginView';
 import { StudentDashboard } from './components/StudentDashboard';
 import { TopBar } from './components/TopBar';
@@ -139,6 +140,31 @@ export function App() {
 
   const isAdmin = me.profile.role === 'admin';
 
+  // Logotipo y enlaces del pie: cambian de vista y suben al inicio
+  function irAlInicio() {
+    const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reducido ? 'auto' : 'smooth' });
+  }
+  function irAEstudiante(tab: 'catalog' | 'reservations') {
+    setStudentTab(tab);
+    irAlInicio();
+  }
+  function irAAdmin(tab: AdminTab) {
+    setAdminTab(tab);
+    irAlInicio();
+  }
+
+  const enlacesPie: EnlacePie[] = isAdmin
+    ? [
+        { etiqueta: t.navAdminInbox, onSelect: () => irAAdmin('inbox') },
+        { etiqueta: t.navAdminDeliveries, onSelect: () => irAAdmin('deliveries') },
+        { etiqueta: t.navAdminInventory, onSelect: () => irAAdmin('inventory') },
+      ]
+    : [
+        { etiqueta: t.footerCatalog, onSelect: () => irAEstudiante('catalog') },
+        { etiqueta: t.footerMyReservations, onSelect: () => irAEstudiante('reservations') },
+      ];
+
   return (
     <div>
       <TopBar
@@ -151,6 +177,7 @@ export function App() {
         onLogout={handleLogout}
         cartCount={cartCount}
         onOpenCart={me.profile.role === 'admin' ? undefined : () => setCartOpen(true)}
+        onHome={() => (isAdmin ? irAAdmin('inbox') : irAEstudiante('catalog'))}
       />
 
       <nav className="subnav" aria-label="Main navigation">
@@ -240,6 +267,8 @@ export function App() {
           />
         )}
       </main>
+
+      <Footer lang={lang} enlaces={enlacesPie} />
     </div>
   );
 }

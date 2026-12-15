@@ -145,8 +145,6 @@ export function StudentDashboard({
   // Filtro del catálogo (tira de categorías y enlaces rápidos) y búsqueda
   const [filtro, setFiltro] = useState<Filtro>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
-  const [reglasAbiertas, setReglasAbiertas] = useState(false);
-  const catalogoRef = useRef<HTMLElement>(null);
 
   // Availability snapshot for chosen slot
   const [availability, setAvailability] = useState<AvailabilitySnapshot | null>(null);
@@ -666,14 +664,6 @@ export function StudentDashboard({
         ? t.heroActiveOne
         : formatT(t.heroActiveMany, { n: reservasActivas });
 
-  // Enlaces rápidos: filtran y llevan al inicio del catálogo
-  function irAFiltro(nuevo: Filtro) {
-    setFiltro(nuevo);
-    setSearchTerm('');
-    const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    catalogoRef.current?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
-  }
-
   function limpiarFiltros() {
     setFiltro('ALL');
     setSearchTerm('');
@@ -847,7 +837,7 @@ export function StudentDashboard({
           </header>
 
           {/* Catálogo limpio: foto y nombre; el detalle y el horario viven en el modal y el carrito (D2) */}
-          <section ref={catalogoRef} className="tienda-catalogo stack-lg" aria-label={t.navCatalog}>
+          <section className="tienda-catalogo stack-lg" aria-label={t.navCatalog}>
             <div className="stack-md">
               <nav className="tira-categorias" aria-label={t.categoriesLabel}>
                 {chips.map((chip) => (
@@ -967,42 +957,6 @@ export function StudentDashboard({
                 )}
               </div>
             )}
-
-            {/* Enlaces rápidos al pie: píldoras de contorno, ninguna compite con el botón primario */}
-            <section className="enlaces-rapidos stack-md" aria-labelledby="enlaces-rapidos-titulo">
-              <h2 id="enlaces-rapidos-titulo" className="titular-dos-tonos">
-                {t.quickLinksTitle}
-              </h2>
-              <div className="enlaces-pildoras">
-                <button type="button" className="pildora-enlace" onClick={() => irAFiltro('available')}>
-                  {t.quickAvailable}
-                </button>
-                {spaces.length > 0 && (
-                  <button type="button" className="pildora-enlace" onClick={() => irAFiltro('spaces')}>
-                    {t.quickStudios}
-                  </button>
-                )}
-                <button type="button" className="pildora-enlace" onClick={() => onChangeTab('reservations')}>
-                  {t.quickActive}
-                </button>
-                <button
-                  type="button"
-                  className="pildora-enlace"
-                  aria-expanded={reglasAbiertas}
-                  aria-controls="reglamento-prestamo"
-                  onClick={() => setReglasAbiertas((v) => !v)}
-                >
-                  {t.quickRules}
-                </button>
-              </div>
-              <div id="reglamento-prestamo" className="card reglamento" hidden={!reglasAbiertas}>
-                <ul>
-                  {t.rulesItems.map((regla) => (
-                    <li key={regla}>{regla}</li>
-                  ))}
-                </ul>
-              </div>
-            </section>
           </section>
         </>
       )}
