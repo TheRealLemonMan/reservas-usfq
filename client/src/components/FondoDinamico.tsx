@@ -2,13 +2,13 @@ import { useEffect, useRef } from 'react';
 import { EVENTO_PULSO_FONDO } from '../lib/pulsoFondo';
 
 /**
- * Partículas en Canvas 2D: puntos y constelación en Blanco puro (`--particula-color`) sobre un canvas
- * TRANSPARENTE, encima del fondo fluido carmesí (FondoShaderUSFQ), en tres capas de profundidad que derivan
+ * Partículas en Canvas 2D: puntos y constelación en rojo profundo (`--particula-color`) sobre un canvas
+ * TRANSPARENTE, encima del fondo fluido marfil y coral (FondoShaderUSFQ), en tres capas de profundidad que derivan
  * despacio, reaccionan al ratón, al scroll y al pulso del carrito.
  *
  * Se pintan con alfa real (el shader se ve entre ellas). La opacidad máxima por vista sale de tokens.css
- * (`--particula-alfa-tienda`, `--particula-alfa-login`); el texto suelto sobre el fondo lleva un halo vino
- * (`--halo-texto-fondo`) para que una partícula blanca detrás no le quite contraste.
+ * (`--particula-alfa-tienda`, `--particula-alfa-login`); el texto suelto sobre el fondo lleva un halo marfil
+ * (`--halo-texto-fondo`) para que una partícula detrás no le quite contraste.
  *
  * Rendimiento: 190 partículas en escritorio y 90 en el celular, DPR acotado a 2, sin sombras ni filtros;
  * las líneas se agrupan por tono en pocos trazos.
@@ -121,11 +121,11 @@ export function FondoDinamico() {
     const punteroFino = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     const blanco = leerColor('--particula-color', [255, 255, 255]);
-    const linea = leerColor('--particula-linea', [255, 255, 255]);
+    const linea = leerColor('--particula-linea', [179, 21, 27]);
     const alfaLinea = leerAlfa('--particula-linea', 0.5);
-    // Velo vino sobre el fluido: baja las crestas coral para que el texto blanco suelto mantenga 4,5:1.
+    // Velo marfil sobre el fluido: aclara las crestas rojas para que el texto oscuro suelto mantenga 4,5:1.
     // Se pinta aquí (y no con CSS) para que el Liquid Glass, que copia los canvas, lo refracte igual.
-    const velo = leerColor('--velo-fondo', [122, 12, 16]);
+    const velo = leerColor('--velo-fondo', [255, 245, 237]);
     const alfaVelo = leerAlfa('--velo-fondo', 0);
     const veloCss = `rgba(${velo[0]}, ${velo[1]}, ${velo[2]}, ${alfaVelo})`;
     const alfaTienda = leerNumero('--particula-alfa-tienda', 0.36);
@@ -259,7 +259,7 @@ export function FondoDinamico() {
         }
       }
 
-      // Filamentos blancos entre el puntero y las partículas cercanas
+      // Filamentos entre el puntero y las partículas cercanas
       if (!reducido && puntero.activo) {
         for (const q of vistas) {
           const d = Math.hypot(q.x - puntero.x, q.y - puntero.y);

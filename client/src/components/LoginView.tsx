@@ -137,7 +137,7 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
         {/* Los dos modos comparten celda: la tarjeta no cambia de alto al pasar de ingresar a recuperar la
             contraseña, solo se cruzan con un fundido de 240 ms */}
         {/* Tarjeta de vidrio (GlassCard, live): el canto dobla las partículas que pasan por detrás; la cara
-            lleva 88 % de blanco (sobre el fluido carmesí, 85 % deja el enlace rojo en 4,48:1) y 3 px de escarcha,
+            lleva 88 % de blanco (con 85 % el enlace rojo quedaba en 4,48:1 sobre las crestas rojas) y 3 px de escarcha,
             así el texto gris y el enlace mantienen ≥ 4,5:1 */}
         <GlassCard live tint={0.88} className="login-card">
           <div className="login-pasos" data-modo={mode}>
