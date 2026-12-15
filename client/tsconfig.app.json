@@ -20,8 +20,12 @@
     /* Linting */
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "erasableSyntaxOnly": true,
-    "noFallthroughCasesInSwitch": true
+    /* Desactivado: glass-wave-renderer.ts (Liquid Glass, se copia sin cambios) usa una propiedad de parámetro */
+    "erasableSyntaxOnly": false,
+    "noFallthroughCasesInSwitch": true,
+
+    /* Alias @/ → src/ (lo piden los componentes de Liquid Glass) */
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src"]
 }

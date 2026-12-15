@@ -5,6 +5,8 @@ import { pulsarFondo } from '../lib/pulsoFondo';
 import { supabase } from '../lib/supabase.js';
 import type { Language } from '../types';
 import { Footer } from './Footer';
+import { GlassButton } from './liquid-glass/glass-button';
+import { GlassCard } from './liquid-glass/glass-card';
 import { TopBar } from './TopBar';
 
 interface LoginViewProps {
@@ -132,9 +134,11 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
       />
 
       <main className="login-main">
-        {/* Tarjeta blanca de la tienda. Los dos modos comparten celda: la tarjeta no cambia de alto al pasar
-            de ingresar a recuperar la contraseña, solo se cruzan con un fundido de 240 ms */}
-        <div className="login-card cristal-liquido" data-cristal-brillo>
+        {/* Los dos modos comparten celda: la tarjeta no cambia de alto al pasar de ingresar a recuperar la
+            contraseña, solo se cruzan con un fundido de 240 ms */}
+        {/* Tarjeta de vidrio (GlassCard, live): el canto dobla las partículas que pasan por detrás; la cara
+            lleva 85 % de blanco y 3 px de escarcha, así el texto gris mantiene ≥ 4,5:1 */}
+        <GlassCard live className="login-card">
           <div className="login-pasos" data-modo={mode}>
             <section className="login-paso login-paso-ingreso" inert={mode !== 'login'}>
               <div className="stack-sm">
@@ -182,10 +186,17 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
                 </div>
 
                 {/* Un solo botón primario por pantalla (DESIGN.md) */}
-                <button type="submit" className="btn btn-primary" disabled={loading}>
-                  <LogIn size={18} aria-hidden="true" />
-                  <span>{loading ? t.sending : t.loginButton}</span>
-                </button>
+                <GlassButton
+                  type="submit"
+                  material="tinted"
+                  size="lg"
+                  className="boton-vidrio-primario"
+                  disabled={loading}
+                  icon={<LogIn aria-hidden="true" />}
+                  iconPosition="start"
+                >
+                  {loading ? t.sending : t.loginButton}
+                </GlassButton>
 
                 <button type="button" className="btn btn-text" onClick={() => cambiarModo('reset')}>
                   {t.forgotPasswordLink}
@@ -219,10 +230,17 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
                   />
                 </div>
 
-                <button type="submit" className="btn btn-primary" disabled={loading}>
-                  <KeyRound size={18} aria-hidden="true" />
-                  <span>{loading ? t.sending : t.resetButton}</span>
-                </button>
+                <GlassButton
+                  type="submit"
+                  material="tinted"
+                  size="lg"
+                  className="boton-vidrio-primario"
+                  disabled={loading}
+                  icon={<KeyRound aria-hidden="true" />}
+                  iconPosition="start"
+                >
+                  {loading ? t.sending : t.resetButton}
+                </GlassButton>
 
                 <button type="button" className="btn btn-text" onClick={() => cambiarModo('login')}>
                   {t.back}
@@ -230,7 +248,7 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
               </form>
             </section>
           </div>
-        </div>
+        </GlassCard>
       </main>
 
       <Footer lang={lang} compacto />

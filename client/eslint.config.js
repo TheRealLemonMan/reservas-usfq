@@ -6,7 +6,8 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // components/liquid-glass es la librería de bilalgursen copiada sin cambios (MIT): no se lintea como código propio
+  globalIgnores(['dist', 'src/components/liquid-glass']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

@@ -73,6 +73,9 @@ import { CartPanel } from './CartPanel';
 import { MyReservationsView } from './MyReservationsView';
 import { InventoryStatusPill } from './StatusPill';
 import { ItemDetailModal } from './ItemDetailModal';
+import { GlassCard } from './liquid-glass/glass-card';
+import { GlassInput } from './liquid-glass/glass-input';
+import { BUSCADOR_ANCHO, BUSCADOR_TEXTO } from '../lib/clasesVidrio';
 import { ScheduleFields, type ScheduleValue } from './ScheduleFields';
 
 interface StudentDashboardProps {
@@ -229,7 +232,6 @@ export function StudentDashboard({
   // Cart & expiry clock (Rule D11)
   const [cart, setCart] = useState<CartItem[]>([]);
   const [reasonNote, setReasonNote] = useState('');
-  const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -505,13 +507,13 @@ export function StudentDashboard({
     setSubmitError('');
   }
 
-  async function handleSubmitReservation() {
+  /** Envía la reserva; `true` si se creó. El deslizador de vidrio espera esta promesa. */
+  async function handleSubmitReservation(): Promise<boolean> {
     if (!scheduleValidation.valid || !scheduleValidation.pickupIso || !scheduleValidation.returnIso) {
-      return;
+      return false;
     }
-    if (cart.length === 0) return;
+    if (cart.length === 0) return false;
 
-    setSubmitting(true);
     setSubmitError('');
     setCart((prev) => prev.map((c) => ({ ...c, conflictError: undefined })));
 
@@ -578,6 +580,7 @@ export function StudentDashboard({
       setCart([]);
       setReasonNote('');
       await Promise.all([loadMyReservations(), onRefreshNotifications()]);
+      return true;
     } catch (err: unknown) {
       const apiErr = err as { message?: string; messageEn?: string };
       const msg =
@@ -585,49 +588,53 @@ export function StudentDashboard({
           ? apiErr.messageEn
           : apiErr?.message || String(err);
       setSubmitError(msg);
-    } finally {
-      setSubmitting(false);
+      return false;
     }
   }
 
   // Tarjeta de la tienda: categoría y nombre arriba, la foto limpia abajo; abre el detalle (D2)
   function renderTarjeta(card: Tarjeta, index?: number) {
     const imgBroken = !card.imageUrl || brokenImages[card.key];
+    // GlassCard (Liquid Glass, live): solo las tarjetas a la vista se dibujan (IntersectionObserver del motor);
+    // su canto dobla las partículas que pasan por detrás. El botón de dentro ocupa toda la tarjeta.
     return (
-      <button
+      <GlassCard
         key={card.key}
-        type="button"
-        className="tarjeta-tienda cristal-liquido"
-        data-cristal-brillo
-        aria-label={formatT(t.viewDetails, { name: card.name })}
-        onClick={card.onOpen}
+        className="tarjeta-vidrio"
         style={index !== undefined ? ({ '--n': Math.min(index, 11) } as CSSProperties) : undefined}
       >
-        <span className="tarjeta-tienda-texto">
-          <span className="tarjeta-tienda-categoria">{card.eyebrow}</span>
-          <span className="tarjeta-tienda-nombre">{card.name}</span>
-          {card.locked ? (
-            <span className="pill pill-neutro">
-              <Lock size={14} aria-hidden="true" />
-              {t.professorsOnly}
-            </span>
-          ) : (
-            !card.available && <InventoryStatusPill status="no_disponible" lang={lang} isAdmin={false} />
-          )}
-        </span>
-        <span className="tarjeta-tienda-foto">
-          {imgBroken ? (
-            <span className="tarjeta-tienda-respaldo">{card.icon}</span>
-          ) : (
-            <img
-              src={card.imageUrl || ''}
-              alt=""
-              loading="lazy"
-              onError={() => setBrokenImages((prev) => ({ ...prev, [card.key]: true }))}
-            />
-          )}
-        </span>
-      </button>
+        <button
+          type="button"
+          className="tarjeta-tienda"
+          aria-label={formatT(t.viewDetails, { name: card.name })}
+          onClick={card.onOpen}
+        >
+          <span className="tarjeta-tienda-texto">
+            <span className="tarjeta-tienda-categoria">{card.eyebrow}</span>
+            <span className="tarjeta-tienda-nombre">{card.name}</span>
+            {card.locked ? (
+              <span className="pill pill-neutro">
+                <Lock size={14} aria-hidden="true" />
+                {t.professorsOnly}
+              </span>
+            ) : (
+              !card.available && <InventoryStatusPill status="no_disponible" lang={lang} isAdmin={false} />
+            )}
+          </span>
+          <span className="tarjeta-tienda-foto">
+            {imgBroken ? (
+              <span className="tarjeta-tienda-respaldo">{card.icon}</span>
+            ) : (
+              <img
+                src={card.imageUrl || ''}
+                alt=""
+                loading="lazy"
+                onError={() => setBrokenImages((prev) => ({ ...prev, [card.key]: true }))}
+              />
+            )}
+          </span>
+        </button>
+      </GlassCard>
     );
   }
 
@@ -734,8 +741,6 @@ export function StudentDashboard({
       : []),
   ];
 
-  // La burbuja del buscador solo brota con texto escrito (no al elegir una categoría) y el catálogo ya cargado
-  const busquedaActiva = searchTerm.trim().length > 0 && !loadingCatalog;
 
   const reservasActivas = myReservations.filter((r) => ESTADOS_ACTIVOS.has(r.status)).length;
   const textoActivas =
@@ -935,31 +940,35 @@ export function StudentDashboard({
                 ))}
               </nav>
 
-              {/* Píldora óptica clara; con texto escrito brota una burbuja conectada con el conteo */}
-              <div className="campo-buscar optical-pill-light" data-activo={busquedaActiva || undefined}>
-                <Search size={16} aria-hidden="true" />
-                <input
-                  type="search"
-                  className="input"
-                  aria-label={t.searchPlaceholder}
-                  placeholder={t.searchPlaceholder}
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-                <div
-                  className="burbuja-busqueda optical-pill-dark"
-                  data-visible={busquedaActiva || undefined}
-                  inert={!busquedaActiva}
-                  aria-hidden={!busquedaActiva}
-                >
-                  <span className="num">
-                    {rejilla.length === 1 ? t.bubbleResultsOne : formatT(t.bubbleResultsMany, { n: rejilla.length })}
-                  </span>
-                  <button type="button" aria-label={t.bubbleClear} onClick={() => setSearchTerm('')}>
-                    <X size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
+              {/* Buscador de vidrio (GlassInput). La «×» vive dentro del campo (ranura end) y solo aparece con texto;
+                  borra solo el texto y la categoría elegida se mantiene. El conteo vive en el titular de la rejilla. */}
+              <GlassInput
+                size="lg"
+                type="search"
+                className={`buscador-vidrio ${BUSCADOR_ANCHO}`}
+                inputClassName={BUSCADOR_TEXTO}
+                start={<Search aria-hidden="true" />}
+                aria-label={t.searchPlaceholder}
+                placeholder={t.searchPlaceholder}
+                clearable={false}
+                end={
+                  searchTerm.trim().length > 0 ? (
+                    <button
+                      type="button"
+                      className="buscador-limpiar"
+                      aria-label={t.searchClear}
+                      onClick={(evento) => {
+                        setSearchTerm('');
+                        evento.currentTarget.closest('.buscador-vidrio')?.querySelector('input')?.focus();
+                      }}
+                    >
+                      <X aria-hidden="true" />
+                    </button>
+                  ) : undefined
+                }
+                value={searchTerm}
+                onValueChange={(valor) => setSearchTerm(valor)}
+              />
             </div>
 
             {catalogError && (
@@ -1076,7 +1085,6 @@ export function StudentDashboard({
               onChangeReason={setReasonNote}
               onRemoveItem={removeCartItem}
               onSubmit={handleSubmitReservation}
-              submitting={submitting}
               submitError={submitError}
               submittedCode={submittedCode}
               onNewReservation={() => {
