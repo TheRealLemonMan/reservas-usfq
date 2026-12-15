@@ -122,7 +122,7 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 
 | Capa | Token | Valor |
 |---|---|---|
-| Video local en bucle `/fondo-loop.mp4` (H.264, sin audio, `+faststart`), póster `/fondo-poster.webp` | `--fondo-video-filtro` | `saturate(0.85) hue-rotate(-8deg)`: lleva los naranjas y amarillos hacia el Rojo USFQ |
+| Video local en bucle `/fondo-loop.mp4` (H.264, sin audio, `+faststart`), póster `/fondo-poster.webp` | `--fondo-video-filtro` | `grayscale(1) contrast(0.8) brightness(0.9) sepia(1) hue-rotate(-50deg) saturate(6)`: vuelve el video monocromo, baja un poco las luces (para que los núcleos brillantes no se recorten a amarillo) y lo tiñe de Rojo USFQ puro. Medido en los 540 fotogramas: tono medio 358,6° (el de `#E11B22` es 357,9°), todos los píxeles con color a menos de 15° del carmesí y 0 % de amarillos |
 | Velo de lectura (catálogo y administración) | `--fondo-velo` | `--color-fondo` (`#F5F5F5`) al 85 % |
 | Velo de lectura (login) | `--fondo-velo-login` | `#F5F5F5` al 45 %: el video luce más porque encima solo hay la barra roja y la tarjeta blanca |
 | Destello del pulso | `--fondo-destello` | Rojo USFQ al 16 %, degradado radial desde la esquina de la bolsa |
@@ -132,7 +132,7 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 - **Pausa:** el video se detiene (`video.pause()`) con la pestaña oculta (`visibilitychange`) y mientras haya un diálogo o el carrito abierto (`.modal-backdrop`, detectado con un `MutationObserver`), para ahorrar batería y GPU: el velo del diálogo ya desenfoca el fondo y su `backdrop-filter` no se recalcula en cada fotograma. Al cerrarse, sigue donde iba.
 - **Movimiento reducido:** con `prefers-reduced-motion` el video queda quieto en su primer fotograma y no hay destello.
 - **Ahorro de datos y fallos:** con `Save-Data` no se descarga el video, solo se muestra el póster. Si falta el video o el póster, queda el gris `--color-fondo`.
-- **Contraste (medido en los 540 fotogramas del video):** el píxel más oscuro es un carmesí profundo (`rgb(215, 18, 40)` tras el filtro). Con el velo al 85 %, el gris secundario (`#5C5F62`) mantiene al menos 4,59:1 y el Negro USFQ 11,6:1 en cualquier punto de la pantalla; al 72 % el gris bajaba a 3,65:1, por eso el velo es 0,85. En el login (velo al 45 %) no hay texto directamente sobre el fondo: todo va en la barra roja o en la tarjeta blanca. Si se cambia el video, se repite la medición y se ajusta solo `--fondo-velo` (0,88 da margen extra). Los colores del video solo existen en el fondo, nunca en texto ni en controles.
+- **Contraste (medido en los 540 fotogramas del video):** el píxel más oscuro es un carmesí profundo (`rgb(196, 47, 50)` tras el filtro). Con el velo al 85 %, el gris secundario (`#5C5F62`) mantiene al menos 4,70:1 y el Negro USFQ 11,9:1 en cualquier punto de la pantalla; al 72 % el gris bajaría a 3,82:1, por eso el velo es 0,85. En el login (velo al 45 %) no hay texto directamente sobre el fondo: todo va en la barra roja o en la tarjeta blanca. Si se cambia el video, se repite la medición y se ajusta solo `--fondo-velo` (0,88 da margen extra). Los colores del video solo existen en el fondo, nunca en texto ni en controles.
 
 **Dónde va:**
 - Tarjetas, mosaicos de ítem, panel del carrito y panel del login: `--vidrio-tarjeta`. Subnavegación: `--vidrio`.
@@ -270,7 +270,7 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --vidrio-tarjeta-desenfoque: blur(12px) saturate(180%);
 
   /* Fondo de video (solo <FondoDinamico />) */
-  --fondo-video-filtro: saturate(0.85) hue-rotate(-8deg);
+  --fondo-video-filtro: grayscale(1) contrast(0.8) brightness(0.9) sepia(1) hue-rotate(-50deg) saturate(6);
   --fondo-velo: rgba(245, 245, 245, 0.85);
   --fondo-velo-login: rgba(245, 245, 245, 0.45);
   --fondo-destello: rgba(225, 27, 34, 0.16);

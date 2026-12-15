@@ -113,8 +113,9 @@
     --vidrio-tarjeta-desenfoque: blur(12px) saturate(180%);
 
     /* Fondo de video (FondoDinamico.tsx): calibración hacia el carmesí USFQ, velo de lectura y destello del pulso */
-    --fondo-video-filtro: saturate(0.85) hue-rotate(-8deg);
-    --fondo-velo: rgba(245, 245, 245, 0.85);       /* catálogo y administración: --color-fondo al 85 % (gris #5C5F62 ≥ 4,59:1 en todo fotograma) */
+    --fondo-video-filtro: grayscale(1) contrast(0.8) brightness(0.9) sepia(1) hue-rotate(-50deg) saturate(6);
+    /* ↑ monocromo carmesí: contraste y brillo bajan las luces antes de teñir (sin núcleos amarillos); tono medio 358,6° (#E11B22 = 357,9°) */
+    --fondo-velo: rgba(245, 245, 245, 0.85);       /* catálogo y administración: --color-fondo al 85 % (gris #5C5F62 ≥ 4,70:1 en todo fotograma) */
     --fondo-velo-login: rgba(245, 245, 245, 0.45); /* login: el video luce más; el texto va en la tarjeta blanca */
     --fondo-destello: rgba(225, 27, 34, 0.16);     /* Rojo USFQ, solo durante los 350 ms del pulso */
 }
