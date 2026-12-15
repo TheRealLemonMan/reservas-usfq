@@ -2,119 +2,395 @@ import { useEffect, useRef } from 'react';
 import { EVENTO_PULSO_FONDO } from '../lib/pulsoFondo';
 
 /**
- * Fondo de video en bucle: ondas de luz cálidas (`/fondo-loop.mp4`, local, sin audio) bajo un velo gris claro
- * que garantiza la lectura. El color se calibra hacia el carmesí USFQ con un filtro CSS (tokens.css).
+ * Fondo de partículas en Canvas 2D: puntos en Rojo USFQ (70 %) y Negro USFQ (30 %) sobre `--color-fondo`,
+ * en tres capas de profundidad que derivan despacio, reaccionan al ratón, al scroll y al pulso del carrito.
  *
- * - Pulso: el evento `usfq:pulso-fondo` (ítem que llega al carrito, inicio de sesión) enciende un destello
- *   carmesí de 350 ms desde la esquina de la bolsa; solo anima opacidad, así que lo compone la GPU.
- * - Pausa: el video se detiene con la pestaña oculta o con un diálogo o el carrito abierto (`.modal-backdrop`):
- *   el velo del diálogo ya desenfoca el fondo y su `backdrop-filter` no tiene que recalcularse en cada fotograma.
- * - Movimiento reducido: el video queda quieto en su primer fotograma y no hay destello.
- * - Ahorro de datos: con `Save-Data` solo se muestra el póster, sin descargar el video.
- * - Sin video (aún no generado o fallo de red): queda el póster o, sin él, el gris `--color-fondo`.
+ * Contraste garantizado: cada partícula se pinta con un color OPACO ya mezclado con la base (no con alfa),
+ * así dos puntos encimados nunca oscurecen más que uno. La opacidad máxima por vista sale de tokens.css
+ * (`--particula-alfa-tienda`, `--particula-alfa-login`) y está calculada para que el gris #5C5F62 mantenga
+ * ≥ 4,5:1 sobre el píxel más oscuro del fondo en catálogo y administración.
+ *
+ * Rendimiento: ~84 partículas en escritorio y 40 en el celular, DPR acotado a 2, sin sombras ni filtros.
+ * El bucle se detiene con la pestaña oculta y con un diálogo o el carrito abierto. Con movimiento reducido
+ * se dibuja una constelación estática en un solo fotograma.
  */
 
-const DURACION_DESTELLO = 350;
+type RGB = [number, number, number];
 
-interface ConexionConAhorro {
-  saveData?: boolean;
+interface Capa {
+  /** Radio mínimo y máximo en px CSS */
+  radio: [number, number];
+  /** Velocidad de deriva en px/s */
+  deriva: number;
+  /** Fracción del scroll que recorre (parallax: lo cercano se mueve más) */
+  parallax: number;
+  /** Fracción de la opacidad máxima de la vista */
+  intensidad: number;
+  /** Cuánto la empuja el puntero y el pulso */
+  respuesta: number;
 }
 
-function prefiereMovimientoReducido() {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Tres capas: lejos (pequeña, lenta, tenue) → cerca (grande, más viva, más parallax)
+const CAPAS: Capa[] = [
+  { radio: [0.6, 0.9], deriva: 6, parallax: 0.05, intensidad: 0.6, respuesta: 0.5 },
+  { radio: [0.9, 1.25], deriva: 10, parallax: 0.12, intensidad: 0.8, respuesta: 0.8 },
+  { radio: [1.25, 1.6], deriva: 15, parallax: 0.22, intensidad: 0.95, respuesta: 1 },
+];
+
+const PROPORCION_ROJA = 0.7;
+/** El Negro se ve más fuerte que el Rojo a la misma opacidad: va al 80 % para quedar debajo del tope de contraste */
+const FACTOR_NEGRO = 0.8;
+const RADIO_PUNTERO = 130;
+const ALFA_FILAMENTO = 0.09;
+const DURACION_PULSO = 650;
+const MARGEN = 24; // las partículas reaparecen por el borde opuesto fuera de la vista
+
+function aleatorioSembrado(semilla: number) {
+  // mulberry32: la misma constelación en cada carga (sin saltos entre recargas ni en las pruebas)
+  let a = semilla >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-function ahorraDatos() {
-  return (navigator as Navigator & { connection?: ConexionConAhorro }).connection?.saveData === true;
+function leerToken(nombre: string) {
+  return getComputedStyle(document.documentElement).getPropertyValue(nombre).trim();
+}
+
+function leerColor(nombre: string, porDefecto: RGB): RGB {
+  const v = leerToken(nombre);
+  const hex = /^#([0-9a-f]{6})$/i.exec(v);
+  if (hex) {
+    const n = parseInt(hex[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  const rgb = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(v);
+  return rgb ? [+rgb[1], +rgb[2], +rgb[3]] : porDefecto;
+}
+
+function leerNumero(nombre: string, porDefecto: number) {
+  const n = parseFloat(leerToken(nombre));
+  return Number.isFinite(n) ? n : porDefecto;
+}
+
+interface Particula {
+  x: number;
+  y: number;
+  /** Desplazamiento elástico (puntero y pulso) y su velocidad */
+  ox: number;
+  oy: number;
+  vx: number;
+  vy: number;
+  r: number;
+  capa: Capa;
+  roja: boolean;
+  /** Dirección de deriva (rad) y fase de su ondulación */
+  rumbo: number;
+  fase: number;
+  /** Brillo extra del pulso, 0–1 */
+  brillo: number;
 }
 
 export function FondoDinamico() {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const destelloRef = useRef<HTMLDivElement>(null);
-  const reducido = prefiereMovimientoReducido();
-  const sinVideo = ahorraDatos();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    // React no siempre refleja `muted` como atributo: iOS lo exige para reproducir sin gesto del usuario
-    video.muted = true;
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d', { alpha: false });
+    if (!canvas || !ctx) return;
 
-    if (reducido) {
-      video.pause();
-      // Primer fotograma fijo (si no hay póster, el navegador lo pinta al cargar los datos)
-      const alCargar = () => {
-        video.currentTime = 0;
-      };
-      video.addEventListener('loadeddata', alCargar, { once: true });
-      return () => video.removeEventListener('loadeddata', alCargar);
+    const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const punteroFino = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    const base = leerColor('--color-fondo', [245, 245, 245]);
+    const rojo = leerColor('--particula-roja', [225, 27, 34]);
+    const negro = leerColor('--particula-oscura', [35, 31, 32]);
+    const linea = leerColor('--particula-linea', [225, 27, 34]);
+    const alfaTienda = leerNumero('--particula-alfa-tienda', 0.16);
+    const alfaLogin = leerNumero('--particula-alfa-login', 0.42);
+
+    /** Color opaco equivalente a `color` con opacidad `a` sobre la base: nunca se acumula al encimarse */
+    const mezcla = (color: RGB, a: number) =>
+      `rgb(${Math.round(base[0] + (color[0] - base[0]) * a)}, ${Math.round(base[1] + (color[1] - base[1]) * a)}, ${Math.round(base[2] + (color[2] - base[2]) * a)})`;
+    const fondoCss = `rgb(${base[0]}, ${base[1]}, ${base[2]})`;
+
+    const enLogin = () => document.querySelector('.login-shell') !== null;
+    const hayDialogo = () => document.querySelector('.modal-backdrop, [role="dialog"][aria-modal="true"]') !== null;
+
+    let ancho = 0;
+    let alto = 0;
+    let dpr = 1;
+    let particulas: Particula[] = [];
+    // Opacidad máxima de la vista actual; se interpola al pasar del login al catálogo
+    let alfaVista = enLogin() ? alfaLogin : alfaTienda;
+    let alfaObjetivo = alfaVista;
+
+    function crear() {
+      const azar = aleatorioSembrado(20261214);
+      const cantidad = window.innerWidth < 768 ? 40 : 84;
+      particulas = Array.from({ length: cantidad }, (_, i) => {
+        const capa = CAPAS[i % CAPAS.length];
+        return {
+          x: azar() * ancho,
+          y: azar() * alto,
+          ox: 0,
+          oy: 0,
+          vx: 0,
+          vy: 0,
+          r: capa.radio[0] + azar() * (capa.radio[1] - capa.radio[0]),
+          capa,
+          roja: azar() < PROPORCION_ROJA,
+          rumbo: azar() * Math.PI * 2,
+          fase: azar() * Math.PI * 2,
+          brillo: 0,
+        };
+      });
     }
 
-    const hayDialogo = () => document.querySelector('.modal-backdrop') !== null;
+    function medir() {
+      const antes = window.innerWidth < 768;
+      const nuevoAncho = window.innerWidth;
+      const nuevoAlto = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas!.width = Math.round(nuevoAncho * dpr);
+      canvas!.height = Math.round(nuevoAlto * dpr);
+      const escalar = ancho > 0;
+      if (escalar) {
+        // Al redimensionar, las partículas conservan su posición relativa
+        for (const p of particulas) {
+          p.x *= nuevoAncho / ancho;
+          p.y *= nuevoAlto / alto;
+        }
+      }
+      ancho = nuevoAncho;
+      alto = nuevoAlto;
+      if (!escalar || antes !== window.innerWidth < 768) crear();
+    }
 
-    function sincronizar() {
-      const debeReproducir = !document.hidden && !hayDialogo();
-      if (debeReproducir && video!.paused) {
-        // Puede rechazarse (sin archivo, autoplay bloqueado): el póster cubre el fondo igual
-        video!.play().catch(() => {});
-      } else if (!debeReproducir && !video!.paused) {
-        video!.pause();
+    // Estado de la interacción
+    const puntero = { x: -9999, y: -9999, activo: false };
+    let pulsos: number[] = [];
+
+    const envolver = (v: number, tam: number) => ((((v + MARGEN) % (tam + MARGEN * 2)) + tam + MARGEN * 2) % (tam + MARGEN * 2)) - MARGEN;
+
+    /** Posición en pantalla: deriva + parallax del scroll (envuelto) + desplazamiento elástico */
+    function posicion(p: Particula) {
+      const scroll = window.scrollY * p.capa.parallax;
+      return { x: envolver(p.x, ancho) + p.ox, y: envolver(p.y - scroll, alto) + p.oy };
+    }
+
+    function dibujar(ahora: number) {
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx!.fillStyle = fondoCss;
+      ctx!.fillRect(0, 0, ancho, alto);
+
+      const posiciones = particulas.map(posicion);
+
+      if (reducido) {
+        // Constelación estática: hilos muy tenues entre vecinas cercanas
+        ctx!.lineWidth = 0.6;
+        for (let i = 0; i < posiciones.length; i++) {
+          for (let j = i + 1; j < posiciones.length; j++) {
+            const d = Math.hypot(posiciones[i].x - posiciones[j].x, posiciones[i].y - posiciones[j].y);
+            if (d > 110) continue;
+            ctx!.strokeStyle = mezcla(linea, ALFA_FILAMENTO * (1 - d / 110) * (alfaVista / alfaLogin));
+            ctx!.beginPath();
+            ctx!.moveTo(posiciones[i].x, posiciones[i].y);
+            ctx!.lineTo(posiciones[j].x, posiciones[j].y);
+            ctx!.stroke();
+          }
+        }
+      } else if (puntero.activo) {
+        // Filamentos carmesí entre el puntero y las partículas cercanas
+        ctx!.lineWidth = 0.75;
+        for (const q of posiciones) {
+          const d = Math.hypot(q.x - puntero.x, q.y - puntero.y);
+          if (d > RADIO_PUNTERO) continue;
+          ctx!.strokeStyle = mezcla(linea, ALFA_FILAMENTO * (1 - d / RADIO_PUNTERO));
+          ctx!.beginPath();
+          ctx!.moveTo(puntero.x, puntero.y);
+          ctx!.lineTo(q.x, q.y);
+          ctx!.stroke();
+        }
+      }
+
+      for (let i = 0; i < particulas.length; i++) {
+        const p = particulas[i];
+        const q = posiciones[i];
+        // Respiración muy lenta de la opacidad (±8 %), el pulso la lleva hasta el tope de la vista
+        const respira = reducido ? 1 : 0.92 + 0.08 * Math.sin(ahora / 1000 * 0.6 + p.fase);
+        const intensidad = Math.min(1, p.capa.intensidad * respira + (1 - p.capa.intensidad) * p.brillo);
+        const alfa = alfaVista * intensidad * (p.roja ? 1 : FACTOR_NEGRO);
+        ctx!.fillStyle = mezcla(p.roja ? rojo : negro, alfa);
+        ctx!.beginPath();
+        ctx!.arc(q.x, q.y, p.r * (1 + 0.25 * p.brillo), 0, Math.PI * 2);
+        ctx!.fill();
       }
     }
 
-    // Los diálogos se montan dentro de #root: observar sus nodos es más barato que sondear cada fotograma
+    function actualizar(dt: number, ahora: number) {
+      alfaVista += (alfaObjetivo - alfaVista) * (1 - Math.pow(0.02, dt)); // ~1 s al cambiar de vista
+
+      // Frente de cada pulso: radio actual (salida cúbica) desde la esquina de la bolsa
+      const ox = ancho - 48;
+      const oy = 24;
+      const diagonal = Math.hypot(ancho, alto);
+      pulsos = pulsos.filter((t) => ahora - t < DURACION_PULSO);
+      const frentes = pulsos.map((t) => {
+        const k = (ahora - t) / DURACION_PULSO;
+        return { radio: (1 - Math.pow(1 - k, 3)) * diagonal, fuerza: 1 - k };
+      });
+
+      for (const p of particulas) {
+        // Deriva orgánica: rumbo que ondula despacio
+        p.rumbo += Math.sin(ahora / 1000 * 0.3 + p.fase) * 0.002;
+        p.x += Math.cos(p.rumbo) * p.capa.deriva * dt;
+        p.y += Math.sin(p.rumbo) * p.capa.deriva * dt;
+
+        const q = posicion(p);
+        let fx = 0;
+        let fy = 0;
+
+        // Puntero: repulsión suave dentro de 130 px
+        if (puntero.activo) {
+          const dx = q.x - puntero.x;
+          const dy = q.y - puntero.y;
+          const d = Math.hypot(dx, dy);
+          if (d < RADIO_PUNTERO && d > 0.01) {
+            const f = (1 - d / RADIO_PUNTERO) ** 2 * 900 * p.capa.respuesta;
+            fx += (dx / d) * f;
+            fy += (dy / d) * f;
+          }
+        }
+
+        // Pulso: empuja hacia fuera y enciende las partículas por las que pasa el frente
+        let brillo = 0;
+        for (const frente of frentes) {
+          const dx = q.x - ox;
+          const dy = q.y - oy;
+          const d = Math.hypot(dx, dy) || 1;
+          const banda = Math.max(0, 1 - Math.abs(d - frente.radio) / 70);
+          if (banda > 0) {
+            const f = banda * frente.fuerza * 1600 * p.capa.respuesta;
+            fx += (dx / d) * f;
+            fy += (dy / d) * f;
+            brillo = Math.max(brillo, banda * frente.fuerza);
+          }
+        }
+        p.brillo += (brillo - p.brillo) * (1 - Math.pow(0.0005, dt));
+
+        // Resorte crítico-amortiguado que devuelve la partícula a su sitio (sin rebote visible)
+        const rigidez = 38;
+        const amortiguacion = 2 * Math.sqrt(rigidez) * 0.9;
+        p.vx += (fx - rigidez * p.ox - amortiguacion * p.vx) * dt;
+        p.vy += (fy - rigidez * p.oy - amortiguacion * p.vy) * dt;
+        p.ox += p.vx * dt;
+        p.oy += p.vy * dt;
+      }
+    }
+
+    medir();
+
+    // Movimiento reducido: un solo fotograma; se redibuja al redimensionar o al cambiar de vista
+    if (reducido) {
+      const redibujar = () => {
+        alfaVista = alfaObjetivo = enLogin() ? alfaLogin : alfaTienda;
+        dibujar(0);
+      };
+      const alRedimensionar = () => {
+        medir();
+        redibujar();
+      };
+      const observador = new MutationObserver(() => {
+        const objetivo = enLogin() ? alfaLogin : alfaTienda;
+        if (objetivo !== alfaVista) redibujar();
+      });
+      observador.observe(document.getElementById('root') ?? document.body, { childList: true, subtree: true });
+      redibujar();
+      window.addEventListener('resize', alRedimensionar);
+      return () => {
+        observador.disconnect();
+        window.removeEventListener('resize', alRedimensionar);
+      };
+    }
+
+    let raf = 0;
+    let ultimo = 0;
+
+    function fotograma(ahora: number) {
+      raf = 0;
+      if (document.hidden || hayDialogo()) return; // se reanuda con visibilitychange o al cerrar el diálogo
+      const dt = ultimo ? Math.min(0.05, (ahora - ultimo) / 1000) : 1 / 60;
+      ultimo = ahora;
+      actualizar(dt, ahora);
+      dibujar(ahora);
+      raf = requestAnimationFrame(fotograma);
+    }
+
+    function reanudar() {
+      if (raf || document.hidden || hayDialogo()) return;
+      ultimo = 0; // sin salto de tiempo tras la pausa
+      raf = requestAnimationFrame(fotograma);
+    }
+
+    // Diálogos y vista (login ↔ tienda): un observador en lugar de sondear en cada fotograma
     let pendiente = 0;
     const observador = new MutationObserver(() => {
       if (pendiente) return;
       pendiente = requestAnimationFrame(() => {
         pendiente = 0;
-        sincronizar();
+        alfaObjetivo = enLogin() ? alfaLogin : alfaTienda;
+        reanudar();
       });
     });
     observador.observe(document.getElementById('root') ?? document.body, { childList: true, subtree: true });
 
+    const alMoverPuntero = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      puntero.x = e.clientX;
+      puntero.y = e.clientY;
+      puntero.activo = true;
+    };
+    const alSalirPuntero = (e: MouseEvent) => {
+      if (!e.relatedTarget) puntero.activo = false;
+    };
     const alPulsar = () => {
-      destelloRef.current?.animate(
-        [
-          { opacity: 0, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-          { opacity: 1, offset: 0.25, easing: 'ease-out' },
-          { opacity: 0 },
-        ],
-        { duration: DURACION_DESTELLO },
-      );
+      pulsos.push(performance.now());
+      reanudar();
+    };
+    const alCambiarVisibilidad = () => {
+      if (!document.hidden) reanudar();
+    };
+    const alRedimensionar = () => {
+      medir();
+      if (!raf) dibujar(performance.now());
     };
 
-    document.addEventListener('visibilitychange', sincronizar);
+    if (punteroFino) {
+      window.addEventListener('pointermove', alMoverPuntero, { passive: true });
+      document.addEventListener('mouseout', alSalirPuntero);
+    }
     window.addEventListener(EVENTO_PULSO_FONDO, alPulsar);
-    sincronizar();
+    document.addEventListener('visibilitychange', alCambiarVisibilidad);
+    window.addEventListener('resize', alRedimensionar);
+    dibujar(performance.now());
+    reanudar();
 
     return () => {
-      observador.disconnect();
+      if (raf) cancelAnimationFrame(raf);
       if (pendiente) cancelAnimationFrame(pendiente);
-      document.removeEventListener('visibilitychange', sincronizar);
+      observador.disconnect();
+      window.removeEventListener('pointermove', alMoverPuntero);
+      document.removeEventListener('mouseout', alSalirPuntero);
       window.removeEventListener(EVENTO_PULSO_FONDO, alPulsar);
+      document.removeEventListener('visibilitychange', alCambiarVisibilidad);
+      window.removeEventListener('resize', alRedimensionar);
     };
-  }, [reducido]);
+  }, []);
 
-  return (
-    <div className="fondo-dinamico" aria-hidden="true">
-      <video
-        ref={videoRef}
-        className="fondo-video"
-        autoPlay={!reducido && !sinVideo}
-        loop
-        muted
-        playsInline
-        disablePictureInPicture
-        disableRemotePlayback
-        preload={sinVideo ? 'none' : 'auto'}
-        poster="/fondo-poster.webp"
-        tabIndex={-1}
-      >
-        {!sinVideo && <source src="/fondo-loop.mp4" type="video/mp4" />}
-      </video>
-      <div className="fondo-velo" />
-      <div ref={destelloRef} className="fondo-destello" />
-    </div>
-  );
+  return <canvas ref={canvasRef} className="fondo-dinamico" aria-hidden="true" />;
 }

@@ -8,11 +8,11 @@ Reservar un equipo o un espacio debe sentirse como pedir algo en una tienda en l
 
 **Nombre de trabajo:** Reservas USFQ (provisional, el equipo puede cambiarlo).
 **Palabras clave:** claro · rápido · confiable.
-**Dirección visual «Tienda»** (aprobada; prototipo en `docs/diseno/propuesta-tienda/`): reservar se compra como en una tienda en línea moderna. Se entra directo al catálogo: mosaicos con solo foto y nombre; cada uno abre un detalle con todo lo demás, y la fecha y el horario se eligen en el carrito, como al pagar. Cada reserva se sigue como un envío. Todo dentro de la marca USFQ: rojo, negro y blanco, un video de ondas de luz cálidas bajo un velo claro, superficies de **vidrio líquido** y un solo color de acción.
+**Dirección visual «Tienda»** (aprobada; prototipo en `docs/diseno/propuesta-tienda/`): reservar se compra como en una tienda en línea moderna. Se entra directo al catálogo: mosaicos con solo foto y nombre; cada uno abre un detalle con todo lo demás, y la fecha y el horario se eligen en el carrito, como al pagar. Cada reserva se sigue como un envío. Todo dentro de la marca USFQ: rojo, negro y blanco, un campo de partículas rojas y negras que responde al puntero, superficies de **vidrio líquido** y un solo color de acción.
 
 - **Las fotos del equipo son las protagonistas:** fotos de producto sobre fondo blanco, grandes, sin marcos.
 - **Titulares grandes en dos tonos:** negro y gris tinta en la misma frase («Lo más pedido. *Libre en tu horario.*»). Dan jerarquía sin adornos.
-- **Vidrio líquido:** las superficies son láminas de vidrio claro (blanco translúcido, desenfoque del fondo y un borde de luz arriba) que flotan sobre un video en bucle de ondas de luz, calibrado hacia el carmesí USFQ y cubierto por un velo gris claro que protege la lectura. El vidrio da profundidad sin bordes pesados; las fotos y el texto siguen sobre blanco legible. Ver «Vidrio líquido» más abajo.
+- **Vidrio líquido:** las superficies son láminas de vidrio claro (blanco translúcido, desenfoque del fondo y un borde de luz arriba) que flotan sobre un fondo gris claro con partículas de Rojo USFQ y Negro USFQ, tan tenues que el texto sigue legible. El vidrio da profundidad sin bordes pesados; las fotos y el texto siguen sobre blanco legible. Ver «Vidrio líquido» más abajo.
 
 ## Usuarios y contexto de uso
 
@@ -118,21 +118,25 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 | Sombra | `--sombra-vidrio` | `= --sombra-elevada`: Negro USFQ al 4 % y al 6 %, desplazada hacia abajo y difusa |
 | Vidrio sobre rojo | `--vidrio-hundido` | Negro USFQ al 16 %: botones de la barra superior |
 
-**Fondo de video (`<FondoDinamico />`):** detrás de toda la aplicación, login incluido, hay una capa fija a pantalla completa (`.fondo-dinamico`, montada en `main.tsx`; `z-index: 0`, `pointer-events: none`, `aria-hidden`). Todo el contenido de `#root` va encima con `position: relative; z-index: 1`. Tiene tres capas:
+**Fondo de partículas (`<FondoDinamico />`):** detrás de toda la aplicación, login incluido, hay un `<canvas>` fijo a pantalla completa (`.fondo-dinamico`, montado en `main.tsx`; `z-index: 0`, `pointer-events: none`, `aria-hidden`). Todo el contenido de `#root` va encima con `position: relative; z-index: 1`. Dibuja en Canvas 2D a 60 FPS con densidad de píxeles `min(devicePixelRatio, 2)`, sobre la base `--color-fondo` (`#F5F5F5`).
 
-| Capa | Token | Valor |
+| Token | Valor | Uso |
 |---|---|---|
-| Video local en bucle `/fondo-loop.mp4` (H.264, sin audio, `+faststart`), póster `/fondo-poster.webp` | `--fondo-video-filtro` | `grayscale(1) contrast(0.8) brightness(0.9) sepia(1) hue-rotate(-50deg) saturate(6)`: vuelve el video monocromo, baja un poco las luces (para que los núcleos brillantes no se recorten a amarillo) y lo tiñe de Rojo USFQ puro. Medido en los 540 fotogramas: tono medio 358,6° (el de `#E11B22` es 357,9°), todos los píxeles con color a menos de 15° del carmesí y 0 % de amarillos |
-| Velo de lectura (catálogo y administración) | `--fondo-velo` | `--color-fondo` (`#F5F5F5`) al 85 % |
-| Velo de lectura (login) | `--fondo-velo-login` | `#F5F5F5` al 45 %: el video luce más porque encima solo hay la barra roja y la tarjeta blanca |
-| Destello del pulso | `--fondo-destello` | Rojo USFQ al 16 %, degradado radial desde la esquina de la bolsa |
+| `--particula-roja` | `var(--color-primario)` (`#E11B22`) | 70 % de las partículas |
+| `--particula-oscura` | `var(--color-texto)` (`#231F20`) | 30 % de las partículas, a un 80 % de la intensidad de las rojas |
+| `--particula-linea` | `rgba(225, 27, 34, 0.09)` | Filamentos hacia el puntero y constelación de movimiento reducido |
+| `--particula-alfa-tienda` | `0.16` | Opacidad máxima en catálogo, mis reservas y administración |
+| `--particula-alfa-login` | `0.42` | Opacidad máxima en el login |
 
-- **Video:** `<video autoplay loop muted playsinline>`, nunca un `<iframe>` de YouTube (controles, marca de agua y autoplay que falla en el celular). `object-fit: cover`. El archivo se sirve desde `client/public/` junto al resto del sitio; debe hacer un bucle sin corte visible (fundido del final con el inicio al generarlo).
-- **Pulso:** el evento `usfq:pulso-fondo` (`pulsarFondo()` en `lib/pulsoFondo.ts`) enciende el destello en 350 ms (sube en el primer cuarto y se apaga con salida suave). Solo anima `opacity`, así que lo compone la GPU. Se lanza al aterrizar un ítem en el carrito y al iniciar sesión.
-- **Pausa:** el video se detiene (`video.pause()`) con la pestaña oculta (`visibilitychange`) y mientras haya un diálogo o el carrito abierto (`.modal-backdrop`, detectado con un `MutationObserver`), para ahorrar batería y GPU: el velo del diálogo ya desenfoca el fondo y su `backdrop-filter` no se recalcula en cada fotograma. Al cerrarse, sigue donde iba.
-- **Movimiento reducido:** con `prefers-reduced-motion` el video queda quieto en su primer fotograma y no hay destello.
-- **Ahorro de datos y fallos:** con `Save-Data` no se descarga el video, solo se muestra el póster. Si falta el video o el póster, queda el gris `--color-fondo`.
-- **Contraste (medido en los 540 fotogramas del video):** el píxel más oscuro es un carmesí profundo (`rgb(196, 47, 50)` tras el filtro). Con el velo al 85 %, el gris secundario (`#5C5F62`) mantiene al menos 4,70:1 y el Negro USFQ 11,9:1 en cualquier punto de la pantalla; al 72 % el gris bajaría a 3,82:1, por eso el velo es 0,85. En el login (velo al 45 %) no hay texto directamente sobre el fondo: todo va en la barra roja o en la tarjeta blanca. Si se cambia el video, se repite la medición y se ajusta solo `--fondo-velo` (0,88 da margen extra). Los colores del video solo existen en el fondo, nunca en texto ni en controles.
+- **Partículas:** 84 en pantallas de 768 px o más y 40 por debajo, en tres capas de profundidad (radio 1,2–1,8 px, 1,8–2,5 px y 2,5–3,2 px). Las capas cercanas son más grandes, más intensas, derivan más rápido y reaccionan más. La posición inicial sale de un generador con semilla fija, así el fondo es igual en cada visita.
+- **Color opaco premezclado:** cada partícula se pinta con el color ya mezclado con la base (`base + (color − base) × opacidad`), no con transparencia. Si dos partículas se tocan no se oscurecen más, así que la opacidad máxima de la vista es un tope real. Las partículas respiran ±8 %.
+- **Opacidad por vista:** 0,42 en el login y 0,16 (rojo) / 0,128 (negro) en el resto. Al entrar desde el login la opacidad baja de forma gradual, sin salto.
+- **Puntero (solo ratón con `hover`):** las partículas a menos de 130 px se apartan con un resorte elástico (vuelven a su sitio sin rebote) y se unen al puntero con filamentos `--particula-linea`. En pantallas táctiles no hay repulsión.
+- **Scroll:** paralaje por capa (0,05, 0,12 y 0,22 del desplazamiento), con las partículas envolviendo la pantalla.
+- **Pulso:** el evento `usfq:pulso-fondo` (`pulsarFondo()` en `lib/pulsoFondo.ts`) lanza una onda desde la esquina superior derecha (donde está la bolsa) que cruza la pantalla en 650 ms con salida suave: empuja las partículas, las enciende hasta el tope de la vista y las agranda un 25 %. Se lanza al aterrizar un ítem en el carrito y al iniciar sesión.
+- **Pausa:** el bucle se detiene con la pestaña oculta (`visibilitychange`) y mientras haya un diálogo modal o el carrito abierto (`.modal-backdrop` o `[role="dialog"][aria-modal="true"]`, detectado con un `MutationObserver`). Los menús no modales, como el de notificaciones, no lo pausan.
+- **Movimiento reducido:** con `prefers-reduced-motion` se dibuja una constelación estática en un solo fotograma (partículas y líneas entre las que están a menos de 110 px) y solo se redibuja al cambiar el tamaño o la vista. Sin repulsión, paralaje ni pulso.
+- **Contraste (medido en pantalla, también durante el pulso y con el puntero encima):** el píxel más intenso del catálogo es `rgb(242, 212, 213)`. Sobre él, el gris secundario (`#5C5F62`) da 4,64:1 y el Negro USFQ 11,76:1. Con una opacidad de 0,26 el gris bajaría a 3,85:1, por eso el tope de la tienda es 0,16. En el login (0,42) no hay texto directamente sobre el fondo: todo va en la barra roja o en la tarjeta blanca. Si se cambia un token de partículas, se repite la medición. Los colores de las partículas solo existen en el fondo, nunca en texto ni en controles.
 
 **Dónde va:**
 - Tarjetas, mosaicos de ítem, panel del carrito y panel del login: `--vidrio-tarjeta`. Subnavegación: `--vidrio`.
@@ -154,7 +158,7 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 - **Agregar al carrito (vuelo):** al pulsar «Agregar al carrito» el detalle empieza a salir y una miniatura blanca de la foto (máx. 200 px, radio `--radio-mosaico`) vuela hasta la bolsa en 480 ms. Los ejes van desacoplados para que la trayectoria sea una curva y no una línea: X avanza con aceleración suave y Y sube rápido y frena (o salta y cae si el destino está más abajo), mientras la miniatura pasa de escala 1 a 0,22 y se desvanece al llegar. A los 420 ms el ítem entra al carrito y la bolsa lo recibe: se comprime al 92 %, se expande al 112 % y vuelve a reposo en 260 ms, la insignia salta con 40 ms de retraso y un anillo de luz se abre y se apaga. Solo transform y opacity (Web Animations API). Con `prefers-reduced-motion` no hay vuelo ni rebote: el contador cambia al instante.
 - **Login:** «Ingresar» y «Restablecer contraseña» comparten la misma celda de la tarjeta, así que la tarjeta mide lo del más alto y no cambia de alto; al cambiar, uno se desvanece y se desplaza 16 px mientras el otro entra, en 240 ms, y el foco pasa al correo del modo visible. La tarjeta no tiene animación de entrada: en una carga en frío el primer fotograma se retrasa y el formulario quedaría invisible.
 - **Notificaciones y barra del carrito:** suben 12–16 px al aparecer.
-- **Fondo:** el video de `<FondoDinamico />` corre en bucle bajo el velo y responde con un destello carmesí de 350 ms al aterrizar un ítem en el carrito o al iniciar sesión (ver «Vidrio líquido»). Se pausa con la pestaña oculta o un diálogo abierto, y con `prefers-reduced-motion` queda en su primer fotograma.
+- **Fondo:** las partículas de `<FondoDinamico />` derivan despacio, se apartan del puntero y responden con una onda de 650 ms al aterrizar un ítem en el carrito o al iniciar sesión (ver «Vidrio líquido»). Se pausan con la pestaña oculta o un diálogo abierto, y con `prefers-reduced-motion` quedan como una constelación estática.
 - **Presión:** botones, pestañas, opciones del control segmentado, unidades, − / + y el botón de cerrar se reducen al 97 % en 120 ms; los mosaicos, al 98 %. Los efectos de hover solo existen con ratón (`hover: hover` y `pointer: fine`), para que en el celular nada quede «levantado» tras un toque.
 - **Sin saltos en el carrito:** el aviso de estado («Elige horario», «Consultando…», «Todo disponible», conflictos) ocupa una ranura de alto fijo y la línea del rango de fechas se reserva mientras haya ítems, así elegir horario o consultar disponibilidad no desplaza el motivo ni el deslizador «Desliza para confirmar reserva», que ocupa su sitio desde el principio (atenuado hasta que se puede confirmar). El panel del carrito ocupa el alto de la ventana y se desplaza por dentro.
 - **Carga:** los esqueletos tienen un brillo que los recorre; mientras se consulta disponibilidad, la rejilla se atenúa al 55 % con `aria-busy` en vez de mostrar «Cargando…».
@@ -265,15 +269,16 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(35, 31, 32, 0.05);
   --sombra-vidrio: var(--sombra-elevada);
 
-  /* Tarjetas sobre el fondo de video: blanco casi opaco */
+  /* Tarjetas sobre el fondo de partículas: blanco casi opaco */
   --vidrio-tarjeta: rgba(255, 255, 255, 0.86);
   --vidrio-tarjeta-desenfoque: blur(12px) saturate(180%);
 
-  /* Fondo de video (solo <FondoDinamico />) */
-  --fondo-video-filtro: grayscale(1) contrast(0.8) brightness(0.9) sepia(1) hue-rotate(-50deg) saturate(6);
-  --fondo-velo: rgba(245, 245, 245, 0.85);
-  --fondo-velo-login: rgba(245, 245, 245, 0.45);
-  --fondo-destello: rgba(225, 27, 34, 0.16);
+  /* Fondo de partículas (solo <FondoDinamico />) */
+  --particula-roja: var(--color-primario);
+  --particula-oscura: var(--color-texto);
+  --particula-linea: rgba(225, 27, 34, 0.09);
+  --particula-alfa-tienda: 0.16;
+  --particula-alfa-login: 0.42;
 }
 
 @media (max-width: 640px) {
@@ -319,7 +324,7 @@ Cápsulas táctiles (`--radio-pastilla`) con profundidad de vidrio óptico, solo
 | Variante | Clase | Aspecto | Uso |
 |---|---|---|---|
 | Oscura | `.optical-pill-dark` | Fondo `--pildora-oscura` (Negro USFQ), borde especular `--pildora-borde-oscura` (blanco al 14 %), brillo interno `--pildora-brillo-oscura` (`inset 0 1px 1px` blanco al 22 %) y sombra ambiental `--pildora-sombra-oscura`. Texto blanco; el secundario, `--pildora-texto-tenue` (blanco al 72 %, 9:1) | Stepper de cantidad, deslizador de confirmar, burbuja de resultados, mini-píldora «Copiado al portapapeles» |
-| Clara | `.optical-pill-light` | Fondo blanco, borde `--pildora-borde-clara` (Negro al 14 %; en el buscador, `--color-borde-campo` para 3:1), brillo `--pildora-brillo-clara` y sombra `--pildora-sombra-clara` | Buscador sobre el fondo de video, mantener presionado, copiar |
+| Clara | `.optical-pill-light` | Fondo blanco, borde `--pildora-borde-clara` (Negro al 14 %; en el buscador, `--color-borde-campo` para 3:1), brillo `--pildora-brillo-clara` y sombra `--pildora-sombra-clara` | Buscador sobre el fondo de partículas, mantener presionado, copiar |
 
 **Resorte:** `--curva-resorte` (`cubic-bezier(0.34, 1.56, 0.64, 1)`, sobrepasa un poco y vuelve) solo para microinteracciones táctiles: retornos, emergencias y check. Duraciones: `--duracion-agregado` 220 ms, `--duracion-emergente` 260 ms, `--duracion-indicador` 380 ms, `--duracion-burbujas` 450 ms, `--duracion-mantener` 1,1 s.
 

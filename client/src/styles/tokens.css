@@ -108,16 +108,18 @@
     --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(35, 31, 32, 0.05);
     --sombra-vidrio: var(--sombra-elevada);
 
-    /* Tarjetas sobre el fondo de video: blanco casi opaco */
+    /* Tarjetas sobre el fondo de partículas: blanco casi opaco */
     --vidrio-tarjeta: rgba(255, 255, 255, 0.86);
     --vidrio-tarjeta-desenfoque: blur(12px) saturate(180%);
 
-    /* Fondo de video (FondoDinamico.tsx): calibración hacia el carmesí USFQ, velo de lectura y destello del pulso */
-    --fondo-video-filtro: grayscale(1) contrast(0.8) brightness(0.9) sepia(1) hue-rotate(-50deg) saturate(6);
-    /* ↑ monocromo carmesí: contraste y brillo bajan las luces antes de teñir (sin núcleos amarillos); tono medio 358,6° (#E11B22 = 357,9°) */
-    --fondo-velo: rgba(245, 245, 245, 0.85);       /* catálogo y administración: --color-fondo al 85 % (gris #5C5F62 ≥ 4,70:1 en todo fotograma) */
-    --fondo-velo-login: rgba(245, 245, 245, 0.45); /* login: el video luce más; el texto va en la tarjeta blanca */
-    --fondo-destello: rgba(225, 27, 34, 0.16);     /* Rojo USFQ, solo durante los 350 ms del pulso */
+    /* Fondo de partículas (FondoDinamico.tsx): Rojo USFQ 70 % y Negro USFQ 30 % sobre --color-fondo */
+    --particula-roja: var(--color-primario);
+    --particula-oscura: var(--color-texto);
+    --particula-linea: rgba(225, 27, 34, 0.09); /* filamentos hacia el puntero (opacidad tope en el código) */
+    /* Opacidad máxima por vista. Se pinta como color opaco ya mezclado con la base, así no se acumula:
+       en la tienda 0,16 (rojo) y 0,128 (negro, ×0,8) dejan al gris #5C5F62 en ≥ 4,5:1 sobre el píxel más oscuro */
+    --particula-alfa-tienda: 0.16;
+    --particula-alfa-login: 0.42; /* login: no hay texto sobre el fondo, todo va en la barra roja o la tarjeta blanca */
 }
 
 @media (max-width: 640px) {
