@@ -115,11 +115,11 @@
     /* Fondo de partículas (FondoDinamico.tsx): Rojo USFQ 70 % y Negro USFQ 30 % sobre --color-fondo */
     --particula-roja: var(--color-primario);
     --particula-oscura: var(--color-texto);
-    --particula-linea: rgba(225, 27, 34, 0.09); /* filamentos hacia el puntero (opacidad tope en el código) */
+    --particula-linea: rgba(225, 27, 34, 0.14); /* filamentos al puntero y constelación; nunca supera el tope de la vista */
     /* Opacidad máxima por vista. Se pinta como color opaco ya mezclado con la base, así no se acumula:
-       en la tienda 0,16 (rojo) y 0,128 (negro, ×0,8) dejan al gris #5C5F62 en ≥ 4,5:1 sobre el píxel más oscuro */
-    --particula-alfa-tienda: 0.16;
-    --particula-alfa-login: 0.42; /* login: no hay texto sobre el fondo, todo va en la barra roja o la tarjeta blanca */
+       en la tienda 0,165 (rojo) y 0,132 (negro, ×0,8) dejan al gris #5C5F62 en 4,54:1 sobre el píxel más oscuro; 0,17 cae a 4,50:1 */
+    --particula-alfa-tienda: 0.165;
+    --particula-alfa-login: 0.48; /* login: no hay texto sobre el fondo, todo va en la barra roja o la tarjeta blanca */
 }
 
 @media (max-width: 640px) {

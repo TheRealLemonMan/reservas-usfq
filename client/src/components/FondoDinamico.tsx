@@ -10,7 +10,8 @@ import { EVENTO_PULSO_FONDO } from '../lib/pulsoFondo';
  * (`--particula-alfa-tienda`, `--particula-alfa-login`) y está calculada para que el gris #5C5F62 mantenga
  * ≥ 4,5:1 sobre el píxel más oscuro del fondo en catálogo y administración.
  *
- * Rendimiento: ~84 partículas en escritorio y 40 en el celular, DPR acotado a 2, sin sombras ni filtros.
+ * Rendimiento: 190 partículas en escritorio y 90 en el celular, DPR acotado a 2, sin sombras ni filtros;
+ * las líneas se agrupan por tono en pocos trazos.
  * El bucle se detiene con la pestaña oculta y con un diálogo o el carrito abierto. Con movimiento reducido
  * se dibuja una constelación estática en un solo fotograma.
  */
@@ -32,17 +33,24 @@ interface Capa {
 
 // Tres capas: lejos (pequeña, lenta, tenue) → cerca (grande, más viva, más parallax)
 const CAPAS: Capa[] = [
-  { radio: [0.6, 0.9], deriva: 6, parallax: 0.05, intensidad: 0.6, respuesta: 0.5 },
-  { radio: [0.9, 1.25], deriva: 10, parallax: 0.12, intensidad: 0.8, respuesta: 0.8 },
-  { radio: [1.25, 1.6], deriva: 15, parallax: 0.22, intensidad: 0.95, respuesta: 1 },
+  { radio: [0.8, 1.2], deriva: 6, parallax: 0.05, intensidad: 0.65, respuesta: 0.5 },
+  { radio: [1.2, 1.7], deriva: 10, parallax: 0.12, intensidad: 0.85, respuesta: 0.8 },
+  { radio: [1.7, 2.2], deriva: 15, parallax: 0.22, intensidad: 1, respuesta: 1 },
 ];
 
 const PROPORCION_ROJA = 0.7;
 /** El Negro se ve más fuerte que el Rojo a la misma opacidad: va al 80 % para quedar debajo del tope de contraste */
 const FACTOR_NEGRO = 0.8;
-const RADIO_PUNTERO = 130;
-const ALFA_FILAMENTO = 0.09;
-const DURACION_PULSO = 650;
+const RADIO_PUNTERO = 155;
+/** Constelación en reposo: hilos entre vecinas a menos de esta distancia, a esta fracción de --particula-linea */
+const DISTANCIA_CONSTELACION = 95;
+const FRACCION_CONSTELACION = 0.45;
+/** Tonos discretos de las líneas: un trazo por tono en vez de uno por línea */
+const TONOS_LINEA = 8;
+const DURACION_PULSO = 750;
+const BANDA_PULSO = 110;
+const FUERZA_PULSO = 2600;
+const CRECIMIENTO_PULSO = 0.5;
 const MARGEN = 24; // las partículas reaparecen por el borde opuesto fuera de la vista
 
 function aleatorioSembrado(semilla: number) {
@@ -70,6 +78,12 @@ function leerColor(nombre: string, porDefecto: RGB): RGB {
   }
   const rgb = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(v);
   return rgb ? [+rgb[1], +rgb[2], +rgb[3]] : porDefecto;
+}
+
+/** Canal alfa de un token rgba(); 1 si no tiene */
+function leerAlfa(nombre: string, porDefecto: number) {
+  const a = /rgba\([^)]*,\s*([\d.]+)\s*\)/i.exec(leerToken(nombre));
+  return a ? +a[1] : porDefecto;
 }
 
 function leerNumero(nombre: string, porDefecto: number) {
@@ -110,8 +124,9 @@ export function FondoDinamico() {
     const rojo = leerColor('--particula-roja', [225, 27, 34]);
     const negro = leerColor('--particula-oscura', [35, 31, 32]);
     const linea = leerColor('--particula-linea', [225, 27, 34]);
-    const alfaTienda = leerNumero('--particula-alfa-tienda', 0.16);
-    const alfaLogin = leerNumero('--particula-alfa-login', 0.42);
+    const alfaLinea = leerAlfa('--particula-linea', 0.14);
+    const alfaTienda = leerNumero('--particula-alfa-tienda', 0.165);
+    const alfaLogin = leerNumero('--particula-alfa-login', 0.48);
 
     /** Color opaco equivalente a `color` con opacidad `a` sobre la base: nunca se acumula al encimarse */
     const mezcla = (color: RGB, a: number) =>
@@ -131,7 +146,7 @@ export function FondoDinamico() {
 
     function crear() {
       const azar = aleatorioSembrado(20261214);
-      const cantidad = window.innerWidth < 768 ? 40 : 84;
+      const cantidad = window.innerWidth < 768 ? 90 : 190;
       particulas = Array.from({ length: cantidad }, (_, i) => {
         const capa = CAPAS[i % CAPAS.length];
         return {
@@ -190,32 +205,49 @@ export function FondoDinamico() {
 
       const posiciones = particulas.map(posicion);
 
-      if (reducido) {
-        // Constelación estática: hilos muy tenues entre vecinas cercanas
-        ctx!.lineWidth = 0.6;
-        for (let i = 0; i < posiciones.length; i++) {
-          for (let j = i + 1; j < posiciones.length; j++) {
-            const d = Math.hypot(posiciones[i].x - posiciones[j].x, posiciones[i].y - posiciones[j].y);
-            if (d > 110) continue;
-            ctx!.strokeStyle = mezcla(linea, ALFA_FILAMENTO * (1 - d / 110) * (alfaVista / alfaLogin));
-            ctx!.beginPath();
-            ctx!.moveTo(posiciones[i].x, posiciones[i].y);
-            ctx!.lineTo(posiciones[j].x, posiciones[j].y);
-            ctx!.stroke();
-          }
+      // Líneas agrupadas por tono (opaco premezclado, nunca por encima del tope de la vista).
+      // Tono k ∈ 1..TONOS_LINEA → opacidad alfaLinea · k / TONOS_LINEA.
+      const tope = Math.min(alfaLinea, alfaVista);
+      const grupos: number[][] = Array.from({ length: TONOS_LINEA + 1 }, () => []);
+      const agregar = (fraccion: number, x1: number, y1: number, x2: number, y2: number) => {
+        const k = Math.round(Math.min(1, fraccion) * TONOS_LINEA);
+        if (k > 0) grupos[k].push(x1, y1, x2, y2);
+      };
+
+      // Constelación sutil entre vecinas próximas (en reposo y con movimiento reducido)
+      const d2max = DISTANCIA_CONSTELACION * DISTANCIA_CONSTELACION;
+      for (let i = 0; i < posiciones.length; i++) {
+        const a = posiciones[i];
+        for (let j = i + 1; j < posiciones.length; j++) {
+          const b = posiciones[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > d2max) continue;
+          agregar(FRACCION_CONSTELACION * (1 - Math.sqrt(d2) / DISTANCIA_CONSTELACION), a.x, a.y, b.x, b.y);
         }
-      } else if (puntero.activo) {
-        // Filamentos carmesí entre el puntero y las partículas cercanas
-        ctx!.lineWidth = 0.75;
+      }
+
+      // Filamentos carmesí entre el puntero y las partículas cercanas
+      if (!reducido && puntero.activo) {
         for (const q of posiciones) {
           const d = Math.hypot(q.x - puntero.x, q.y - puntero.y);
           if (d > RADIO_PUNTERO) continue;
-          ctx!.strokeStyle = mezcla(linea, ALFA_FILAMENTO * (1 - d / RADIO_PUNTERO));
-          ctx!.beginPath();
-          ctx!.moveTo(puntero.x, puntero.y);
-          ctx!.lineTo(q.x, q.y);
-          ctx!.stroke();
+          agregar(1 - d / RADIO_PUNTERO, puntero.x, puntero.y, q.x, q.y);
         }
+      }
+
+      ctx!.lineWidth = 0.8;
+      for (let k = 1; k <= TONOS_LINEA; k++) {
+        const g = grupos[k];
+        if (!g.length) continue;
+        ctx!.strokeStyle = mezcla(linea, (tope * k) / TONOS_LINEA);
+        ctx!.beginPath();
+        for (let n = 0; n < g.length; n += 4) {
+          ctx!.moveTo(g[n], g[n + 1]);
+          ctx!.lineTo(g[n + 2], g[n + 3]);
+        }
+        ctx!.stroke();
       }
 
       for (let i = 0; i < particulas.length; i++) {
@@ -227,7 +259,7 @@ export function FondoDinamico() {
         const alfa = alfaVista * intensidad * (p.roja ? 1 : FACTOR_NEGRO);
         ctx!.fillStyle = mezcla(p.roja ? rojo : negro, alfa);
         ctx!.beginPath();
-        ctx!.arc(q.x, q.y, p.r * (1 + 0.25 * p.brillo), 0, Math.PI * 2);
+        ctx!.arc(q.x, q.y, p.r * (1 + CRECIMIENTO_PULSO * p.brillo), 0, Math.PI * 2);
         ctx!.fill();
       }
     }
@@ -255,7 +287,7 @@ export function FondoDinamico() {
         let fx = 0;
         let fy = 0;
 
-        // Puntero: repulsión suave dentro de 130 px
+        // Puntero: repulsión suave dentro de RADIO_PUNTERO
         if (puntero.activo) {
           const dx = q.x - puntero.x;
           const dy = q.y - puntero.y;
@@ -273,9 +305,9 @@ export function FondoDinamico() {
           const dx = q.x - ox;
           const dy = q.y - oy;
           const d = Math.hypot(dx, dy) || 1;
-          const banda = Math.max(0, 1 - Math.abs(d - frente.radio) / 70);
+          const banda = Math.max(0, 1 - Math.abs(d - frente.radio) / BANDA_PULSO);
           if (banda > 0) {
-            const f = banda * frente.fuerza * 1600 * p.capa.respuesta;
+            const f = banda * frente.fuerza * FUERZA_PULSO * p.capa.respuesta;
             fx += (dx / d) * f;
             fy += (dy / d) * f;
             brillo = Math.max(brillo, banda * frente.fuerza);
