@@ -471,6 +471,18 @@ Los dos logotipos oficiales de Bodega COCOA viven en `client/public/` como PNG c
 - **Es un enlace** (`alt="USFQ - Bodega COCOA"`, `href="/"`): con sesión vuelve al inicio del catálogo (estudiantes y profesores) o a Solicitudes (administrador) y sube al principio de la página. La pastilla mide 38 px y su área táctil se extiende a 44 px con un pseudo-elemento. Al presionar escala a `--escala-presion`; foco con anillo blanco de 2 px.
 - No se recolorea, no se estira ni se pone sobre fotos. El texto «Bodega COCOA» del logotipo no reemplaza al texto de la interfaz: todo lo que se lee sigue en `translations.ts`.
 
+### Favicon
+
+El favicon es el **dragón rojo USFQ** solo, sin texto (a 16 px las siglas no se leen). Se genera desde el original de 1254 × 1254 px con fondo transparente, que vive en `docs/marca/originales/favicon-dragon.png` (fuera del repositorio). El dibujo se recorta a su contorno y se centra con un **10 % de margen** por lado, para que no se corte en las pestañas con esquinas redondeadas ni en la máscara de iOS.
+
+| Archivo (`client/public/`) | Medidas | Fondo | Uso |
+|---|---|---|---|
+| `favicon.ico` | 16 × 16 y 32 × 32 (dos PNG dentro del ICO) | Transparente | Pestañas, marcadores y la petición automática a `/favicon.ico` |
+| `favicon-32x32.png` | 32 × 32 | Transparente | Pestañas en pantallas de alta densidad |
+| `apple-touch-icon.png` | 180 × 180 | Blanco `--color-superficie` | Pantalla de inicio en iOS y Android |
+
+Los tres van enlazados en el `<head>` de `client/index.html`. El dragón no se recolorea ni se pone sobre rojo: en la pestaña se ve sobre el gris o el blanco del navegador, y en la pantalla de inicio sobre blanco.
+
 ### Pie de página
 
 Pie editorial (`Footer.tsx`) al final de Catálogo, Mis reservas y Administración. Fondo `--pie-fondo` (blanco al 80 % sobre las partículas), línea superior de 1 px `--pie-borde` (Negro USFQ al 8 %), texto de 14 px en `--color-texto-secundario` y títulos de 14 px 600 en `--color-texto`. Mismo ancho máximo y márgenes que el catálogo (1280 px, 16 px de margen; 48 px desde 1024 px).

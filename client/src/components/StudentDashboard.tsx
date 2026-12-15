@@ -74,6 +74,7 @@ import { MyReservationsView } from './MyReservationsView';
 import { InventoryStatusPill } from './StatusPill';
 import { ItemDetailModal } from './ItemDetailModal';
 import { TarjetaVidrio } from './TarjetaVidrio';
+import { adjuntarNombresItems } from '../lib/itemsReserva';
 import { GlassInput } from './liquid-glass/glass-input';
 import { BUSCADOR_ANCHO, BUSCADOR_TEXTO } from '../lib/clasesVidrio';
 import { ScheduleFields, type ScheduleValue } from './ScheduleFields';
@@ -308,15 +309,15 @@ export function StudentDashboard({
       const [resResult, ratingResult] = await Promise.all([
         supabase
           .from('reservations')
-          .select(
-            `*, reservation_items(*, products:product_id(id,name), assets:asset_id(id,name,serial_number), stock_items:stock_item_id(id,name), kits:kit_id(id,name), spaces:space_id(id,name))`
-          )
+          // Los nombres de los ítems se completan aparte (lib/itemsReserva.ts): los embeds por clave foránea
+          // fallaban con 400 cuando el seed del catálogo borraba esas claves
+          .select('*, reservation_items(*)')
           .eq('user_id', profile.id)
           .order('created_at', { ascending: false }),
         api.get('/api/ratings'),
       ]);
       if (resResult.error) throw resResult.error;
-      setMyReservations((resResult.data || []) as Reservation[]);
+      setMyReservations(await adjuntarNombresItems((resResult.data || []) as Reservation[]));
       setMyRatings((ratingResult?.ratings || []) as RatingItem[]);
     } catch (err) {
       setReservationsError(err instanceof Error ? err.message : String(err));
