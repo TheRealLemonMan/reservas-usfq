@@ -13,22 +13,42 @@ import {
   AlertTriangle,
   Aperture,
   ArrowRight,
+  AudioLines,
+  BatteryCharging,
+  Boxes,
   Building2,
+  Cable,
   Camera,
   ChevronLeft,
   ChevronRight,
   Clapperboard,
   Clock,
+  Cpu,
+  DoorOpen,
+  Drone,
+  Focus,
+  Gamepad2,
   Glasses,
+  Laptop,
+  Layers,
   LayoutGrid,
   Lightbulb,
   Lock,
   Mic,
+  Monitor,
   Package,
+  Projector,
   Search,
+  Shapes,
   ShoppingCart,
+  SlidersVertical,
+  Smartphone,
+  Sparkles,
+  Tag,
   Video,
   X,
+  createLucideIcon,
+  type LucideIcon,
 } from 'lucide-react';
 import { formatT, translations } from '../i18n/translations';
 import { api } from '../lib/api.js';
@@ -89,23 +109,79 @@ interface Tarjeta {
 
 const ESTADOS_ACTIVOS = new Set(['en_revision', 'aprobada', 'retirada']);
 
-/** Icono de cada categoría según su nombre real en la base de datos (las categorías no están fijas). */
 /** Nombre de categoría sin tildes y en minúsculas, para agrupar y elegir icono. */
 function normalizar(nombre: string | null) {
   return (nombre || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
-function iconoCategoria(nombre: string | null, size: number) {
-  const n = normalizar(nombre);
-  const props = { size, strokeWidth: 1.5, 'aria-hidden': true as const };
-  if (/optica|foto/.test(n)) return <Aperture {...props} />;
-  if (/camara/.test(n)) return <Camera {...props} />;
-  if (/micro|grabador|mezcla|audio|sonido/.test(n)) return <Mic {...props} />;
-  if (/luz|luces|ilumin/.test(n)) return <Lightbulb {...props} />;
-  if (/video/.test(n)) return <Video {...props} />;
-  if (/interact|medios|vr|xr|realidad/.test(n)) return <Glasses {...props} />;
-  if (/grip|tripode/.test(n)) return <Clapperboard {...props} />;
-  return <Package {...props} />;
+/** Trazo de todos los iconos de la tira y de las tarjetas sin foto (lucide: lienzo de 24 × 24) */
+const TRAZO_ICONO = 1.75;
+
+/** Trípode: lucide no lo trae; mismo lienzo de 24 × 24 y trazo redondeado que el resto */
+const Tripode = createLucideIcon('tripode', [
+  ['rect', { x: '8', y: '2.5', width: '8', height: '4.5', rx: '1', key: 'cabeza' }],
+  ['path', { d: 'M12 7v5', key: 'columna' }],
+  ['path', { d: 'M12 12 5 21.5', key: 'pata-izq' }],
+  ['path', { d: 'M12 12 19 21.5', key: 'pata-der' }],
+  ['path', { d: 'M12 12v9.5', key: 'pata-centro' }],
+]);
+
+/** Reservados para los chips fijos: ninguna categoría de la base de datos puede usarlos. */
+const ICONO_TODOS = LayoutGrid;
+const ICONO_KITS = Package;
+const ICONO_ESPACIOS = Building2;
+
+/**
+ * Candidatos semánticos por nombre de categoría (las categorías vienen de la base de datos, no están fijas).
+ * El orden importa: lo específico va antes que lo general («Accesorios de cámara» antes de «Cámaras»,
+ * «Medios interactivos» antes de «Interactividad»). Cada categoría toma el primer candidato libre.
+ */
+const REGLAS_ICONO: { patron: RegExp; iconos: LucideIcon[] }[] = [
+  { patron: /accesorio.*camara|camara.*accesorio|bateria|tarjeta|memoria/, iconos: [BatteryCharging, Focus] },
+  { patron: /accesorio.*video|video|filmac/, iconos: [Video, Projector] },
+  { patron: /camara/, iconos: [Camera] },
+  { patron: /foto/, iconos: [Aperture] },
+  { patron: /optica|lente|objetivo/, iconos: [Focus, Aperture] },
+  { patron: /grabador|mezcla|consola/, iconos: [SlidersVertical] },
+  { patron: /micro/, iconos: [Mic] },
+  { patron: /audio|sonido/, iconos: [AudioLines, Mic] },
+  { patron: /tripode/, iconos: [Tripode] },
+  { patron: /grip|soporte|estabiliz/, iconos: [Clapperboard, Tripode] },
+  { patron: /medios.*interact|sensor|control/, iconos: [Gamepad2, Cpu, Sparkles] },
+  { patron: /interact|vr|xr|realidad|virtual/, iconos: [Glasses, Gamepad2] },
+  { patron: /luz|luces|ilumin/, iconos: [Lightbulb] },
+  { patron: /mojo|mobile|movil|celular|smartphone/, iconos: [Smartphone] },
+  { patron: /dron/, iconos: [Drone] },
+  { patron: /computador|laptop|portatil/, iconos: [Laptop] },
+  { patron: /monitor|pantalla|proyector/, iconos: [Monitor, Projector] },
+  { patron: /cable|conector/, iconos: [Cable] },
+  { patron: /espacio|estudio|aula|laborat/, iconos: [DoorOpen] },
+];
+
+/** Si una categoría no coincide con ninguna regla (o sus candidatos ya están usados), toma uno de estos. */
+const ICONOS_RESERVA: LucideIcon[] = [Shapes, Layers, Boxes, Tag, Sparkles, Cpu, Projector, Focus, DoorOpen, Cable];
+
+/**
+ * Asigna un icono distinto a cada categoría, sin repetir ninguno (tampoco los de Todos, Kits y Espacios).
+ * Se recorre en el orden de la tira para que el resultado sea estable.
+ */
+function asignarIconos(categorias: string[]): Map<string, LucideIcon> {
+  const usados = new Set<LucideIcon>([ICONO_TODOS, ICONO_KITS, ICONO_ESPACIOS]);
+  const mapa = new Map<string, LucideIcon>();
+  for (const cat of categorias) {
+    const n = normalizar(cat);
+    const candidatos = REGLAS_ICONO.filter((r) => r.patron.test(n)).flatMap((r) => r.iconos);
+    let icono = [...candidatos, ...ICONOS_RESERVA].find((i) => !usados.has(i));
+    // Más categorías que iconos disponibles: se repite el último de reserva antes que no mostrar nada
+    if (!icono) icono = ICONOS_RESERVA[ICONOS_RESERVA.length - 1];
+    usados.add(icono);
+    mapa.set(cat, icono);
+  }
+  return mapa;
+}
+
+function dibujarIcono(Icono: LucideIcon, size: number) {
+  return <Icono size={size} strokeWidth={TRAZO_ICONO} aria-hidden="true" />;
 }
 
 export function StudentDashboard({
@@ -391,6 +467,11 @@ export function StudentDashboard({
     return Array.from(set).sort();
   }, [products]);
 
+  // Un icono distinto por categoría; el mismo en la tira, en las tarjetas sin foto y en el detalle
+  const iconosCategoria = useMemo(() => asignarIconos(categories), [categories]);
+  const iconoCategoria = (cat: string | null, size: number) =>
+    dibujarIcono((cat && iconosCategoria.get(cat)) || Shapes, size);
+
   const query = searchTerm.trim().toLowerCase();
   const coincide = (...campos: (string | null | undefined)[]) =>
     !query || campos.some((c) => (c || '').toLowerCase().includes(query));
@@ -568,7 +649,7 @@ export function StudentDashboard({
     name: kit.name,
     eyebrow: t.tabKits,
     imageUrl: kit.image_url,
-    icon: <Package size={56} strokeWidth={1.5} aria-hidden="true" />,
+    icon: dibujarIcono(ICONO_KITS, 56),
     available: kitAvailable(kit) > 0,
     onOpen: () => setDetail({ kind: 'kit', id: kit.id }),
   });
@@ -578,7 +659,7 @@ export function StudentDashboard({
     name: space.name,
     eyebrow: t.tabSpaces,
     imageUrl: space.image_url,
-    icon: <Building2 size={56} strokeWidth={1.5} aria-hidden="true" />,
+    icon: dibujarIcono(ICONO_ESPACIOS, 56),
     available: spaceAvailable(space),
     // D17: los estudiantes ven los espacios, pero solo los profesores los reservan
     locked: !isProfessor,
@@ -643,18 +724,18 @@ export function StudentDashboard({
   }
 
   const chips: { id: Filtro; label: string; icon: ReactNode }[] = [
-    { id: 'ALL', label: t.categoryAll, icon: <LayoutGrid size={30} strokeWidth={1.5} aria-hidden="true" /> },
+    { id: 'ALL', label: t.categoryAll, icon: dibujarIcono(ICONO_TODOS, 30) },
     ...categories.map((cat) => ({ id: `cat:${cat}` as Filtro, label: cat, icon: iconoCategoria(cat, 30) })),
     ...(kits.length > 0
-      ? [{ id: 'kits' as Filtro, label: t.tabKits, icon: <Package size={30} strokeWidth={1.5} aria-hidden="true" /> }]
+      ? [{ id: 'kits' as Filtro, label: t.tabKits, icon: dibujarIcono(ICONO_KITS, 30) }]
       : []),
     ...(spaces.length > 0
-      ? [{ id: 'spaces' as Filtro, label: t.tabSpaces, icon: <Building2 size={30} strokeWidth={1.5} aria-hidden="true" /> }]
+      ? [{ id: 'spaces' as Filtro, label: t.tabSpaces, icon: dibujarIcono(ICONO_ESPACIOS, 30) }]
       : []),
   ];
 
-  // La burbuja del buscador solo aparece con búsqueda o filtro activo y el catálogo ya cargado
-  const busquedaActiva = !vistaEstanterias && !loadingCatalog;
+  // La burbuja del buscador solo brota con texto escrito (no al elegir una categoría) y el catálogo ya cargado
+  const busquedaActiva = searchTerm.trim().length > 0 && !loadingCatalog;
 
   const reservasActivas = myReservations.filter((r) => ESTADOS_ACTIVOS.has(r.status)).length;
   const textoActivas =
@@ -684,7 +765,7 @@ export function StudentDashboard({
           lang={lang}
           title={product.name}
           imageUrl={brokenImages[`p-${product.id}`] ? null : product.image_url}
-          fallbackIcon={<Camera size={56} aria-hidden="true" />}
+          fallbackIcon={iconoCategoria(product.category, 56)}
           category={product.category || t.tabProducts}
           description={product.description}
           maintenanceNote={info.maintenanceNote}
@@ -731,7 +812,7 @@ export function StudentDashboard({
           lang={lang}
           title={kit.name}
           imageUrl={brokenImages[`k-${kit.id}`] ? null : kit.image_url}
-          fallbackIcon={<Package size={56} aria-hidden="true" />}
+          fallbackIcon={dibujarIcono(ICONO_KITS, 56)}
           category={t.tabKits}
           description={kit.description}
           extra={
@@ -768,7 +849,7 @@ export function StudentDashboard({
         lang={lang}
         title={space.name}
         imageUrl={brokenImages[`s-${space.id}`] ? null : space.image_url}
-        fallbackIcon={<Building2 size={56} aria-hidden="true" />}
+        fallbackIcon={dibujarIcono(ICONO_ESPACIOS, 56)}
         category={t.tabSpaces}
         description={space.description}
         maintenanceNote={space.status === 'mantenimiento' ? space.maintenance_note : null}
@@ -854,7 +935,7 @@ export function StudentDashboard({
                 ))}
               </nav>
 
-              {/* Píldora óptica clara; con búsqueda o filtro activo brota una burbuja conectada con el conteo */}
+              {/* Píldora óptica clara; con texto escrito brota una burbuja conectada con el conteo */}
               <div className="campo-buscar optical-pill-light" data-activo={busquedaActiva || undefined}>
                 <Search size={16} aria-hidden="true" />
                 <input
@@ -874,7 +955,7 @@ export function StudentDashboard({
                   <span className="num">
                     {rejilla.length === 1 ? t.bubbleResultsOne : formatT(t.bubbleResultsMany, { n: rejilla.length })}
                   </span>
-                  <button type="button" aria-label={t.bubbleClear} onClick={limpiarFiltros}>
+                  <button type="button" aria-label={t.bubbleClear} onClick={() => setSearchTerm('')}>
                     <X size={16} aria-hidden="true" />
                   </button>
                 </div>
