@@ -22,12 +22,12 @@ import { GlassLayer, type GlassOptics } from './liquid-glass/glass-layer';
 // La pausa es el atributo `data-glass-pausa` (cambio local en liquid-glass/glass-layer.tsx): cambiar la prop
 // `live` desmontaría el vidrio y la tarjeta parpadearía en blanco.
 
-/** Selector de lo que el vidrio NO copia: todo #root salvo el canvas de partículas (FondoDinamico). */
-const SOLO_PARTICULAS = '#root > :not(.fondo-dinamico)';
+/** Selector de lo que el vidrio NO copia: todo #root salvo el fondo fluido (FondoShaderUSFQ) y las partículas (FondoDinamico). */
+const SOLO_PARTICULAS = '#root > :not(.fondo-dinamico):not(.fondo-shader)';
 
-/** Cuánto blanco cubre lo que se ve detrás (0–1). Las partículas de la tienda van al 16,5 %: con 0,5 se
- *  ven a través del vidrio y el gris secundario sigue por encima de 4,5:1 (medido en vivo). */
-const TINTE = 0.5;
+/** Cuánto blanco cubre lo que se ve detrás (0–1). Sobre el fluido carmesí hace falta ≥ 0,85 para que el gris
+ *  secundario (#5C5F62) mantenga 4,5:1; el rojo y las partículas blancas se adivinan a través (medido en vivo). */
+const TINTE = 0.86;
 
 const OPTICA: GlassOptics = {
   // Lente de canto redondo: el borde dobla hacia dentro y el centro amplía un poco

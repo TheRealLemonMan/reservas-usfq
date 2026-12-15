@@ -550,7 +550,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       {/* TAB 1: INBOX */}
       {activeTab === 'inbox' && (
         <section className="stack-md">
-          <h2>{t.pendingTitle}</h2>
+          <h2 className="sobre-fondo">{t.pendingTitle}</h2>
           {pendingReservations.length === 0 ? (
             <div className="card">
               <p className="helper-text">{t.pendingEmpty}</p>
@@ -696,7 +696,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       {/* TAB 2: DELIVERIES */}
       {activeTab === 'deliveries' && (
         <section className="stack-md">
-          <h2>{t.deliveriesTitle}</h2>
+          <h2 className="sobre-fondo">{t.deliveriesTitle}</h2>
           {deliveryReservations.length === 0 ? (
             <div className="card">
               <p className="helper-text">{t.deliveriesEmpty}</p>
@@ -810,7 +810,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       {activeTab === 'inventory' && (
         <section className="stack-lg">
           <div className="row-between">
-            <h2>{t.inventoryTitle}</h2>
+            <h2 className="sobre-fondo">{t.inventoryTitle}</h2>
             <div style={{ position: 'relative', minWidth: '260px' }}>
               <Search
                 size={16}
@@ -835,7 +835,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
           </div>
 
           <div className="stack-md">
-            <h3>{t.inventorySpacesTitle}</h3>
+            <h3 className="sobre-fondo">{t.inventorySpacesTitle}</h3>
             {spaces.map((space) => {
               const draft = spaceDrafts[space.id] || {
                 status: space.status,
@@ -906,7 +906,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
           </div>
 
           <div className="stack-md">
-            <h3>
+            <h3 className="sobre-fondo">
               {t.inventoryAssetsTitle} ({filteredAssets.length})
             </h3>
             {filteredAssets.map((asset) => {
@@ -988,7 +988,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       {/* TAB 4: USERS */}
       {activeTab === 'users' && (
         <section className="stack-lg">
-          <h2>{t.usersTitle}</h2>
+          <h2 className="sobre-fondo">{t.usersTitle}</h2>
 
           <form onSubmit={handleCreateUser} className="card stack-md">
             <div className="row-wrap" style={{ gap: 'var(--espacio-2)' }}>
@@ -1071,7 +1071,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
             </div>
           </form>
 
-          <p className="helper-text">{t.activeAdminsHint}</p>
+          <p className="helper-text sobre-fondo-secundario">{t.activeAdminsHint}</p>
 
           <div className="card">
             <div className="admin-table-wrap">
@@ -1217,7 +1217,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       {/* TAB 5: REPORTS & SECURITY CONTACTS */}
       {activeTab === 'reports' && (
         <section className="stack-lg">
-          <h2>{t.reportsTitle}</h2>
+          <h2 className="sobre-fondo">{t.reportsTitle}</h2>
 
           <div className="card stack-md">
             <div className="row-wrap">
