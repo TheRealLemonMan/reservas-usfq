@@ -48,7 +48,7 @@ body {
 }
 
 /* Todo el contenido (barra superior, login, tienda y administración) queda nítido sobre las partículas */
-#root > :not(.fondo-dinamico, .filtro-cristal) {
+#root > :not(.fondo-dinamico) {
   position: relative;
   z-index: 1;
 }
@@ -2637,82 +2637,61 @@ h3 {
 
 /* =====================================================================
    Cristal Líquido Óptico (.cristal-liquido)
-   Tres capas dentro de la superficie, que es transparente:
-   - ::before, el núcleo legible: blanco al 88 % (94 % en hover) con desenfoque, separado del borde por
-     --cristal-canto para que todo el texto quede sobre él.
-   - ::after, el canto: un aro de --cristal-canto que deja ver el fondo doblado por el filtro SVG
-     (solo Chromium de escritorio), con el bisel de lente y el reflejo que sigue al cursor.
-   - El contenido, encima de ambas (z-index 1).
-   La superficie no lleva backdrop-filter propio: si lo llevara sería la «raíz de fondo» de sus capas y el
-   canto refractaría su propio blanco en vez de las partículas.
+   Vidrio translúcido en reposo: degradado blanco del 26 al 52 %, borde de luz y bisel Fresnel.
+   La lente no es un filtro: el fondo de partículas (FondoDinamico.tsx) dibuja debajo de cada superficie
+   visible (data-en-vista) las partículas dobladas, ampliadas y con fleco rojo en el borde (22 % exterior,
+   mapa SDF de lib/lenteCristal.ts) y esmeriladas en el centro. El vidrio solo satura y aclara lo de detrás.
+   ::after es el reflejo especular que sigue al cursor (--mx, --my), por debajo del contenido
+   (z-index -1 dentro de la superficie aislada, así las fotos pueden multiplicarse con el vidrio).
    ===================================================================== */
 .cristal-liquido {
   position: relative;
   isolation: isolate;
-  background-color: transparent;
+  border: 1px solid var(--cristal-borde);
+  background: var(--cristal-fondo);
+  box-shadow: var(--cristal-fresnel);
+  -webkit-backdrop-filter: var(--cristal-optica);
+  backdrop-filter: var(--cristal-optica);
 }
 
-.cristal-liquido > * {
-  position: relative;
-  z-index: 1;
-}
-
-.cristal-liquido::before,
 .cristal-liquido::after {
   content: '';
   position: absolute;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.cristal-liquido::before {
-  inset: var(--cristal-canto);
-  border-radius: calc(var(--radio-tienda) - var(--cristal-canto));
-  background-color: var(--cristal-nucleo);
-  -webkit-backdrop-filter: var(--cristal-desenfoque);
-  backdrop-filter: var(--cristal-desenfoque);
-  transition: background-color var(--duracion-media) var(--curva-entrada);
-}
-
-.cristal-liquido::after {
   inset: 0;
+  z-index: -1; /* sobre el vidrio y por debajo del texto y las fotos */
   border-radius: inherit;
-  padding: var(--cristal-canto);
-  /* Reflejo especular (fuera de la superficie mientras no haya cursor) sobre el velo del canto */
-  background:
-    radial-gradient(circle 140px at var(--mx, -999px) var(--my, -999px), var(--cristal-reflejo), transparent 70%),
-    var(--cristal-canto-velo);
-  box-shadow: inset 0 0 0 1px var(--cristal-filo), var(--cristal-bisel);
-  /* Solo el aro: el área de contenido se recorta */
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
-
-/* Refracción real en el canto: solo cuando FiltroCristalLiquido confirma Chromium de escritorio.
-   Las partículas cambian en cada fotograma, así que el filtro se recalcula en cada uno por cada superficie:
-   en el catálogo (8–10 tarjetas a la vista) solo refracta la tarjeta bajo el cursor, donde también está
-   el reflejo; el login y el carrito son una sola superficie y refractan siempre. */
-@supports (backdrop-filter: url(#usfq-liquid-glass)) {
-  :root[data-cristal-optico] .cristal-liquido:not(.tarjeta-tienda)::after,
-  :root[data-cristal-optico] .tarjeta-tienda.cristal-liquido:hover::after {
-    backdrop-filter: url(#usfq-liquid-glass);
-  }
+  pointer-events: none;
+  background: radial-gradient(circle 220px at var(--mx, -999px) var(--my, -999px), var(--cristal-reflejo), transparent 70%);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .cristal-liquido:hover::before {
-    background-color: var(--cristal-nucleo-hover);
+  .cristal-liquido:hover {
+    background: var(--cristal-fondo-hover);
+  }
+
+  /* La tarjeta levantada conserva el bisel Fresnel */
+  .tarjeta-tienda.cristal-liquido:not(.tarjeta-esqueleto):hover {
+    box-shadow: var(--cristal-fresnel), var(--sombra-tienda-hover);
   }
 }
 
-/* Las tarjetas y el login ya no pintan su blanco: lo pone el núcleo */
-.tarjeta-tienda.cristal-liquido,
-.login-card.cristal-liquido {
+/* Login: las partículas van más vivas (0,48); el vidrio lleva más blanco para el texto gris */
+.login-card.cristal-liquido,
+.login-card.cristal-liquido:hover {
+  background: var(--cristal-fondo-login);
+}
+
+/* La tarjeta de la tienda sobre vidrio: sin el blanco sólido de antes; el fondo blanco de las fotos de
+   producto se funde con el cristal (multiplicar) en vez de verse como un recuadro */
+.tarjeta-tienda.cristal-liquido {
   background-color: transparent;
 }
 
-/* Cajas de categoría: blancas y sólidas (72 px no dan para un canto), con el bisel de lente;
+.tarjeta-tienda.cristal-liquido .tarjeta-tienda-foto img {
+  mix-blend-mode: multiply;
+}
+
+/* Cajas de categoría: blancas y sólidas (72 px no dan para una lente), con el bisel;
    la elegida suma el contorno negro y un reflejo superior marcado */
 .categoria-chip-caja {
   box-shadow: var(--cristal-bisel), var(--sombra-tienda);
@@ -2732,18 +2711,9 @@ h3 {
   }
 }
 
-/* Carrito aparte (desde 640 px): canto izquierdo de cristal. El borde es transparente y el fondo blanco
-   se recorta al interior, así el aro deja ver el velo y, en Chromium de escritorio, lo refracta */
+/* Carrito aparte (desde 640 px): panel blanco sólido con el bisel de lente en su canto */
 @media (min-width: 640px) {
   .modal-panel.carrito-panel {
-    border-left: var(--cristal-canto) solid var(--cristal-canto-velo);
-    background-clip: padding-box;
     box-shadow: var(--cristal-bisel), var(--sombra-cajon);
-  }
-
-  @supports (backdrop-filter: url(#usfq-liquid-glass)) {
-    :root[data-cristal-optico] .modal-panel.carrito-panel {
-      backdrop-filter: url(#usfq-liquid-glass);
-    }
   }
 }
