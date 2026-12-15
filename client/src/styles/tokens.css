@@ -120,6 +120,25 @@
        en la tienda 0,165 (rojo) y 0,132 (negro, ×0,8) dejan al gris #5C5F62 en 4,54:1 sobre el píxel más oscuro; 0,17 cae a 4,50:1 */
     --particula-alfa-tienda: 0.165;
     --particula-alfa-login: 0.48; /* login: no hay texto sobre el fondo, todo va en la barra roja o la tarjeta blanca */
+
+    /* Cristal Líquido Óptico (.cristal-liquido): núcleo legible + canto refractivo + bisel de lente */
+    --cristal-nucleo: rgba(255, 255, 255, 0.88);
+    --cristal-nucleo-hover: rgba(255, 255, 255, 0.94);
+    --cristal-desenfoque: blur(14px) saturate(1.25);
+    --cristal-canto: 10px; /* ancho del aro que refracta; el texto nunca entra en él */
+    --cristal-canto-velo: rgba(255, 255, 255, 0.42);
+    --cristal-filo: rgba(35, 31, 32, 0.1);
+    --cristal-reflejo: rgba(255, 255, 255, 0.95);
+    --cristal-bisel:
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+        inset 1.5px 0 2px rgba(255, 255, 255, 0.65),
+        inset -1.5px 0 2px rgba(35, 31, 32, 0.06),
+        inset 0 -2px 4px rgba(225, 27, 34, 0.08);
+    --cristal-bisel-activo:
+        inset 0 3px 2px rgba(255, 255, 255, 1),
+        inset 1.5px 0 2px rgba(255, 255, 255, 0.75),
+        inset -1.5px 0 2px rgba(35, 31, 32, 0.08),
+        inset 0 -3px 6px rgba(225, 27, 34, 0.12);
 }
 
 @media (max-width: 640px) {
@@ -134,6 +153,7 @@
 @media (max-width: 639px) {
     :root {
         --vidrio-tarjeta-desenfoque: none;
+        --cristal-desenfoque: none;
     }
 }
 
@@ -146,11 +166,17 @@
         --vidrio-desenfoque: none;
         --vidrio-tarjeta: var(--color-superficie);
         --vidrio-tarjeta-desenfoque: none;
+        --cristal-nucleo: var(--color-superficie);
+        --cristal-nucleo-hover: var(--color-superficie);
+        --cristal-desenfoque: none;
+        --cristal-canto-velo: var(--color-superficie);
     }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     :root {
+        --cristal-nucleo: var(--color-superficie);
+        --cristal-canto-velo: var(--color-superficie);
         --vidrio: var(--color-superficie);
         --vidrio-denso: var(--color-superficie);
         --vidrio-borde: var(--color-borde);

@@ -518,7 +518,8 @@ export function StudentDashboard({
       <button
         key={card.key}
         type="button"
-        className="tarjeta-tienda"
+        className="tarjeta-tienda cristal-liquido"
+        data-cristal-brillo
         aria-label={formatT(t.viewDetails, { name: card.name })}
         onClick={card.onOpen}
         style={index !== undefined ? ({ '--n': Math.min(index, 11) } as CSSProperties) : undefined}

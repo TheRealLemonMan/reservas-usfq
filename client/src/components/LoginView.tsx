@@ -133,7 +133,7 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
       <main className="login-main">
         {/* Tarjeta blanca de la tienda. Los dos modos comparten celda: la tarjeta no cambia de alto al pasar
             de ingresar a recuperar la contraseña, solo se cruzan con un fundido de 240 ms */}
-        <div className="login-card">
+        <div className="login-card cristal-liquido" data-cristal-brillo>
           <div className="login-pasos" data-modo={mode}>
             <section className="login-paso login-paso-ingreso" inert={mode !== 'login'}>
               <div className="stack-sm">
