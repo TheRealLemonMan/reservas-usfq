@@ -5,26 +5,27 @@
     --color-enlace: #c41b1e;
     --color-texto: #231f20;
     --color-texto-secundario: #5c5f62;
-    /* Fondo de la página: el vino del fondo fluido (se ve antes de que cargue el shader y sin WebGL) */
-    --color-fondo: var(--fondo-vino);
+    /* Fondo de la página: el marfil del fondo fluido (se ve antes de que cargue el shader y sin WebGL) */
+    --color-fondo: var(--fondo-marfil);
     --color-superficie: #ffffff;
     --color-borde: #d9dadb;
     --color-borde-campo: #767779;
     --color-foco: #1d4f91;
 
-    /* Fondo fluido 3D (FondoShaderUSFQ.tsx, ShaderGradient): Carmesí USFQ en tres tonos */
-    --fondo-carmesi: var(--color-primario);
-    --fondo-vino: #7a0c10;
+    /* Fondo fluido 3D (FondoShaderUSFQ.tsx, ShaderGradient): marfil cálido, rojo vivo y coral */
+    --fondo-marfil: #fff5ed;
+    --fondo-rojo: #ff3526;
     --fondo-coral: #ff4d54;
 
-    /* Texto suelto sobre el fondo carmesí (titulares, etiquetas fuera de tarjeta): blanco (secundario al 88 %)
-       con un halo vino en cuatro capas que oscurece el fondo pegado a las letras y a las partículas que cruzan */
-    --texto-sobre-fondo: var(--color-superficie);
-    --texto-sobre-fondo-secundario: rgba(255, 255, 255, 0.88);
-    /* Velo vino que el canvas de partículas pinta sobre el fluido: sin él las crestas coral (#FF4D54 × brillo 1,2)
-       dejan el blanco en ~3,2:1; con 38 % suben a ≥ 5:1 sin cambiar la paleta */
-    --velo-fondo: rgba(122, 12, 16, 0.38);
-    --halo-texto-fondo: 0 0 2px rgba(122, 12, 16, 0.75), 0 0 6px rgba(122, 12, 16, 0.6), 0 1px 14px rgba(122, 12, 16, 0.55), 0 2px 28px rgba(122, 12, 16, 0.4);
+    /* Texto suelto sobre el fondo (titulares, etiquetas fuera de tarjeta): Negro USFQ y, como segundo tono, una
+       tinta más oscura que el Gris tinta (#5C5F62 necesita luminancia ≥ 0,67 detrás y las crestas salmón dan ~0,4).
+       Halo marfil en cuatro capas que aclara el fondo pegado a las letras y a las partículas que cruzan */
+    --texto-sobre-fondo: var(--color-texto);
+    --texto-sobre-fondo-secundario: #3d393a;
+    /* Velo marfil que el canvas de partículas pinta sobre el fluido: sin él las crestas rojas llegan a
+       rgb(245, 0, 0) y el Negro USFQ queda en ~3,8:1; con 50 % el punto más oscuro sube a ~rgb(232, 97, 96) */
+    --velo-fondo: rgba(255, 245, 237, 0.5);
+    --halo-texto-fondo: 0 0 2px rgba(255, 245, 237, 0.9), 0 0 6px rgba(255, 245, 237, 0.75), 0 0 14px rgba(255, 245, 237, 0.65), 0 0 28px rgba(255, 245, 237, 0.5);
 
     /* Estados */
     --estado-ok: #1b6b3a;
@@ -118,8 +119,8 @@
     --burbuja-borde: rgba(225, 27, 34, 0.55);
     --burbuja-brillo: rgba(255, 255, 255, 0.95);
 
-    /* Vidrio líquido: Blanco y Negro USFQ con transparencia, nunca colores nuevos. Sobre el fondo carmesí el
-       blanco va al 88 %: por debajo de ~85 % el gris #5C5F62 baja de 4,5:1 sobre el vino (al 78 % da 4,2:1).
+    /* Vidrio líquido: Blanco y Negro USFQ con transparencia, nunca colores nuevos. El blanco va al 88 %:
+       así el gris #5C5F62 mantiene 4,5:1 aunque detrás pase la cresta roja más oscura del fondo.
        La subnavegación (--vidrio) sube al 92 % para que la pestaña activa en rojo enlace no baje de 4,5:1 (al 88 % daba 4,49:1) */
     --vidrio: rgba(255, 255, 255, 0.92);
     --vidrio-denso: rgba(255, 255, 255, 0.88);
@@ -129,18 +130,18 @@
     --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(35, 31, 32, 0.05);
     --sombra-vidrio: var(--sombra-elevada);
 
-    /* Tarjetas sobre el fondo carmesí: blanco casi opaco */
+    /* Tarjetas sobre el fondo fluido: blanco casi opaco */
     --vidrio-tarjeta: rgba(255, 255, 255, 0.88);
     --vidrio-tarjeta-desenfoque: blur(12px) saturate(180%);
 
-    /* Pie de página: vidrio blanco translúcido sobre el fondo carmesí y líneas finas en Negro USFQ al 8 % */
+    /* Pie de página: vidrio blanco translúcido sobre el fondo fluido y líneas finas en Negro USFQ al 8 % */
     --pie-fondo: rgba(255, 255, 255, 0.88);
     --pie-borde: rgba(35, 31, 32, 0.08);
 
-    /* Partículas y constelación (FondoDinamico.tsx): Blanco puro sobre las ondas carmesí, con alfa real
-       (el canvas es transparente y deja ver el shader debajo) */
-    --particula-color: var(--color-superficie);
-    --particula-linea: rgba(255, 255, 255, 0.5); /* filamentos al puntero y constelación; nunca supera el tope de la vista */
+    /* Partículas y constelación (FondoDinamico.tsx): rojo profundo (#B3151B) sobre las ondas marfil y coral, con
+       alfa real (el canvas es transparente y deja ver el shader). El blanco desaparecía sobre el marfil */
+    --particula-color: var(--color-primario-hover);
+    --particula-linea: rgba(179, 21, 27, 0.5); /* filamentos al puntero y constelación; nunca supera el tope de la vista */
     /* Opacidad máxima por vista */
     --particula-alfa-tienda: 0.3;
     --particula-alfa-login: 0.55;

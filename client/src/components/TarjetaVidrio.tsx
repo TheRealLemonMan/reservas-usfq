@@ -25,8 +25,8 @@ import { GlassLayer, type GlassOptics } from './liquid-glass/glass-layer';
 /** Selector de lo que el vidrio NO copia: todo #root salvo el fondo fluido (FondoShaderUSFQ) y las partículas (FondoDinamico). */
 const SOLO_PARTICULAS = '#root > :not(.fondo-dinamico):not(.fondo-shader)';
 
-/** Cuánto blanco cubre lo que se ve detrás (0–1). Sobre el fluido carmesí hace falta ≥ 0,85 para que el gris
- *  secundario (#5C5F62) mantenga 4,5:1; el rojo y las partículas blancas se adivinan a través (medido en vivo). */
+/** Cuánto blanco cubre lo que se ve detrás (0–1). Con 0,86 el gris secundario (#5C5F62) mantiene 4,5:1 aunque
+ *  detrás pase una cresta roja; el marfil, el coral y las partículas se adivinan a través (medido en vivo). */
 const TINTE = 0.86;
 
 const OPTICA: GlassOptics = {

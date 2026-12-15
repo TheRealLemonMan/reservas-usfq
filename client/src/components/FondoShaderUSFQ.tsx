@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { ShaderGradient, ShaderGradientCanvas } from '@shadergradient/react';
 
 /**
- * Fondo fluido 3D (ShaderGradient, «waterPlane») con la paleta Carmesí USFQ, fijo detrás de las partículas.
+ * Fondo fluido 3D (ShaderGradient, «waterPlane») en marfil cálido, rojo vivo y coral, fijo detrás de las partículas.
  *
- * - Los colores se leen de tokens.css (--fondo-carmesi, --fondo-vino, --fondo-coral): sin hex en el código.
- *   El color de fondo (bgColor1/2 del editor web) lo pone el html con --color-fondo (vino).
+ * - Los colores se leen de tokens.css (--fondo-marfil, --fondo-rojo, --fondo-coral): sin hex en el código.
+ *   El color de fondo (bgColor1/2 del editor web) lo pone el html con --color-fondo (marfil).
+ * - frameRate (10) solo existe en los presets del editor para exportar GIF: no es una prop de render.
  * - Los ejes y el gizmo del editor no existen en React: basta con toggleAxis={false}.
  * - lightType="3d" usa solo luz ambiental: no descarga ningún HDR externo.
  * - preserveDrawingBuffer permite que el Liquid Glass (TarjetaVidrio) copie el shader para refractarlo.
@@ -37,8 +38,8 @@ function useMovimientoPermitido() {
 export default function FondoShaderUSFQ() {
   const animar = useMovimientoPermitido();
   const [colores] = useState(() => ({
-    carmesi: leer('--fondo-carmesi'),
-    vino: leer('--fondo-vino'),
+    marfil: leer('--fondo-marfil'),
+    rojo: leer('--fondo-rojo'),
     coral: leer('--fondo-coral'),
   }));
 
@@ -51,8 +52,8 @@ export default function FondoShaderUSFQ() {
           animate={animar ? 'on' : 'off'}
           type="waterPlane"
           shader="defaults"
-          color1={colores.carmesi}
-          color2={colores.vino}
+          color1={colores.marfil}
+          color2={colores.rojo}
           color3={colores.coral}
           brightness={1.2}
           cAzimuthAngle={180}

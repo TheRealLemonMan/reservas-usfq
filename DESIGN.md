@@ -8,11 +8,11 @@ Reservar un equipo o un espacio debe sentirse como pedir algo en una tienda en l
 
 **Nombre de trabajo:** Reservas USFQ (provisional, el equipo puede cambiarlo).
 **Palabras clave:** claro · rápido · confiable.
-**Dirección visual «Tienda»** (aprobada; prototipo en `docs/diseno/propuesta-tienda/`): reservar se compra como en una tienda en línea moderna. Se entra directo al catálogo: mosaicos con solo foto y nombre; cada uno abre un detalle con todo lo demás, y la fecha y el horario se eligen en el carrito, como al pagar. Cada reserva se sigue como un envío. Todo dentro de la marca USFQ: rojo, negro y blanco, un fondo fluido Carmesí USFQ en 3D con partículas blancas que responden al puntero, superficies de **vidrio líquido** y un solo color de acción.
+**Dirección visual «Tienda»** (aprobada; prototipo en `docs/diseno/propuesta-tienda/`): reservar se compra como en una tienda en línea moderna. Se entra directo al catálogo: mosaicos con solo foto y nombre; cada uno abre un detalle con todo lo demás, y la fecha y el horario se eligen en el carrito, como al pagar. Cada reserva se sigue como un envío. Todo dentro de la marca USFQ: rojo, negro y blanco, un fondo fluido 3D en marfil cálido y rojo coral con partículas rojas que responden al puntero, superficies de **vidrio líquido** y un solo color de acción.
 
 - **Las fotos del equipo son las protagonistas:** fotos de producto sobre fondo blanco, grandes, sin marcos.
 - **Titulares grandes en dos tonos:** negro y gris tinta en la misma frase («Lo más pedido. *Libre en tu horario.*»). Dan jerarquía sin adornos.
-- **Vidrio líquido:** las superficies son láminas de vidrio claro (blanco translúcido, desenfoque del fondo y un borde de luz arriba) que flotan sobre ondas Carmesí USFQ (vino, carmesí y coral) con una constelación de partículas blancas. El texto suelto sobre el fondo es blanco con un halo vino; el de dentro del vidrio sigue en Negro y Gris tinta. El vidrio da profundidad sin bordes pesados; las fotos y el texto siguen sobre blanco legible. Ver «Vidrio líquido» más abajo.
+- **Vidrio líquido:** las superficies son láminas de vidrio claro (blanco translúcido, desenfoque del fondo y un borde de luz arriba) que flotan sobre ondas marfil, rojo vivo y coral (aclaradas por un velo marfil) con una constelación de partículas rojas. El texto suelto sobre el fondo es Negro USFQ con un halo marfil; el de dentro del vidrio sigue en Negro y Gris tinta. El vidrio da profundidad sin bordes pesados; las fotos y el texto siguen sobre blanco legible. Ver «Vidrio líquido» más abajo.
 
 ## Usuarios y contexto de uso
 
@@ -40,9 +40,9 @@ Usa solo estas variables. No escribas colores directamente en los componentes. E
 | `--color-enlace` | `#C41B1E` | Rojo enlace | Enlaces y texto rojo sobre blanco o gris claro |
 | `--color-texto` | `#231F20` | Negro USFQ | Texto principal, botón oscuro, chip de filtro activo, pasos ya cumplidos, base de las sombras |
 | `--color-texto-secundario` | `#5C5F62` | Gris tinta | Segunda parte de los titulares en dos tonos, ayudas, fechas, etiquetas menores |
-| `--color-fondo` | `var(--fondo-vino)` (`#7A0C10`) | Vino | Base de la página (la pinta el `html` mientras llega el fondo fluido) |
-| `--fondo-carmesi` / `--fondo-vino` / `--fondo-coral` | `#E11B22` / `#7A0C10` / `#FF4D54` | Carmesí USFQ | Solo los tres colores del fondo fluido (`FondoShaderUSFQ`); nunca en texto ni controles |
-| `--texto-sobre-fondo` / `--texto-sobre-fondo-secundario` | `#FFFFFF` / blanco al 88 % | Blanco sobre fondo | Texto suelto directamente sobre el fondo carmesí, siempre con `--halo-texto-fondo` |
+| `--color-fondo` | `var(--fondo-marfil)` (`#FFF5ED`) | Marfil cálido | Base de la página (la pinta el `html` mientras llega el fondo fluido) |
+| `--fondo-marfil` / `--fondo-rojo` / `--fondo-coral` | `#FFF5ED` / `#FF3526` / `#FF4D54` | Marfil y rojo coral | Solo los tres colores del fondo fluido (`FondoShaderUSFQ`); nunca en texto ni controles |
+| `--texto-sobre-fondo` / `--texto-sobre-fondo-secundario` | `var(--color-texto)` / `#3D393A` | Tinta sobre fondo | Texto suelto directamente sobre el fondo fluido, siempre con `--halo-texto-fondo`. El segundo tono es más oscuro que el Gris tinta porque `#5C5F62` no llega a 4,5:1 sobre una cresta roja |
 | `--color-superficie` | `#FFFFFF` | Blanco | Mosaicos, resúmenes, tarjetas, formularios; texto, logotipo y contador sobre la barra roja |
 | `--color-borde` | `#D9DADB` | Borde | Bordes decorativos y separadores |
 | `--color-borde-campo` | `#767779` | Borde de campo | Borde de campos y casillas (4,5:1) |
@@ -126,48 +126,48 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 | Capa | `z-index` | Qué es |
 |---|---|---|
 | `.fondo-shader` (`<FondoFluido />` → `FondoShaderUSFQ.tsx`) | 0 | Fondo fluido 3D de [ShaderGradient](https://github.com/ruucm/shadergradient) |
-| `.fondo-dinamico` (`<FondoDinamico />`) | 1 | Canvas 2D transparente: velo vino y partículas blancas |
+| `.fondo-dinamico` (`<FondoDinamico />`) | 1 | Canvas 2D transparente: velo marfil y partículas rojas |
 | Contenido de `#root` | 2 | `position: relative` |
 
-**Fondo fluido (`FondoShaderUSFQ`):** `@shadergradient/react` 2.4.20 (versión exacta) con `three` 0.169.0 (versión exacta: el shader usa `#include <cube_uv_reflection_fragment>`, que three quitó en versiones posteriores) y `@react-three/fiber` 9 (el que acepta React 19). Se carga en un chunk aparte (`React.lazy`, ~270 kB gzip) y entra con un fundido de 900 ms; mientras llega se ve la base vino.
+**Fondo fluido (`FondoShaderUSFQ`):** `@shadergradient/react` 2.4.20 (versión exacta) con `three` 0.169.0 (versión exacta: el shader usa `#include <cube_uv_reflection_fragment>`, que three quitó en versiones posteriores) y `@react-three/fiber` 9 (el que acepta React 19). Se carga en un chunk aparte (`React.lazy`, ~270 kB gzip) y entra con un fundido de 900 ms; mientras llega se ve la base marfil.
 
-- **Configuración:** `type="waterPlane"`, `shader="defaults"`, `color1` = `--fondo-carmesi`, `color2` = `--fondo-vino`, `color3` = `--fondo-coral` (leídos de `tokens.css`, sin hexadecimales en el código), `brightness` 1,2, `reflection` 0,1, `uDensity` 1,8, `uFrequency` 5,5, `uSpeed` 0,2, `uStrength` 3, `uAmplitude` 0, `uTime` 0,2, posición (0, −2,1, 0), rotación (0, 0, 225°), cámara `cAzimuthAngle` 180, `cPolarAngle` 95, `cDistance` 2,41, `fov` 45, `pixelDensity` 1, `lightType="3d"` (solo luz ambiental: no descarga ningún HDR externo), `grain="off"`.
-- **Del editor web a React:** `axesHelper`, `gizmoHelper`, `bgColor1/2`, `destination` y `embedMode` solo existen en el editor/Framer. Los ejes se apagan con `toggleAxis={false}` y el color de fondo lo pone el `html` (`--color-fondo`, vino). `control="props"` evita que lea la URL.
+- **Configuración:** `type="waterPlane"`, `shader="defaults"`, `color1` = `--fondo-marfil`, `color2` = `--fondo-rojo`, `color3` = `--fondo-coral` (leídos de `tokens.css`, sin hexadecimales en el código), `brightness` 1,2, `reflection` 0,1, `uDensity` 1,8, `uFrequency` 5,5, `uSpeed` 0,2, `uStrength` 3, `uAmplitude` 0, `uTime` 0,2, posición (0, −2,1, 0), rotación (0, 0, 225°), cámara `cAzimuthAngle` 180, `cPolarAngle` 95, `cDistance` 2,41, `fov` 45, `pixelDensity` 1, `lightType="3d"` (solo luz ambiental: no descarga ningún HDR externo), `grain="off"`.
+- **Del editor web a React:** `axesHelper`, `gizmoHelper`, `bgColor1/2`, `destination` y `embedMode` solo existen en el editor/Framer, y `frameRate` (10) solo sirve para exportar GIF desde el editor: no es una prop de render. Los ejes se apagan con `toggleAxis={false}` y el color de fondo lo pone el `html` (`--color-fondo`, marfil). `control="props"` evita que lea la URL.
 - **`preserveDrawingBuffer`:** permite que el Liquid Glass copie el canvas WebGL para refractarlo.
 - **Pausa:** `animate="off"` con `prefers-reduced-motion` y con la pestaña oculta (`visibilitychange`). Medido: con movimiento reducido dos capturas separadas 1,5 s son idénticas.
 
-**Velo vino:** el canvas de partículas pinta primero `--velo-fondo` (vino al 38 %) sobre el fluido. Las crestas coral con brillo 1,2 llegan a `rgb(255, 86, 92)`, donde el blanco da ~3,2:1; con el velo bajan a ~`rgb(210, 55, 60)`. Se pinta en el canvas (no en CSS) para que el Liquid Glass, que copia los canvas, lo refracte igual.
+**Velo marfil:** el canvas de partículas pinta primero `--velo-fondo` (marfil al 50 %) sobre el fluido. Sin velo, las crestas rojas llegan a `rgb(245, 0, 0)` (luminancia 0,19) y el marfil a 0,98: el blanco no se lee en el marfil y el Negro USFQ da ~3,8:1 en el rojo. Con el velo el punto más oscuro sube a ~`rgb(232, 97, 96)` (0,25–0,27) y las crestas se ven salmón. Se eligió el texto oscuro porque un velo vino que dejara el blanco a 4,5:1 sobre el marfil tendría que cubrir ~85 % del fluido. Se pinta en el canvas (no en CSS) para que el Liquid Glass, que copia los canvas, lo refracte igual.
 
 **Partículas (`<FondoDinamico />`):** Canvas 2D con alfa (transparente: deja ver el fluido), densidad de píxeles `min(devicePixelRatio, 2)`.
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--particula-color` | `var(--color-superficie)` (`#FFFFFF`) | Todas las partículas y el pulso |
-| `--particula-linea` | `rgba(255, 255, 255, 0.5)` | Filamentos hacia el puntero y constelación entre partículas próximas (nunca por encima del tope de la vista) |
+| `--particula-color` | `var(--color-primario-hover)` (`#B3151B`) | Todas las partículas y el pulso (el blanco desaparecía sobre el marfil) |
+| `--particula-linea` | `rgba(179, 21, 27, 0.5)` | Filamentos hacia el puntero y constelación entre partículas próximas (nunca por encima del tope de la vista) |
 | `--particula-alfa-tienda` | `0.3` | Opacidad máxima en catálogo, mis reservas y administración |
 | `--particula-alfa-login` | `0.55` | Opacidad máxima en el login |
 
 - **Partículas:** 190 en pantallas de 768 px o más y 90 por debajo, en tres capas de profundidad (diámetro 1,6–2,4 px, 2,4–3,4 px y 3,4–4,4 px). Las capas cercanas son más grandes, más intensas, derivan más rápido y reaccionan más. La posición inicial sale de un generador con semilla fija, así el fondo es igual en cada visita.
-- **Alfa real:** cada partícula se pinta en blanco con transparencia sobre el fluido. Las partículas respiran ±8 %.
+- **Alfa real:** cada partícula se pinta en rojo profundo con transparencia sobre el fluido. Las partículas respiran ±8 %.
 - **Opacidad por vista:** 0,55 en el login y 0,3 en el resto. Al entrar desde el login la opacidad baja de forma gradual, sin salto.
 - **Constelación:** en reposo, las partículas a menos de 95 px se unen con hilos muy tenues (hasta el 45 % de `--particula-linea`), agrupados en 8 tonos, un trazo por tono, para que 190 partículas sigan por encima de 60 FPS.
-- **Puntero (solo ratón con `hover`):** las partículas a menos de 155 px se apartan con un resorte elástico (vuelven a su sitio sin rebote) y se unen al puntero con filamentos blancos. En pantallas táctiles no hay repulsión.
+- **Puntero (solo ratón con `hover`):** las partículas a menos de 155 px se apartan con un resorte elástico (vuelven a su sitio sin rebote) y se unen al puntero con filamentos rojos. En pantallas táctiles no hay repulsión.
 - **Scroll:** paralaje por capa (0,05, 0,12 y 0,22 del desplazamiento), con las partículas envolviendo la pantalla.
-- **Pulso:** el evento `usfq:pulso-fondo` (`pulsarFondo()` en `lib/pulsoFondo.ts`) lanza una onda blanca desde la esquina superior derecha (donde está la bolsa) que cruza la pantalla en 750 ms con salida suave: un frente de 110 px empuja las partículas con fuerza, las enciende hasta el tope de la vista y las agranda un 50 %. Se lanza al aterrizar un ítem en el carrito y al iniciar sesión.
+- **Pulso:** el evento `usfq:pulso-fondo` (`pulsarFondo()` en `lib/pulsoFondo.ts`) lanza una onda desde la esquina superior derecha (donde está la bolsa) que cruza la pantalla en 750 ms con salida suave: un frente de 110 px empuja las partículas con fuerza, las enciende hasta el tope de la vista y las agranda un 50 %. Se lanza al aterrizar un ítem en el carrito y al iniciar sesión.
 - **Pausa:** el bucle se detiene con la pestaña oculta (`visibilitychange`) y mientras haya un diálogo modal o el carrito abierto (`.modal-backdrop` o `[role="dialog"][aria-modal="true"]`, detectado con un `MutationObserver`). Los menús no modales, como el de notificaciones, no lo pausan.
 - **Movimiento reducido:** con `prefers-reduced-motion` se dibuja la constelación estática en un solo fotograma y solo se redibuja al cambiar el tamaño o la vista. Sin repulsión, paralaje ni pulso.
 
-**Texto sobre el fondo:** lo que no vive dentro de una tarjeta, un vidrio o un panel blanco va en Blanco puro (`--texto-sobre-fondo`), y la segunda parte de los titulares en dos tonos, las etiquetas y ayudas sueltas en blanco al 88 % (`--texto-sobre-fondo-secundario`). Todo lleva `--halo-texto-fondo`: cuatro sombras vino (`0 0 2px` al 75 %, `0 0 6px` al 60 %, `0 1px 14px` al 55 % y `0 2px 28px` al 40 %) que oscurecen el fondo pegado a las letras y a las partículas que cruzan por detrás.
-- **Dónde:** hero del catálogo y de administración (`.tienda-hero-*`, el enlace «Mis reservas» pasa a blanco subrayado), titulares de las estanterías (`.titular-dos-tonos`), etiquetas de la tira de categorías (la elegida en blanco 700 y su caja con un anillo blanco de 3 px por fuera del contorno negro) y los titulares sueltos de Mis reservas y Administración (clase `.sobre-fondo`; la ayuda de usuarios, `.sobre-fondo-secundario`).
+**Texto sobre el fondo:** lo que no vive dentro de una tarjeta, un vidrio o un panel blanco va en Negro USFQ (`--texto-sobre-fondo`), y la segunda parte de los titulares en dos tonos, las etiquetas y ayudas sueltas en `#3D393A` (`--texto-sobre-fondo-secundario`). Todo lleva `--halo-texto-fondo`: cuatro sombras marfil (`0 0 2px` al 90 %, `0 0 6px` al 75 %, `0 0 14px` al 65 % y `0 0 28px` al 50 %) que aclaran el fondo pegado a las letras y a las partículas que cruzan por detrás.
+- **Dónde:** hero del catálogo y de administración (`.tienda-hero-*`, el enlace «Mis reservas» en Negro USFQ subrayado: el rojo no contrasta sobre una cresta roja), titulares de las estanterías (`.titular-dos-tonos`), etiquetas de la tira de categorías (la elegida en Negro USFQ 700, con el contorno negro de su caja) y los titulares sueltos de Mis reservas y Administración (clase `.sobre-fondo`; la ayuda de usuarios, `.sobre-fondo-secundario`).
 - **Dentro del vidrio no cambia nada:** el titular en dos tonos del login va dentro de la tarjeta y sigue en Negro y Gris tinta.
-- **Contraste medido** (Edge, 1280 y 390 px, login, catálogo en cinco posiciones de scroll, pie, Mis reservas y las cinco pestañas del administrador; se oculta el texto, se captura y se compara el color del texto con cada píxel detrás de cada línea):
+- **Contraste medido** (Edge, 1280 y 390 px, login, catálogo en cinco posiciones de scroll, pie, Mis reservas y las cinco pestañas del administrador; se oculta el texto, se captura y se compara el color del texto con cada píxel detrás de cada línea, partículas incluidas):
 
-  | Texto | p5 (el 95 % de los píxeles está por encima) | Píxel más desfavorable |
-  |---|---|---|
-  | Blanco y blanco al 88 % sobre el fluido | 4,62:1 (escritorio), 4,73:1 (celular) | 3,09:1 |
-  | Negro y Gris tinta dentro del vidrio (tarjetas, login, pie, subnavegación) | 4,9:1 | 4,9:1 |
+  | Texto | Píxel más desfavorable |
+  |---|---|
+  | Negro USFQ y `#3D393A` sobre el fluido | 4,98:1 (escritorio), 5,18:1 (celular) |
+  | Negro y Gris tinta dentro del vidrio (tarjetas, login, buscador, pie, subnavegación) | 4,79:1 |
 
-  El píxel más desfavorable del texto blanco es siempre un hilo blanco de la constelación que cruza por detrás de una línea en blanco al 88 %: un trazo de 1 px que se mueve. En las crestas, sin partículas, el blanco al 88 % queda por encima de 4,5:1. Si se cambia un token del fondo, se repite la medición.
+  Con velo al 35 % y el Gris tinta como segundo tono, ese gris bajaba a 2,1:1 sobre las crestas. Si se cambia un token del fondo, se repite la medición.
 
 **Dónde va:**
 - Tarjetas de la tienda, tarjeta del login, buscador, botones principales y deslizador del carrito: **Liquid Glass** (WebGL2, ver abajo). Otras tarjetas y mosaicos de ítem: `--vidrio-tarjeta`. Subnavegación: `--vidrio`.
@@ -175,7 +175,7 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 - Bajo 640 px los mosaicos no desenfocan el fondo (al 86 % de blanco no se nota y cada desenfoque es una capa de GPU), y la hoja inferior es blanca sólida.
 - **No va** en la barra superior (es Rojo USFQ sólido con borde de luz, para que el texto blanco mantenga 4,5:1), ni debajo de las fotos (la foto vive en un panel blanco sólido), ni dentro de otro vidrio: una tarjeta dentro de otra es blanca plana con borde `--color-borde`.
 
-**Contraste:** el texto oscuro nunca va sobre un vidrio con menos del 88 % de blanco. Sobre el vino, el Gris tinta baja de 4,5:1 por debajo de ~85 % (al 78 % da 4,2:1). El vidrio toma siempre blanco como tinte (`[data-glass-host] { --glass-tint: var(--color-superficie) }`): sin eso, la librería elegía un tinte gris oscuro al ver una página oscura.
+**Contraste:** el texto oscuro nunca va sobre un vidrio con menos del 88 % de blanco. Así el Gris tinta mantiene 4,5:1 aunque detrás pase la cresta roja más oscura. El vidrio toma siempre blanco como tinte (`[data-glass-host] { --glass-tint: var(--color-superficie) }`): la librería elige un tinte gris oscuro si la página es oscura.
 
 **Sin vidrio cuando se pide:** con `prefers-reduced-transparency`, `prefers-contrast: more` o un navegador sin `backdrop-filter`, los tokens de vidrio pasan a Blanco sólido y bordes `--color-borde`. La interfaz se ve igual de ordenada, solo opaca.
 
@@ -192,11 +192,11 @@ Vidrio real dibujado en la GPU con la librería [`bilalgursen/liquid-glass`](htt
 | Deslizar para confirmar | `GlassSlideToConfirm` (`.deslizador-vidrio`) | Carrito: única acción principal |
 
 - **Un solo motor:** todas las piezas comparten un único contexto WebGL2 (`getGlassEngine()`, un singleton). No hace falta envolver la app en un proveedor. Con el fondo fluido hay 2 contextos WebGL2 en total (motor del vidrio + three.js); medido: 0 pérdidas en toda la sesión.
-- **Tarjeta de producto en vivo (`TarjetaVidrio`):** cada fotograma copia el fondo fluido y el canvas de partículas que tiene detrás y los pasa por una lente de canto redondo, así las ondas carmesí y las partículas blancas se doblan, se amplían y se separan en color al cruzar la tarjeta.
+- **Tarjeta de producto en vivo (`TarjetaVidrio`):** cada fotograma copia el fondo fluido y el canvas de partículas que tiene detrás y los pasa por una lente de canto redondo, así las ondas marfil y coral y las partículas rojas se doblan, se amplían y se separan en color al cruzar la tarjeta.
 
   | Parte | Valor |
   |---|---|
-  | Tinte | Blanco al 86 % (al 50 % el gris quedaba en ~2,1:1 sobre el vino; `--color-superficie` antes del primer fotograma y sin WebGL2) |
+  | Tinte | Blanco al 86 % (al 50 % el gris no llegaba a 4,5:1 sobre las crestas rojas; `--color-superficie` antes del primer fotograma y sin WebGL2) |
   | Lente | `bendMode: 'bezel'`: bisel del 20 % de media tarjeta, refracción 2,2, separación de color 0,7, centro ampliado ×1,06, saturación 1,35 |
   | Luz | Solo la línea de luz del canto (`rimShine` 0,6) y un Fresnel al 25 %. Sin sombreado interior, cáustica ni reflejo superior: con ellos la cara quedaba gris azulada |
   | Sombra | CSS, `--sombra-vidrio-tarjeta` en `::after` (el motor quita la `box-shadow` del host al dibujar) |
@@ -223,14 +223,15 @@ Vidrio real dibujado en la GPU con la librería [`bilalgursen/liquid-glass`](htt
   | Situación | FPS (p95 del fotograma) |
   |---|---|
   | Login, escritorio y celular | 144 (7 ms) |
-  | Catálogo en reposo, escritorio | 144 (7,1 ms) |
-  | Catálogo con scroll vertical, escritorio | 117 (14 ms) |
-  | Escritorio con la CPU 4 veces más lenta, en reposo | 72 |
-  | Celular (390 px) con la CPU 4 veces más lenta, en reposo | 88 |
-  | Celular con la CPU 4 veces más lenta, con scroll | 37 (con el fluido sustituido por un módulo vacío: 45, en desarrollo) |
+  | Catálogo en reposo, escritorio y celular | 144 (7,4 ms) |
+  | Catálogo con scroll vertical, escritorio | 123 (13,9 ms) |
+  | Catálogo con scroll vertical, celular | 135 (7,5 ms) |
+  | Escritorio con la CPU 4 veces más lenta, en reposo | 62 |
+  | Celular (390 px) con la CPU 4 veces más lenta, en reposo | 70 |
+  | Celular con la CPU 4 veces más lenta, con scroll | 39 |
   | Movimiento reducido | 144; el fluido queda quieto |
 
-  2 contextos WebGL2 (motor del vidrio + three.js), 0 pérdidas, 0 errores de consola. El scroll con la CPU 4 veces más lenta ya estaba por debajo de 60 sin el fondo fluido (lo marcan las 150 tarjetas de vidrio); el fluido le resta unos 8 FPS en el celular.
+  2 contextos WebGL2 (motor del vidrio + three.js), 0 pérdidas, 0 errores de consola, ninguna petición externa del shader. El scroll con la CPU 4 veces más lenta ya estaba por debajo de 60 sin el fondo fluido (lo marcan las 150 tarjetas de vidrio).
 
 ## Tokens en CSS
 
@@ -244,20 +245,20 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --color-enlace: #c41b1e;
   --color-texto: #231f20;
   --color-texto-secundario: #5c5f62;
-  --color-fondo: var(--fondo-vino);
+  --color-fondo: var(--fondo-marfil);
   --color-superficie: #ffffff;
   --color-borde: #d9dadb;
   --color-borde-campo: #767779;
   --color-foco: #1d4f91;
 
   /* Fondo fluido 3D (FondoShaderUSFQ) y texto suelto sobre él */
-  --fondo-carmesi: var(--color-primario);
-  --fondo-vino: #7a0c10;
+  --fondo-marfil: #fff5ed;
+  --fondo-rojo: #ff3526;
   --fondo-coral: #ff4d54;
-  --texto-sobre-fondo: var(--color-superficie);
-  --texto-sobre-fondo-secundario: rgba(255, 255, 255, 0.88);
-  --velo-fondo: rgba(122, 12, 16, 0.38);
-  --halo-texto-fondo: 0 0 2px rgba(122, 12, 16, 0.75), 0 0 6px rgba(122, 12, 16, 0.6), 0 1px 14px rgba(122, 12, 16, 0.55), 0 2px 28px rgba(122, 12, 16, 0.4);
+  --texto-sobre-fondo: var(--color-texto);
+  --texto-sobre-fondo-secundario: #3d393a;
+  --velo-fondo: rgba(255, 245, 237, 0.5);
+  --halo-texto-fondo: 0 0 2px rgba(255, 245, 237, 0.9), 0 0 6px rgba(255, 245, 237, 0.75), 0 0 14px rgba(255, 245, 237, 0.65), 0 0 28px rgba(255, 245, 237, 0.5);
 
   /* Estados */
   --estado-ok: #1b6b3a;
@@ -352,13 +353,13 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(35, 31, 32, 0.05);
   --sombra-vidrio: var(--sombra-elevada);
 
-  /* Tarjetas sobre el fondo carmesí: blanco casi opaco */
+  /* Tarjetas sobre el fondo fluido: blanco casi opaco */
   --vidrio-tarjeta: rgba(255, 255, 255, 0.88);
   --vidrio-tarjeta-desenfoque: blur(12px) saturate(180%);
 
-  /* Partículas blancas (solo <FondoDinamico />) */
-  --particula-color: var(--color-superficie);
-  --particula-linea: rgba(255, 255, 255, 0.5);
+  /* Partículas rojas (solo <FondoDinamico />) */
+  --particula-color: var(--color-primario-hover);
+  --particula-linea: rgba(179, 21, 27, 0.5);
   --particula-alfa-tienda: 0.3;
   --particula-alfa-login: 0.55;
 
@@ -518,7 +519,7 @@ Pie editorial (`Footer.tsx`) al final de Catálogo, Mis reservas y Administraci�
 2. **Línea legal**, tras una línea fina `--pie-borde`: «© 2026 Universidad San Francisco de Quito (USFQ) · Bodega COCOA» a la izquierda y «Creado por MAP» / «Created by MAP» a la derecha, en `--color-texto` 600. En el celular pasan a dos líneas.
 - **Login:** solo la línea legal (`compacto`), con 12 px de relleno vertical; el login también reduce su relleno vertical a 12 px para que la tarjeta y el pie quepan sin scroll a 1280 × 800 y 390 × 844.
 - Bajo 1024 px, si existe la barra flotante del carrito, el pie deja 112 px abajo para no quedar tapado.
-- **Contraste medido** sobre el fondo carmesí (texto oculto, cada píxel detrás de cada línea, a 1280 y 390 px): las tres columnas, «Creado por MAP» y la línea legal quedan por encima de 4,9:1.
+- **Contraste medido** sobre el fondo fluido (texto oculto, cada píxel detrás de cada línea, a 1280 y 390 px): las tres columnas, «Creado por MAP» y la línea legal quedan por encima de 4,79:1.
 
 ### Etiquetas de estado
 
