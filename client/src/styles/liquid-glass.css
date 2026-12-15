@@ -1,0 +1,37 @@
+/* Tailwind CSS v4 solo para los componentes de Liquid Glass (components/liquid-glass, MIT, bilalgursen).
+   Sin preflight: el resto de la app sigue con tokens.css y app.css, que van fuera de capa y ganan siempre.
+   Solo se escanean la carpeta de la librería y lib/clasesVidrio.ts, así no aparecen utilidades
+   por palabras sueltas de nuestros componentes (`hidden`, `grid`, `table`…). */
+/* El mismo orden de capas que Tailwind: la librería inyecta sus reglas en `components` y deben perder ante las utilidades */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../components/liquid-glass";
+@source "../lib/clasesVidrio.ts";
+
+/* La app solo tiene tema claro: `dark:` de la librería se ata a una clase que nunca ponemos,
+   para que un sistema en modo oscuro no vuelva blanco el texto sobre el vidrio claro */
+@custom-variant dark (&:where(.tema-oscuro, .tema-oscuro *));
+
+/* Mini-preflight solo para lo que dibuja la librería (Tailwind va sin preflight para no tocar el resto de la app).
+   En la capa base: pierde ante las utilidades de la librería y ante app.css. Sin esto, el input y la gota «×»
+   de GlassInput llevarían el borde y el fondo del navegador. */
+@layer base {
+  .group\/glass input,
+  .group\/glass button,
+  button[data-glass-host] {
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+    background-color: transparent;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+
+  .group\/glass input::-webkit-search-cancel-button,
+  .group\/glass input::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}

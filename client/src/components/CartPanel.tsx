@@ -4,7 +4,8 @@ import { formatT, translations } from '../i18n/translations';
 import { formatRangeDisplay } from '../lib/dateFormat';
 import type { CartItem, Language } from '../types';
 import { BotonCopiar } from './CopyButton';
-import { DeslizadorConfirmar } from './SlideToConfirm';
+import { GlassSlideToConfirm } from './liquid-glass/glass-slide-to-confirm';
+import { RELLENO_DESLIZADOR } from '../lib/clasesVidrio';
 
 interface CartPanelProps {
   lang: Language;
@@ -18,8 +19,8 @@ interface CartPanelProps {
   reasonNote: string;
   onChangeReason: (val: string) => void;
   onRemoveItem: (cartKey: string) => void;
-  onSubmit: () => void;
-  submitting: boolean;
+  /** Envía la reserva; resuelve true si se creó (el deslizador muestra el check) y false si falló */
+  onSubmit: () => Promise<boolean>;
   submitError: string;
   submittedCode: string | null;
   onNewReservation: () => void;
@@ -42,7 +43,6 @@ export function CartPanel({
   onChangeReason,
   onRemoveItem,
   onSubmit,
-  submitting,
   submitError,
   submittedCode,
   onNewReservation,
@@ -54,16 +54,6 @@ export function CartPanel({
   if (submittedCode) {
     return (
       <div className="card stack-md" role="status">
-        {/* El deslizador termina lleno con «✓ Reserva enviada» y micro-burbujas */}
-        <DeslizadorConfirmar
-          label={t.slideToConfirm}
-          releaseLabel={t.slideRelease}
-          sendingLabel={t.submittingReservation}
-          doneLabel={t.slideDone}
-          hint={t.slideHint}
-          onConfirm={() => undefined}
-          done
-        />
         <div className="banner banner-ok">
           <CheckCircle2 size={24} aria-hidden="true" style={{ flexShrink: 0 }} />
           <div className="stack-sm">
@@ -234,16 +224,25 @@ export function CartPanel({
 
           {/* Única acción principal del carrito: deslizar para confirmar. Siempre ocupa su sitio (sin saltos);
               queda atenuada hasta que el horario es válido y todo está disponible */}
-          <DeslizadorConfirmar
-            label={t.slideToConfirm}
-            releaseLabel={t.slideRelease}
-            sendingLabel={t.submittingReservation}
-            doneLabel={t.slideDone}
-            hint={t.slideHint}
-            onConfirm={onSubmit}
-            sending={submitting}
-            disabled={!pickupIso || !returnIso || checkingAvailability || conflictKeys.size > 0 || isBlocked}
-          />
+          {/* Deslizador de vidrio (GlassSlideToConfirm): el relleno es Rojo USFQ; si el envío falla, la promesa se
+              rechaza, el tirador vuelve y el error se lee en el aviso de arriba */}
+          <div className="deslizador-vidrio stack-sm">
+            <GlassSlideToConfirm
+              size="md"
+              shimmer={false}
+              fillClassName={RELLENO_DESLIZADOR}
+              pendingLabel={t.submittingReservation}
+              successLabel={t.slideDone}
+              errorLabel={t.slideError}
+              onConfirm={async () => {
+                if (!(await onSubmit())) throw new Error(t.slideError);
+              }}
+              disabled={!pickupIso || !returnIso || checkingAvailability || conflictKeys.size > 0 || isBlocked}
+            >
+              {t.slideToConfirm}
+            </GlassSlideToConfirm>
+            <p className="helper-text">{t.slideHint}</p>
+          </div>
         </>
       )}
     </div>

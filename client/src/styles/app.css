@@ -22,6 +22,13 @@ body {
   caret-color: var(--color-primario);
 }
 
+/* Liquid Glass dibuja cada vidrio en un canvas con margen alrededor de su elemento (para la sombra y la
+   hinchazón). Junto al borde de la pantalla ese margen ensanchaba la página en el celular (434 px en 390):
+   clip recorta lo que sale por los lados sin crear un contenedor de scroll (sticky sigue funcionando) */
+#root {
+  overflow-x: clip;
+}
+
 ::selection {
   background-color: rgba(225, 27, 34, 0.18);
   color: var(--color-texto);
@@ -484,6 +491,21 @@ h3 {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(35, 31, 32, 0.2), 0 10px 26px rgba(225, 27, 34, 0.32);
 }
 
+/* Botón principal de vidrio (GlassButton tintado, Liquid Glass): el vidrio toma este fondo como su color.
+   Texto blanco sobre Rojo USFQ 4,6:1; ancho completo como el botón primario de antes; anillo de foco de la app */
+.boton-vidrio-primario {
+  width: 100%;
+  background-color: var(--color-primario);
+  color: var(--color-superficie);
+  font-family: var(--fuente-base);
+  border: 0;
+}
+
+.boton-vidrio-primario:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
 .btn-secondary {
   background-color: var(--vidrio-denso);
   -webkit-backdrop-filter: var(--vidrio-desenfoque);
@@ -848,10 +870,9 @@ h3 {
 }
 
 /* El botón primario queda a la vista aunque la lista de unidades sea larga */
-.detalle-cuerpo > .btn-primary {
+.detalle-cuerpo > .boton-vidrio-primario {
   position: sticky;
   bottom: var(--espacio-4);
-  box-shadow: 0 8px 24px -6px rgba(225, 27, 34, 0.45);
 }
 
 .unidad-opcion > .helper-text {
@@ -1625,25 +1646,6 @@ h3 {
   transition-duration: var(--duracion-presion);
 }
 
-/* Buscador */
-.campo-buscar {
-  position: relative;
-  max-width: 420px;
-}
-
-.campo-buscar svg {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--color-texto-secundario);
-  pointer-events: none;
-}
-
-.campo-buscar .input {
-  padding-left: 36px;
-}
-
 /* Cambiar de categoría: la vista aparece; en la rejilla las tarjetas suben escalonadas */
 .tienda-vista {
   animation: aparecer var(--duracion-media) var(--curva-entrada) backwards;
@@ -1692,7 +1694,8 @@ h3 {
   margin: calc(-1 * var(--espacio-2)) calc(-1 * var(--espacio-1)) calc(-1 * var(--espacio-5));
 }
 
-.estante-pista > .tarjeta-tienda {
+.estante-pista > .tarjeta-vidrio,
+.estante-pista > .tarjeta-esqueleto {
   flex: 0 0 clamp(232px, 68vw, 280px);
   scroll-snap-align: start;
 }
@@ -2391,181 +2394,25 @@ h3 {
   }
 }
 
-/* 2 · Buscador: píldora clara con burbuja conectada de resultados */
-.campo-buscar.optical-pill-light {
-  display: flex;
-  align-items: center;
-  border-color: var(--color-borde-campo); /* contorno de campo ≥ 3:1 */
+/* 3 · Deslizar para confirmar: GlassSlideToConfirm (Liquid Glass). Instrucción del carril en el gris secundario
+   (la librería usa neutral-600 a media opacidad); el relleno es Rojo USFQ (lib/clasesVidrio.ts) */
+.deslizador-vidrio [role='slider'] {
+  color: var(--color-texto-secundario);
 }
 
-.campo-buscar.optical-pill-light:focus-within {
-  outline: 2px solid var(--color-foco);
-  outline-offset: 2px;
-}
-
-.campo-buscar.optical-pill-light .input {
-  border: 0;
-  border-radius: inherit;
-  background: none;
-  box-shadow: none;
-  padding-right: var(--espacio-4);
-  transition: padding-right var(--duracion-emergente) var(--curva-entrada);
-}
-
-.campo-buscar.optical-pill-light .input:focus {
-  outline: none;
-}
-
-.campo-buscar[data-activo] .input {
-  padding-right: 9.5rem; /* el texto no pasa bajo la burbuja */
-}
-
-/* La burbuja trae su propio «×»: sin el del navegador */
-.campo-buscar input::-webkit-search-cancel-button {
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-.burbuja-busqueda {
-  position: absolute;
-  top: 0;
-  right: var(--espacio-2);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espacio-1);
-  padding: 2px 2px 2px var(--espacio-3);
-  font-size: var(--texto-ayuda);
-  font-weight: 600;
-  white-space: nowrap;
-  transform-origin: 16px 100%;
-  transform: translateY(-20%) scale(0.6);
-  opacity: 0;
-  transition: transform var(--duracion-emergente) var(--curva-resorte),
-    opacity var(--duracion-corta) var(--curva-entrada);
-}
-
-.burbuja-busqueda[data-visible] {
-  transform: translateY(-55%) scale(1);
+/* Deshabilitado: la librería baja todo al 40 % y el texto quedaría ~2:1. Se atenúan solo el carril y el
+   pulgar de vidrio; la instrucción sigue legible (≥ 4,5:1) y el cursor not-allowed marca el estado */
+.deslizador-vidrio [role='slider'][data-disabled] {
   opacity: 1;
 }
 
-/* Gota de unión: la burbuja «brota» de la barra */
-.burbuja-busqueda::after {
-  content: "";
-  position: absolute;
-  left: 12px;
-  bottom: -5px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background-color: var(--pildora-oscura);
-  border: 1px solid var(--pildora-borde-oscura);
+.deslizador-vidrio [role='slider'][data-disabled] > :not([data-glass-slide='label']) {
+  opacity: 0.4;
 }
 
-.burbuja-busqueda button {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background-color: var(--pildora-hover-oscura);
-  color: var(--color-superficie);
-  cursor: pointer;
-  position: relative;
-  transition: transform var(--duracion-presion) var(--curva-entrada);
-}
-
-/* Área táctil de 44 px sin agrandar el círculo */
-.burbuja-busqueda button::before {
-  content: "";
-  position: absolute;
-  inset: -6px;
-}
-
-.burbuja-busqueda button:active {
-  transform: scale(0.9);
-}
-
-.burbuja-busqueda button:focus-visible {
-  outline: 2px solid var(--color-superficie);
-  outline-offset: 1px;
-}
-
-/* 3 · Deslizar para confirmar */
-.deslizador {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 56px;
-  overflow: hidden;
-  isolation: isolate;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.deslizador-estela {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--color-primario-hover), var(--color-primario));
-  clip-path: inset(0 calc(100% - 56px) 0 0 round var(--radio-pastilla));
-}
-
-.deslizador-texto {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 60px; /* el tirador nunca tapa el texto, esté al inicio o al final */
-  font-size: var(--texto-base);
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--color-superficie);
-  text-align: center;
-  pointer-events: none;
-}
-
-.deslizador-tirador {
-  position: relative;
-  z-index: 1;
-  width: 48px;
-  height: 48px;
-  margin-left: 4px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background-color: var(--color-superficie);
-  color: var(--color-texto);
-  box-shadow: 0 2px 8px rgba(35, 31, 32, 0.32), inset 0 -1px 0 rgba(35, 31, 32, 0.08);
-  cursor: grab;
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.deslizador-tirador:active {
-  cursor: grabbing;
-}
-
-.deslizador-tirador:focus-visible {
-  outline: 2px solid var(--color-superficie);
-  outline-offset: 2px;
-}
-
-.deslizador[data-fase="hecho"] .deslizador-tirador {
-  color: var(--color-primario);
-}
-
-.deslizador[data-desactivado] {
-  opacity: 0.45;
-}
-
-.deslizador[data-desactivado] .deslizador-tirador {
-  cursor: not-allowed;
+/* Error: el rojo de estado del sistema en lugar del red-600 de la librería */
+.deslizador-vidrio [data-glass-slide='label'].text-red-600 {
+  color: var(--estado-error);
 }
 
 /* 4 · Mantener presionado: la copia roja (texto blanco, 4,8:1) se descubre con clip-path */
@@ -2743,12 +2590,6 @@ h3 {
 
 /* Movimiento reducido: sin resortes, sin temblor ni estiramientos; los cambios de estado son inmediatos */
 @media (prefers-reduced-motion: reduce) {
-  .burbuja-busqueda,
-  .burbuja-busqueda[data-visible] {
-    transform: translateY(-55%);
-    transition: opacity var(--duracion-corta) linear;
-  }
-
   .boton-mantener[data-temblor="si"],
   .btn-agregado-check {
     animation: none;
@@ -2757,72 +2598,94 @@ h3 {
   .boton-mantener,
   .boton-mantener[data-fase="manteniendo"],
   .stepper-optico button:active:not(:disabled),
-  .boton-copiar:active,
-  .burbuja-busqueda button:active {
+  .boton-copiar:active {
     transform: none;
   }
 
   .boton-copiar-icono > *,
-  .boton-copiar-check path,
-  .campo-buscar.optical-pill-light .input {
+  .boton-copiar-check path {
     transition: none;
   }
 }
 
 /* =====================================================================
-   Cristal Líquido Óptico (.cristal-liquido)
-   Vidrio translúcido en reposo: degradado blanco del 26 al 52 %, borde de luz y bisel Fresnel.
-   La lente no es un filtro: el fondo de partículas (FondoDinamico.tsx) dibuja debajo de cada superficie
-   visible (data-en-vista) las partículas dobladas, ampliadas y con fleco rojo en el borde (22 % exterior,
-   mapa SDF de lib/lenteCristal.ts) y esmeriladas en el centro. El vidrio solo satura y aclara lo de detrás.
-   ::after es el reflejo especular que sigue al cursor (--mx, --my), por debajo del contenido
-   (z-index -1 dentro de la superficie aislada, así las fotos pueden multiplicarse con el vidrio).
+   Liquid Glass (WebGL2, components/liquid-glass, MIT · bilalgursen)
+   GlassCard pinta el vidrio en un canvas dentro de la tarjeta: copia lo que hay detrás (incluido el canvas
+   de partículas), lo dobla en el canto y lo esmerila bajo 85 % de blanco. Hasta el primer fotograma, y sin
+   WebGL2, la tarjeta se queda con su blanco de siempre.
    ===================================================================== */
-.cristal-liquido {
-  position: relative;
-  isolation: isolate;
-  border: 1px solid var(--cristal-borde);
-  background: var(--cristal-fondo);
-  box-shadow: var(--cristal-fresnel);
-  -webkit-backdrop-filter: var(--cristal-optica);
-  backdrop-filter: var(--cristal-optica);
+
+/* Buscador (GlassInput): el anillo de foco rodea todo el campo redondo, no el <input> interno */
+.buscador-vidrio input:focus-visible {
+  outline: none;
 }
 
-.cristal-liquido::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1; /* sobre el vidrio y por debajo del texto y las fotos */
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(circle 220px at var(--mx, -999px) var(--my, -999px), var(--cristal-reflejo), transparent 70%);
+.buscador-vidrio:has(input:focus-visible) {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+/* La «×» dentro del campo: la ranura end de la librería va al 60 % y el ícono quedaría bajo 3:1;
+   aquí va a opacidad plena en el gris secundario. Área táctil de 44 px sin agrandar el campo */
+.buscador-vidrio > span:has(> .buscador-limpiar) {
+  opacity: 1;
+}
+
+.buscador-limpiar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: calc(var(--espacio-3) * -1);
+  border-radius: var(--radio-pastilla);
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.buscador-limpiar svg {
+  width: 20px;
+  height: 20px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .cristal-liquido:hover {
-    background: var(--cristal-fondo-hover);
-  }
-
-  /* La tarjeta levantada conserva el bisel Fresnel */
-  .tarjeta-tienda.cristal-liquido:not(.tarjeta-esqueleto):hover {
-    box-shadow: var(--cristal-fresnel), var(--sombra-tienda-hover);
+  .buscador-limpiar:hover {
+    color: var(--color-texto);
   }
 }
 
-/* Login: las partículas van más vivas (0,48); el vidrio lleva más blanco para el texto gris */
-.login-card.cristal-liquido,
-.login-card.cristal-liquido:hover {
-  background: var(--cristal-fondo-login);
+/* Tarjeta del catálogo: el host de vidrio da la forma y la sombra; el botón de dentro la llena, sin fondo propio */
+.tarjeta-vidrio {
+  display: flex;
+  border-radius: var(--radio-tienda);
+  background-color: var(--color-superficie);
 }
 
-/* La tarjeta de la tienda sobre vidrio: sin el blanco sólido de antes; el fondo blanco de las fotos de
-   producto se funde con el cristal (multiplicar) en vez de verse como un recuadro */
-.tarjeta-tienda.cristal-liquido {
+.tarjeta-vidrio > .tarjeta-tienda {
+  flex: 1;
+  min-width: 0;
   background-color: transparent;
+  box-shadow: none;
 }
 
-.tarjeta-tienda.cristal-liquido .tarjeta-tienda-foto img {
+/* El vidrio de una tarjeta se queda quieto (la librería: «una tarjeta sostiene contenido, no es un botón»):
+   sin levantarla al pasar ni hundirla al presionar, porque el canvas no seguiría al botón */
+.tarjeta-vidrio > .tarjeta-tienda:hover,
+.tarjeta-vidrio > .tarjeta-tienda:active {
+  transform: none;
+  box-shadow: none;
+}
+
+/* El fondo blanco de las fotos de producto se funde con el vidrio en vez de verse como un recuadro */
+.tarjeta-vidrio .tarjeta-tienda-foto img {
   mix-blend-mode: multiply;
+}
+
+.tarjeta-vidrio > .tarjeta-tienda:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: -3px;
+  border-radius: var(--radio-tienda);
 }
 
 /* Cajas de categoría: blancas y sólidas (72 px no dan para una lente), con el bisel;

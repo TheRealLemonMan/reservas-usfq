@@ -4,6 +4,7 @@ import { formatT, translations } from '../i18n/translations';
 import { duracionToken, emitirBurbujas, emitirFlotante, empujar, movimientoReducido } from '../lib/microinteracciones';
 import { useCierreAnimado } from '../lib/useCierreAnimado';
 import { recibirEnCarrito, volarAlCarrito } from '../lib/vueloCarrito';
+import { GlassButton } from './liquid-glass/glass-button';
 import type { AssetUnit, Language } from '../types';
 import { InventoryStatusPill } from './StatusPill';
 
@@ -222,10 +223,12 @@ export function ItemDetailModal({
               {lockedReason}
             </span>
           ) : (
-            <button
+            <GlassButton
               ref={agregarRef}
               type="button"
-              className="btn btn-primary"
+              material="tinted"
+              size="lg"
+              className="boton-vidrio-primario"
               disabled={!canAdd}
               aria-live="polite"
               onClick={() => {
@@ -256,7 +259,7 @@ export function ItemDetailModal({
               ) : (
                 t.addToCart
               )}
-            </button>
+            </GlassButton>
           )}
         </div>
       </div>

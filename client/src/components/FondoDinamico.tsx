@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { EVENTO_PULSO_FONDO } from '../lib/pulsoFondo';
-import { ABERRACION_LENTE, DESPLAZAMIENTO_LENTE, mapaLente, muestrearLente, type MuestraLente } from '../lib/lenteCristal';
 
 /**
  * Fondo de partículas en Canvas 2D: puntos en Rojo USFQ (70 %) y Negro USFQ (30 %) sobre `--color-fondo`,
@@ -14,11 +13,8 @@ import { ABERRACION_LENTE, DESPLAZAMIENTO_LENTE, mapaLente, muestrearLente, type
  * Rendimiento: 190 partículas en escritorio y 90 en el celular, DPR acotado a 2, sin sombras ni filtros;
  * las líneas se agrupan por tono en pocos trazos.
  *
- * Cristal Líquido Óptico: debajo de cada `.cristal-liquido` visible (`data-en-vista`), las partículas se
- * dibujan como se verían a través del vidrio, leyendo el mapa SDF de `lib/lenteCristal.ts`: en el borde
- * (22 % exterior) se desplazan hacia fuera, se estiran a lo largo de la normal y llevan un fleco rojo
- * (aberración); en el centro, vidrio claro, se ven a través ampliadas un 25 % y al 55 %. Nada de esto supera
- * la opacidad máxima de la vista.
+ * La refracción de las superficies de vidrio la hace Liquid Glass (WebGL2, components/liquid-glass): su
+ * dom-snapshot copia este canvas como textura, así el vidrio dobla las partículas reales que tiene detrás.
  * El bucle se detiene con la pestaña oculta y con un diálogo o el carrito abierto. Con movimiento reducido
  * se dibuja una constelación estática en un solo fotograma.
  */
@@ -140,7 +136,6 @@ export function FondoDinamico() {
       `rgb(${Math.round(base[0] + (color[0] - base[0]) * a)}, ${Math.round(base[1] + (color[1] - base[1]) * a)}, ${Math.round(base[2] + (color[2] - base[2]) * a)})`;
     const fondoCss = `rgb(${base[0]}, ${base[1]}, ${base[2]})`;
 
-    const mapa = mapaLente();
     const enLogin = () => document.querySelector('.login-shell') !== null;
     const buscarDialogo = () => document.querySelector('.modal-backdrop, [role="dialog"][aria-modal="true"]') !== null;
     // Se actualiza con el MutationObserver de abajo, no en cada fotograma
@@ -219,30 +214,7 @@ export function FondoDinamico() {
       scrollY = window.scrollY;
       const posiciones = particulas.map(posicion);
 
-      // Superficies de cristal a la vista y cómo se ve cada partícula a través de ellas
-      // Rectángulos copiados a objetos planos: leer un DOMRect cruza al código nativo en cada propiedad
-      const lentes: { x1: number; y1: number; x2: number; y2: number; w: number; h: number }[] = [];
-      for (const el of document.querySelectorAll('.cristal-liquido[data-en-vista]')) {
-        const r = el.getBoundingClientRect();
-        if (r.width > 40 && r.height > 40 && r.bottom > 0 && r.top < alto) {
-          lentes.push({ x1: r.left, y1: r.top, x2: r.right, y2: r.bottom, w: r.width, h: r.height });
-        }
-      }
-      const enLente = (x: number, y: number): MuestraLente | null => {
-        for (let n = 0; n < lentes.length; n++) {
-          const r = lentes[n];
-          if (x < r.x1 || x > r.x2 || y < r.y1 || y > r.y2) continue;
-          const s = muestrearLente(mapa, ((x - r.x1) / r.w) * 2 - 1, ((y - r.y1) / r.h) * 2 - 1);
-          if (s) return s;
-        }
-        return null;
-      };
-      const vistas = posiciones.map((q) => {
-        const s = lentes.length ? enLente(q.x, q.y) : null;
-        // Borde de la lente: la partícula aparece desplazada hacia fuera
-        if (s && s.mascara > 0.02) return { x: q.x + s.nx * DESPLAZAMIENTO_LENTE, y: q.y + s.ny * DESPLAZAMIENTO_LENTE, s };
-        return { x: q.x, y: q.y, s };
-      });
+      const vistas = posiciones;
 
       // Líneas agrupadas por tono (opaco premezclado, nunca por encima del tope de la vista).
       // Tono k ∈ 1..TONOS_LINEA → opacidad alfaLinea · k / TONOS_LINEA.
@@ -318,44 +290,10 @@ export function FondoDinamico() {
         const alfa = alfaVista * intensidad * (p.roja ? 1 : FACTOR_NEGRO);
         const color = p.roja ? rojo : negro;
         const radio = p.r * (1 + CRECIMIENTO_PULSO * p.brillo);
-        const s = q.s;
-
-        if (!s) {
-          ctx!.fillStyle = mezcla(color, alfa);
-          ctx!.beginPath();
-          ctx!.arc(q.x, q.y, radio, 0, Math.PI * 2);
-          ctx!.fill();
-          continue;
-        }
-
-        // Centro de vidrio claro: la partícula se ve a través, ampliada un 25 % (lente convexa) y más tenue;
-        // en la banda pasa a la versión doblada del borde, nítida en el canto
-        const nitidez = Math.min(1, s.mascara * 1.5);
-        if (nitidez < 1) {
-          ctx!.fillStyle = mezcla(color, alfa * 0.55 * (1 - nitidez));
-          ctx!.beginPath();
-          ctx!.arc(q.x, q.y, radio * 1.25, 0, Math.PI * 2);
-          ctx!.fill();
-        }
-        if (nitidez > 0) {
-          // Borde de lente: estirada a lo largo de la normal, con el fleco rojo un poco más afuera
-          const f = s.fuerza;
-          const angulo = Math.atan2(s.ny, s.nx);
-          const rx = radio * (1 + 1.6 * f);
-          const ry = radio * (1 + 0.4 * f);
-          if (f > 0.05) {
-            const ux = s.nx / f;
-            const uy = s.ny / f;
-            ctx!.fillStyle = mezcla(rojo, alfa * 0.7 * nitidez);
-            ctx!.beginPath();
-            ctx!.ellipse(q.x + ux * ABERRACION_LENTE * f, q.y + uy * ABERRACION_LENTE * f, rx, ry, angulo, 0, Math.PI * 2);
-            ctx!.fill();
-          }
-          ctx!.fillStyle = mezcla(color, alfa * nitidez);
-          ctx!.beginPath();
-          ctx!.ellipse(q.x, q.y, rx, ry, angulo, 0, Math.PI * 2);
-          ctx!.fill();
-        }
+        ctx!.fillStyle = mezcla(color, alfa);
+        ctx!.beginPath();
+        ctx!.arc(q.x, q.y, radio, 0, Math.PI * 2);
+        ctx!.fill();
       }
     }
 
@@ -432,7 +370,7 @@ export function FondoDinamico() {
         medir();
         redibujar();
       };
-      // Un fotograma por cambio: las tarjetas de cristal se mueven con el scroll y al cargar el catálogo
+      // Un fotograma por cambio de vista (login ↔ tienda) o de scroll
       let pendienteReducido = 0;
       const programar = () => {
         if (pendienteReducido) return;
@@ -442,7 +380,7 @@ export function FondoDinamico() {
         });
       };
       const observador = new MutationObserver(programar);
-      observador.observe(document.getElementById('root') ?? document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-en-vista'] });
+      observador.observe(document.getElementById('root') ?? document.body, { childList: true, subtree: true });
       redibujar();
       window.addEventListener('resize', alRedimensionar);
       window.addEventListener('scroll', programar, { passive: true });
