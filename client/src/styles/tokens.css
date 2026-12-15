@@ -46,6 +46,7 @@
     --radio-pastilla: 999px;
     --sombra-tarjeta: 0 1px 3px rgba(35, 31, 32, 0.12);
     --area-tactil: 44px;
+    --logo-pastilla-alto: 38px; /* pastilla blanca del logotipo en la barra roja */
 
     /* Dirección «Tienda» */
     --texto-vitrina: 3.5rem;
@@ -112,6 +113,10 @@
     --vidrio-tarjeta: rgba(255, 255, 255, 0.86);
     --vidrio-tarjeta-desenfoque: blur(12px) saturate(180%);
 
+    /* Pie de página: blanco translúcido sobre las partículas y líneas finas en Negro USFQ al 8 % */
+    --pie-fondo: rgba(255, 255, 255, 0.8);
+    --pie-borde: rgba(35, 31, 32, 0.08);
+
     /* Fondo de partículas (FondoDinamico.tsx): Rojo USFQ 70 % y Negro USFQ 30 % sobre --color-fondo */
     --particula-roja: var(--color-primario);
     --particula-oscura: var(--color-texto);
@@ -176,6 +181,7 @@
         --cristal-fondo-hover: linear-gradient(var(--color-superficie), var(--color-superficie));
         --cristal-fondo-login: linear-gradient(var(--color-superficie), var(--color-superficie));
         --cristal-optica: none;
+        --pie-fondo: var(--color-superficie);
     }
 }
 

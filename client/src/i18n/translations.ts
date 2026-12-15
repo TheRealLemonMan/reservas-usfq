@@ -2,7 +2,7 @@ import type { InventoryStatus, Language, ReservationStatus } from '../types';
 
 export const translations = {
   es: {
-    brand: 'Reservas USFQ',
+    brandLogoAlt: 'USFQ - Bodega COCOA',
     brandSubtitle: 'Préstamo de equipos y espacios · COCOA',
     langLabel: 'EN',
     logout: 'Cerrar sesión',
@@ -115,11 +115,19 @@ export const translations = {
     resultsOne: '1 resultado.',
     resultsMany: '{n} resultados.',
     searchResultsTitle: 'Búsqueda.',
-    quickLinksTitle: 'Enlaces rápidos.',
-    quickAvailable: 'Disponibles ahora',
-    quickStudios: 'Estudios de TV (profesores)',
-    quickActive: 'Mis reservas activas',
-    quickRules: 'Reglamento de préstamo',
+    // Pie de página
+    footerDescription:
+      'Sistema oficial de préstamo de equipos audiovisuales y espacios académicos — Colegio de Comunicación y Artes Contemporáneas (COCOA), Universidad San Francisco de Quito.',
+    footerHoursTitle: 'Atención en Bodega',
+    footerHours: 'Lunes a viernes, 08:00 a 17:20 (hora de Quito).',
+    footerLocationTitle: 'Ubicación',
+    footerLocation: 'Campus Cumbayá, Diego de Robles y Vía Interoceánica, Quito – Ecuador.',
+    footerLinksTitle: 'Enlaces',
+    footerCatalog: 'Catálogo de equipos',
+    footerMyReservations: 'Mis reservas',
+    footerRules: 'Reglamento de préstamo / Ayuda',
+    footerCopyright: '© 2026 Universidad San Francisco de Quito (USFQ) · Bodega COCOA',
+    footerCredit: 'Creado por MAP',
     rulesItems: [
       'Retiras y devuelves de lunes a viernes, de 8:00 a 17:20 (hora de Quito).',
       'Cada equipo queda en tu carrito 1 hora; si no envías la solicitud, se libera.',
@@ -255,7 +263,7 @@ export const translations = {
     holdConfirmRemove: '¿Quitar a {name} de los contactos de Seguridad?',
   },
   en: {
-    brand: 'Reservas USFQ',
+    brandLogoAlt: 'USFQ - Bodega COCOA',
     brandSubtitle: 'Equipment & Space Lending · COCOA',
     langLabel: 'ES',
     logout: 'Sign out',
@@ -335,7 +343,7 @@ export const translations = {
     addToReservation: 'Add to reservation',
     professorsOnly: 'Professors only',
     noItemsMatch: 'No items available for those filters. Try another date or search.',
-    // Store: header, categories, shelves and quick links
+    // Store: header, categories and shelves
     heroTitle: 'Reservations.',
     cartButtonLabel: 'Your reservation, {n} items',
     loginHeroTitle: 'Reservas USFQ.',
@@ -368,11 +376,19 @@ export const translations = {
     resultsOne: '1 result.',
     resultsMany: '{n} results.',
     searchResultsTitle: 'Search.',
-    quickLinksTitle: 'Quick links.',
-    quickAvailable: 'Available now',
-    quickStudios: 'TV studios (professors)',
-    quickActive: 'My active reservations',
-    quickRules: 'Loan rules',
+    // Footer
+    footerDescription:
+      'Official loan system for audiovisual equipment and academic spaces — College of Communication and Contemporary Arts (COCOA), Universidad San Francisco de Quito.',
+    footerHoursTitle: 'Bodega hours',
+    footerHours: 'Monday to Friday, 08:00 to 17:20 (Quito time).',
+    footerLocationTitle: 'Location',
+    footerLocation: 'Cumbayá campus, Diego de Robles and Vía Interoceánica, Quito – Ecuador.',
+    footerLinksTitle: 'Links',
+    footerCatalog: 'Equipment catalog',
+    footerMyReservations: 'My reservations',
+    footerRules: 'Loan rules / Help',
+    footerCopyright: '© 2026 Universidad San Francisco de Quito (USFQ) · Bodega COCOA',
+    footerCredit: 'Created by MAP',
     rulesItems: [
       'Pick up and return Monday to Friday, 8:00 to 17:20 (Quito time).',
       'Each item stays in your cart for 1 hour; if you don’t submit the request, it is released.',

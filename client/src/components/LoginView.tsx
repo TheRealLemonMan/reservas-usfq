@@ -4,6 +4,7 @@ import { translations } from '../i18n/translations';
 import { pulsarFondo } from '../lib/pulsoFondo';
 import { supabase } from '../lib/supabase.js';
 import type { Language } from '../types';
+import { Footer } from './Footer';
 import { TopBar } from './TopBar';
 
 interface LoginViewProps {
@@ -231,6 +232,8 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
           </div>
         </div>
       </main>
+
+      <Footer lang={lang} compacto />
     </div>
   );
 }

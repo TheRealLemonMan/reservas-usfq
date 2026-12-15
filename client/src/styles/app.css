@@ -220,28 +220,42 @@ h3 {
   gap: var(--espacio-3);
 }
 
-.brand-group {
-  display: flex;
+/* Logotipo oficial (LogoBodegaCOCOA2) en pastilla blanca: el dragón rojo no se lee sobre la barra roja */
+.marca-logo {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: var(--espacio-3);
+  height: var(--logo-pastilla-alto);
+  padding: 5px 14px;
+  border-radius: var(--radio-pastilla);
+  background-color: var(--color-superficie);
+  box-shadow: var(--pildora-sombra-clara);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform var(--duracion-presion) var(--curva-entrada);
 }
 
-.usfq-logo-box {
-  font-family: Georgia, "Libre Baskerville", serif;
-  font-weight: 700;
-  font-size: 1.125rem;
-  letter-spacing: 0.06em;
-  border: 2px solid var(--color-superficie);
-  padding: var(--espacio-1) var(--espacio-2);
-  line-height: 1;
-  color: var(--color-superficie);
-  user-select: none;
+/* La pastilla mide 38 px; el área táctil se extiende a 44 px sin cambiar el dibujo */
+.marca-logo::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
 }
 
-.brand-title {
-  font-weight: 700;
-  font-size: var(--texto-destacado);
-  line-height: 1.2;
+.marca-logo img {
+  display: block;
+  height: 100%;
+  width: auto;
+  object-fit: contain;
+}
+
+.marca-logo:active {
+  transform: scale(var(--escala-presion));
+}
+
+.marca-logo:focus-visible {
+  outline: 2px solid var(--color-superficie);
+  outline-offset: 3px;
 }
 
 .topbar-actions {
@@ -1335,7 +1349,8 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--espacio-5) var(--espacio-4);
+  /* 12 px arriba y abajo: con el pie compacto, la tarjeta cabe sin scroll desde 800 px de alto */
+  padding: var(--espacio-3) var(--espacio-4);
 }
 
 
@@ -1849,50 +1864,170 @@ h3 {
   }
 }
 
-/* Enlaces rápidos al pie: píldoras de contorno negro */
-.enlaces-rapidos {
-  padding-top: var(--espacio-6);
-  border-top: 1px solid var(--color-borde);
+/* Pie editorial (Footer.tsx): blanco translúcido, línea fina arriba, tres columnas desde 768 px */
+.pie {
+  background-color: var(--pie-fondo);
+  border-top: 1px solid var(--pie-borde);
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-ayuda);
+  line-height: 1.55;
 }
 
-.enlaces-pildoras {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-2) var(--espacio-3);
+.pie p {
+  margin: 0;
 }
 
-.pildora-enlace {
+.pie-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--espacio-6) var(--espacio-4) var(--espacio-5);
+}
+
+.pie-columnas {
+  display: grid;
+  gap: var(--espacio-6);
+}
+
+.pie-columna {
+  display: grid;
+  align-content: start;
+  gap: var(--espacio-3);
+  min-width: 0;
+}
+
+.pie-marca {
+  gap: var(--espacio-4);
+  max-width: 42ch;
+}
+
+.pie-logo {
+  display: block;
+  height: 64px;
+  max-height: 64px;
+  width: auto;
+  object-fit: contain;
+}
+
+.pie-bloque {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+.pie-bloque + .pie-bloque {
+  margin-top: var(--espacio-3);
+}
+
+.pie-titulo {
+  margin: 0;
+  color: var(--color-texto);
+  font-size: var(--texto-ayuda);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.pie-enlaces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.pie-enlace {
+  display: inline-flex;
+  align-items: center;
   min-height: var(--area-tactil);
-  padding: 10px 20px;
-  border-radius: var(--radio-pastilla);
-  border: 1px solid var(--color-texto);
-  background-color: transparent;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--color-texto);
   font-family: var(--fuente-base);
   font-size: var(--texto-ayuda);
-  font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  transition: background-color var(--duracion-corta) var(--curva-entrada), color var(--duracion-corta) var(--curva-entrada),
-    transform var(--duracion-presion) var(--curva-entrada);
+  transition: text-decoration-color var(--duracion-corta) var(--curva-entrada);
 }
 
-.pildora-enlace[aria-expanded='true'] {
-  background-color: var(--color-texto);
-  color: var(--color-superficie);
+.pie-enlace[aria-expanded='true'] {
+  font-weight: 600;
 }
 
-.pildora-enlace:active {
-  transform: scale(var(--escala-presion));
+.pie-enlace:focus-visible {
+  outline: 2px solid var(--color-foco);
+  outline-offset: 2px;
+  border-radius: var(--espacio-1);
 }
 
-.reglamento ul {
+.pie-reglamento {
+  margin-top: var(--espacio-5);
+  padding-top: var(--espacio-4);
+  border-top: 1px solid var(--pie-borde);
+  color: var(--color-texto);
+}
+
+.pie-reglamento ul {
   margin: 0;
   padding-left: 1.2em;
   display: grid;
   gap: var(--espacio-2);
+  max-width: 72ch;
+}
+
+.pie-legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--espacio-2) var(--espacio-5);
+  margin-top: var(--espacio-6);
+  padding-top: var(--espacio-4);
+  border-top: 1px solid var(--pie-borde);
+}
+
+.pie-credito {
+  color: var(--color-texto);
+  font-weight: 600;
+}
+
+.pie-compacto .pie-inner {
+  padding-top: var(--espacio-3);
+  padding-bottom: var(--espacio-3);
+}
+
+.pie-compacto .pie-legal {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media (min-width: 768px) {
+  .pie-columnas {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--espacio-7);
+  }
+}
+
+@media (min-width: 1024px) {
+  .pie-inner {
+    padding: var(--espacio-7) var(--espacio-7) var(--espacio-5);
+  }
+
+  .pie-compacto .pie-inner {
+    padding-top: var(--espacio-3);
+    padding-bottom: var(--espacio-3);
+  }
+}
+
+/* Con la barra flotante del carrito (bajo 1024 px) el pie deja sitio para que no quede tapado */
+@media (max-width: 1023px) {
+  body:has(.cart-mobile-bar) .pie-inner {
+    padding-bottom: 112px;
+  }
 }
 
 /* Hover solo con ratón: en pantallas táctiles nada queda «levantado» después del toque */
@@ -1933,9 +2068,8 @@ h3 {
     background-color: var(--color-superficie);
   }
 
-  .pildora-enlace:hover {
-    background-color: var(--color-texto);
-    color: var(--color-superficie);
+  .pie-enlace:hover {
+    text-decoration-color: currentColor;
   }
 }
 
@@ -1947,7 +2081,7 @@ h3 {
   .categoria-chip:hover .categoria-chip-caja,
   .categoria-chip:active .categoria-chip-caja,
   .estante-flecha:active,
-  .pildora-enlace:active {
+  .marca-logo:active {
     transform: none !important;
   }
 }
