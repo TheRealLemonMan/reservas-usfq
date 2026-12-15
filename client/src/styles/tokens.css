@@ -121,14 +121,21 @@
     --particula-alfa-tienda: 0.165;
     --particula-alfa-login: 0.48; /* login: no hay texto sobre el fondo, todo va en la barra roja o la tarjeta blanca */
 
-    /* Cristal Líquido Óptico (.cristal-liquido): núcleo legible + canto refractivo + bisel de lente */
-    --cristal-nucleo: rgba(255, 255, 255, 0.88);
-    --cristal-nucleo-hover: rgba(255, 255, 255, 0.94);
-    --cristal-desenfoque: blur(14px) saturate(1.25);
-    --cristal-canto: 10px; /* ancho del aro que refracta; el texto nunca entra en él */
-    --cristal-canto-velo: rgba(255, 255, 255, 0.42);
-    --cristal-filo: rgba(35, 31, 32, 0.1);
-    --cristal-reflejo: rgba(255, 255, 255, 0.95);
+    /* Cristal Líquido Óptico (.cristal-liquido): vidrio translúcido; la lente SDF la dibuja el fondo de partículas */
+    --cristal-fondo: linear-gradient(145deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.26) 55%, rgba(255, 255, 255, 0.42) 100%);
+    --cristal-fondo-hover: linear-gradient(145deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.48) 55%, rgba(255, 255, 255, 0.54) 100%);
+    /* Login: las partículas van a 0,48 (más oscuras), así que el vidrio lleva más blanco para que el gris dé 4,5:1 */
+    --cristal-fondo-login: linear-gradient(145deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.6) 55%, rgba(255, 255, 255, 0.7) 100%);
+    --cristal-optica: saturate(1.85) brightness(1.04); /* backdrop-filter del vidrio: aviva las partículas de detrás */
+    --cristal-borde: rgba(255, 255, 255, 0.78);
+    --cristal-fresnel:
+        inset 0 2px 2px rgba(255, 255, 255, 0.95),
+        inset 0 -2px 6px rgba(225, 27, 34, 0.14),
+        inset 2px 0 4px rgba(255, 255, 255, 0.65),
+        inset -2px 0 4px rgba(35, 31, 32, 0.08),
+        0 14px 34px rgba(35, 31, 32, 0.09);
+    --cristal-reflejo: rgba(255, 255, 255, 0.55);
+    /* Bisel de lente para superficies sólidas (cajas de categoría, carrito) */
     --cristal-bisel:
         inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
         inset 1.5px 0 2px rgba(255, 255, 255, 0.65),
@@ -153,7 +160,6 @@
 @media (max-width: 639px) {
     :root {
         --vidrio-tarjeta-desenfoque: none;
-        --cristal-desenfoque: none;
     }
 }
 
@@ -166,17 +172,18 @@
         --vidrio-desenfoque: none;
         --vidrio-tarjeta: var(--color-superficie);
         --vidrio-tarjeta-desenfoque: none;
-        --cristal-nucleo: var(--color-superficie);
-        --cristal-nucleo-hover: var(--color-superficie);
-        --cristal-desenfoque: none;
-        --cristal-canto-velo: var(--color-superficie);
+        --cristal-fondo: linear-gradient(var(--color-superficie), var(--color-superficie));
+        --cristal-fondo-hover: linear-gradient(var(--color-superficie), var(--color-superficie));
+        --cristal-fondo-login: linear-gradient(var(--color-superficie), var(--color-superficie));
+        --cristal-optica: none;
     }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     :root {
-        --cristal-nucleo: var(--color-superficie);
-        --cristal-canto-velo: var(--color-superficie);
+        --cristal-fondo: linear-gradient(var(--color-superficie), var(--color-superficie));
+        --cristal-fondo-hover: linear-gradient(var(--color-superficie), var(--color-superficie));
+        --cristal-fondo-login: linear-gradient(var(--color-superficie), var(--color-superficie));
         --vidrio: var(--color-superficie);
         --vidrio-denso: var(--color-superficie);
         --vidrio-borde: var(--color-borde);

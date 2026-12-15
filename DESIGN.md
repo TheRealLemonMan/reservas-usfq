@@ -141,7 +141,7 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 - **Rendimiento medido (Edge):** 141 FPS en escritorio (1280 px, DPR 2), 138 con el puntero y 145 durante el pulso; 144 FPS en el celular (390 px, DPR 3). Con la CPU 4 veces más lenta: 60 FPS en escritorio y 122 en el celular.
 
 **Dónde va:**
-- Tarjetas de la tienda y tarjeta del login: **Cristal Líquido Óptico** (ver abajo). Otras tarjetas y mosaicos de ítem: `--vidrio-tarjeta`. Subnavegación: `--vidrio`.
+- Tarjetas de la tienda y tarjeta del login: **Cristal Líquido Óptico**, vidrio transparente con lente (ver abajo). Otras tarjetas y mosaicos de ítem: `--vidrio-tarjeta`. Subnavegación: `--vidrio`.
 - Campos, botón secundario, pestañas segmentadas, barra flotante del carrito en el celular, diálogos y notificaciones: `--vidrio-denso`.
 - Bajo 640 px los mosaicos no desenfocan el fondo (al 86 % de blanco no se nota y cada desenfoque es una capa de GPU), y la hoja inferior es blanca sólida.
 - **No va** en la barra superior (es Rojo USFQ sólido con borde de luz, para que el texto blanco mantenga 4,5:1), ni debajo de las fotos (la foto vive en un panel blanco sólido), ni dentro de otro vidrio: una tarjeta dentro de otra es blanca plana con borde `--color-borde`.
@@ -152,50 +152,55 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 
 ### Cristal Líquido Óptico (`.cristal-liquido`)
 
-Un acabado de lente para las superficies principales: el centro es blanco y legible, y en el canto de 10 px el fondo de partículas se ve doblado, como a través del borde curvo de un vidrio grueso. Va en las **tarjetas de la tienda** (estanterías y rejilla), la **tarjeta del login** y el **canto izquierdo del carrito aparte**. Las **cajas de categoría** (72 px no dan para un canto) solo llevan el bisel.
+Vidrio **transparente en reposo**, como el de iOS 26: a través de cada tarjeta se ve el fondo de partículas, y en el borde las partículas se doblan, se amplían y se separan en color, como al cruzar el canto de una lente convexa. Va en las **tarjetas de la tienda** (estanterías y rejilla) y la **tarjeta del login**. Las **cajas de categoría** y el **carrito aparte** son blancos sólidos y solo llevan el bisel.
 
-| Capa | Token | Valor |
+| Parte | Token | Valor |
 |---|---|---|
-| Núcleo (`::before`, separado del borde por el canto) | `--cristal-nucleo` / `--cristal-nucleo-hover` | Blanco al 88 % / al 94 % con el ratón encima |
-| Desenfoque del núcleo | `--cristal-desenfoque` | `blur(14px) saturate(1.25)`; `none` bajo 640 px |
-| Canto (`::after`, aro recortado con `mask`) | `--cristal-canto` / `--cristal-canto-velo` | 10 px / blanco al 42 % sobre el fondo doblado |
-| Filo exterior | `--cristal-filo` | Negro USFQ al 10 %, 1 px |
-| Bisel de lente | `--cristal-bisel` | Reflejo superior `inset 0 1.5px 1px` blanco al 95 %, bisel lateral blanco al 65 % y Negro al 6 %, rebote inferior Rojo USFQ al 8 % |
-| Bisel de la categoría elegida | `--cristal-bisel-activo` | El mismo, con reflejo superior de 3 px y rebote rojo al 12 % |
-| Reflejo especular | `--cristal-reflejo` | Blanco al 95 %, círculo de 140 px que sigue al cursor por el canto |
+| Fondo del vidrio | `--cristal-fondo` / `--cristal-fondo-hover` | Degradado a 145° de blanco al 52 % → 26 % → 42 % / 60 % → 48 % → 54 % con el ratón encima |
+| Fondo del vidrio del login | `--cristal-fondo-login` | 74 % → 60 % → 70 %: las partículas del login van a 0,48 y el gris necesita más blanco detrás |
+| Óptica del vidrio | `--cristal-optica` | `backdrop-filter: saturate(1.85) brightness(1.04)`: aviva y aclara lo de detrás |
+| Borde de luz | `--cristal-borde` | 1 px blanco al 78 % |
+| Bisel Fresnel | `--cristal-fresnel` | Reflejo superior `inset 0 2px 2px` blanco al 95 %, rebote inferior Rojo USFQ al 14 %, laterales blanco al 65 % y Negro al 8 %, sombra `0 14px 34px` Negro al 9 % |
+| Reflejo especular | `--cristal-reflejo` | Blanco al 55 %, círculo de 220 px que sigue al cursor por toda la superficie (`::after`, debajo del texto) |
+| Bisel de superficies sólidas | `--cristal-bisel` / `--cristal-bisel-activo` | Cajas de categoría (la elegida con reflejo superior de 3 px) y canto del carrito |
 
-- **Refracción:** el filtro SVG `#usfq-liquid-glass` (`<FiltroCristalLiquido />`, montado en `main.tsx` junto al fondo) mezcla un ruido muy suave (`feTurbulence` suavizado) con `feDisplacementMap` de 10 px. El rojo se dobla un 25 % más que el cian, así que el color solo se separa donde el cristal curva el fondo. Va en `backdrop-filter` del canto, nunca del núcleo, y está escrito literal en `app.css` (un `url(#…)` dentro de un token se resolvería contra la ruta de la hoja compilada).
-- **Por qué tres capas:** la superficie no lleva `backdrop-filter` propio. Si lo llevara sería la «raíz de fondo» de sus capas y el canto doblaría su propio blanco en vez de las partículas.
-- **Dónde refracta:** solo en Chromium de escritorio con ratón, sin movimiento reducido y con 4 núcleos o más (atributo `data-cristal-optico` en `<html>`). Safari y Firefox no aplican filtros SVG en `backdrop-filter`, y en el celular solo quedan el núcleo y el bisel. Como las partículas cambian en cada fotograma, el filtro se recalcula en cada uno: en el catálogo solo refracta **la tarjeta bajo el cursor** (con 8–10 tarjetas refractando a la vez, mover el ratón bajaba a 58 FPS). El login y el carrito son una sola superficie y refractan siempre.
-- **Reflejo:** `FiltroCristalLiquido` escribe `--mx` / `--my` en la superficie con `data-cristal-brillo` que está bajo el ratón, como mucho una vez por fotograma (`requestAnimationFrame`). Al salir se borran y el reflejo queda fuera. Solo con ratón y sin movimiento reducido.
-- **Movimiento reducido o menos transparencia:** sin refracción ni reflejo; el bisel queda fijo. Con `prefers-reduced-transparency`, `prefers-contrast: more` o sin `backdrop-filter`, el núcleo y el canto pasan a blanco sólido.
-- **Contraste (medido en vivo, 1280 y 390 px):** todo el texto cae dentro del núcleo; ningún texto toca el canto. Con el núcleo al 88 % sobre el píxel más oscuro posible del fondo, sin contar el desenfoque: en el catálogo el peor caso es el gris `#5C5F62` a 14 px con 6,17:1 (fondo `rgb(242, 209, 210)`). En el login es el enlace `--color-enlace` con 5,42:1, sobre la partícula negra más oscura (`rgb(164, 163, 163)`).
-- **Rendimiento medido (Edge, escritorio a densidad 2 y celular a densidad 3):**
+- **Lente SDF:** `lib/lenteCristal.ts` calcula una sola vez un mapa de normales de rectángulo redondeado de 256 × 256 (`ImageData`). En el 78 % interior es neutro `rgb(128, 128, 0)`. En el 22 % exterior el desplazamiento crece hacia el borde con curva cuadrática y llega a 11 px (lo que haría un `feDisplacementMap` con `scale="22"`). El canal azul guarda la máscara del borde.
+- **Quién dibuja la refracción:** el fondo de partículas (`FondoDinamico.tsx`) estira el mapa sobre cada superficie visible y dibuja debajo de ella las partículas como se verían a través del vidrio:
+  - **Centro (vidrio claro):** ampliadas un 25 % y al 55 %.
+  - **Borde:** desplazadas hacia fuera, estiradas a lo largo de la normal (hasta 2,6 veces) y con un fleco Rojo USFQ 1,5 px más afuera (aberración cromática).
+  - **Tope:** como todo el fondo, cada forma usa color opaco premezclado y nunca pasa de la opacidad máxima de la vista.
+- **Por qué no es un filtro SVG en `backdrop-filter`:** Chromium calcula esos filtros en la CPU y, como las partículas cambian en cada fotograma, los repite por tarjeta en cada uno. Medido con 9 tarjetas de 260 × 380 px a densidad 2 sobre un fondo animado:
+
+  | Variante | FPS |
+  |---|---|
+  | Sin filtro | 144 |
+  | `blur(20px) saturate(1.85)` en CSS | 144 |
+  | Un `feDisplacementMap` | 64 |
+  | Rojo y cian por separado | 35 |
+  | Aberración RGB sin esmerilado | 28 |
+  | Lente completa con esmerilado | 12 |
+
+  En la app, la lente completa dejaba el catálogo en 8 FPS. Calculada en el canvas cuesta unas operaciones por partícula y funciona igual en Chromium, Safari, Firefox y el celular.
+- **Solo lo visible:** `<FiltroCristalLiquido />` (montado en `main.tsx`, no pinta nada) marca `data-en-vista` con un `IntersectionObserver` (120 px de margen) y el fondo solo calcula la lente para esas superficies.
+- **Reflejo:** el mismo componente escribe `--mx` / `--my` en la superficie con `data-cristal-brillo` bajo el ratón, como mucho una vez por fotograma; al salir se borran. Solo con ratón y sin movimiento reducido.
+- **Fotos:** las de producto suelen tener fondo blanco; sobre el vidrio se multiplican (`mix-blend-mode: multiply`) para que ese blanco se funda con el cristal en vez de verse como un recuadro.
+- **Movimiento reducido:** el fondo queda en un fotograma con la lente aplicada y se vuelve a dibujar al hacer scroll o al cambiar el catálogo, para que la refracción siga alineada. Sin reflejo.
+- **Menos transparencia** (`prefers-reduced-transparency`, `prefers-contrast: more` o sin `backdrop-filter`): el vidrio pasa a blanco sólido.
+- **Contraste (medido en vivo):** con el texto y las fotos ocultos, se captura el fondo real detrás de cada texto y se toma su píxel más oscuro. Se tomaron cuatro muestras, una de ellas durante el pulso del carrito, a 1280 y a 390 px.
+  - **Catálogo:** el peor caso es el gris `#5C5F62` con 5,69:1.
+  - **Login:** el peor caso es el enlace `--color-enlace` con 5,09:1.
+  - **Cálculo sin desenfoque:** el píxel de partícula más intenso, saturado ×1,85 y con brillo 1,04, bajo el 26 % de blanco del vidrio, deja al gris en 5,15:1. Por eso el texto no necesita halo.
+- **Rendimiento medido (Edge):**
 
   | Situación | FPS |
   |---|---|
-  | Catálogo en escritorio | 144 |
-  | Escritorio, moviendo el ratón entre tarjetas | 75–100 |
-  | Login en escritorio | 124 |
-  | Carrito abierto en escritorio | 141 |
-  | Catálogo en el celular | 144 |
-  | CPU 4 veces más lenta | 75 en escritorio, 141 en el celular |
+  | Catálogo en escritorio (1280 px, densidad 2) | 128 |
+  | Escritorio, moviendo el ratón entre tarjetas | 68–77 |
+  | Login en escritorio | 138 |
+  | Catálogo en el celular (390 px, densidad 3) | 144 |
+  | CPU 4 veces más lenta | 64 en escritorio, 117 en el celular |
 
-**Movimiento:**
-- **Catálogo:** al cambiar de categoría la vista aparece en 320 ms; en la rejilla las tarjetas entran escalonadas (subiendo 12 px y apareciendo, 40 ms entre cada una, solo las primeras 12). Al pasar el ratón la tarjeta sube 4 px con `--sombra-tienda-hover` y la foto (o el icono de respaldo) crece al 103 %; la caja de la categoría sube 2 px.
-- **Estanterías:** se deslizan con el dedo o el trackpad (`scroll-snap-type: x mandatory`). Las flechas circulares aparecen en 180 ms solo con ratón (al pasar sobre la estantería o con foco de teclado), avanzan un 85 % del ancho con desplazamiento suave (instantáneo con `prefers-reduced-motion`) y se ocultan en los extremos.
-- **Pestañas en pastilla** (ya no se usan en el catálogo; quedan disponibles para otras vistas): un indicador negro se desliza bajo la pestaña activa con `--curva-panel` en 260 ms.
-- **Control segmentado (duración):** dos columnas iguales y una lámina blanca que se desliza bajo la opción elegida con `--curva-panel` en 240 ms. Ambas opciones van en 600 (solo cambia el color) para que el texto no cambie de ancho; «During the semester» cabe en una línea desde 360 px.
-- **Diálogos:** el velo y el panel entran juntos en 280 ms con `--curva-entrada`; el panel pasa de 97 % a 100 % con opacidad. Al cerrar (botón, Escape o tocar fuera) salen juntos en 160 ms (el panel al 98 % y transparente) y luego se desmontan. En el celular (<640 px) el diálogo es una hoja blanca sólida que sube desde abajo en 400 ms con `--curva-panel` (sin rebote) y baja en 200 ms, con radio de 22 px arriba, respeta el área segura y el velo se desenfoca 4 px. La hoja del carrito se cierra igual que el detalle. Todos los diálogos (detalle, carrito, rechazar, cancelar, bloquear, calificar) usan `useCierreAnimado` —el componente `Dialogo` para los de confirmación—, así que también salen con animación al guardar o confirmar, no solo al cancelar.
-- **Carrito aparte:** desde 640 px es un panel blanco (`--color-superficie`, `width: min(440px, 92vw)`, `--sombra-cajon`, radio `--radio-tienda` a la izquierda) que entra desde la derecha en 280 ms con `--curva-panel` y sale en 160 ms; el velo se oscurece y desenfoca como en los diálogos. Bajo 640 px es la hoja inferior (88 dvh, área segura). Se abre con la bolsa de la barra superior o la barra inferior del celular; se cierra con Escape, tocando fuera o «Cerrar».
-- **Agregar al carrito (vuelo):** al pulsar «Agregar al carrito» el detalle empieza a salir y una miniatura blanca de la foto (máx. 200 px, radio `--radio-mosaico`) vuela hasta la bolsa en 480 ms. Los ejes van desacoplados para que la trayectoria sea una curva y no una línea: X avanza con aceleración suave y Y sube rápido y frena (o salta y cae si el destino está más abajo), mientras la miniatura pasa de escala 1 a 0,22 y se desvanece al llegar. A los 420 ms el ítem entra al carrito y la bolsa lo recibe: se comprime al 92 %, se expande al 112 % y vuelve a reposo en 260 ms, la insignia salta con 40 ms de retraso y un anillo de luz se abre y se apaga. Solo transform y opacity (Web Animations API). Con `prefers-reduced-motion` no hay vuelo ni rebote: el contador cambia al instante.
-- **Login:** «Ingresar» y «Restablecer contraseña» comparten la misma celda de la tarjeta, así que la tarjeta mide lo del más alto y no cambia de alto; al cambiar, uno se desvanece y se desplaza 16 px mientras el otro entra, en 240 ms, y el foco pasa al correo del modo visible. La tarjeta no tiene animación de entrada: en una carga en frío el primer fotograma se retrasa y el formulario quedaría invisible.
-- **Notificaciones y barra del carrito:** suben 12–16 px al aparecer.
-- **Fondo:** las partículas de `<FondoDinamico />` derivan despacio unidas por una constelación tenue, se apartan del puntero y responden con una onda de 750 ms al aterrizar un ítem en el carrito o al iniciar sesión (ver «Vidrio líquido»). Se pausan con la pestaña oculta o un diálogo abierto, y con `prefers-reduced-motion` quedan como una constelación estática.
-- **Presión:** botones, pestañas, opciones del control segmentado, unidades, − / + y el botón de cerrar se reducen al 97 % en 120 ms; los mosaicos, al 98 %. Los efectos de hover solo existen con ratón (`hover: hover` y `pointer: fine`), para que en el celular nada quede «levantado» tras un toque.
-- **Sin saltos en el carrito:** el aviso de estado («Elige horario», «Consultando…», «Todo disponible», conflictos) ocupa una ranura de alto fijo y la línea del rango de fechas se reserva mientras haya ítems, así elegir horario o consultar disponibilidad no desplaza el motivo ni el deslizador «Desliza para confirmar reserva», que ocupa su sitio desde el principio (atenuado hasta que se puede confirmar). El panel del carrito ocupa el alto de la ventana y se desplaza por dentro.
-- **Carga:** los esqueletos tienen un brillo que los recorre; mientras se consulta disponibilidad, la rejilla se atenúa al 55 % con `aria-busy` en vez de mostrar «Cargando…».
-- **Estados:** las pastillas cambian de color con transición (En revisión → Aprobada → Retirada → Devuelta); el aviso del carrito pasa de azul a ámbar a los 10 minutos sin salto.
+  Para llegar ahí, la constelación usa una rejilla espacial en vez de comparar todos los pares, el scroll se lee una vez por fotograma y el estado del diálogo lo guarda el observador del DOM.
 
 ## Tokens en CSS
 
@@ -313,14 +318,15 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --particula-alfa-tienda: 0.165;
   --particula-alfa-login: 0.48;
 
-  /* Cristal Líquido Óptico (.cristal-liquido) */
-  --cristal-nucleo: rgba(255, 255, 255, 0.88);
-  --cristal-nucleo-hover: rgba(255, 255, 255, 0.94);
-  --cristal-desenfoque: blur(14px) saturate(1.25);
-  --cristal-canto: 10px;
-  --cristal-canto-velo: rgba(255, 255, 255, 0.42);
-  --cristal-filo: rgba(35, 31, 32, 0.1);
-  --cristal-reflejo: rgba(255, 255, 255, 0.95);
+  /* Cristal Líquido Óptico (.cristal-liquido); la lente SDF la dibuja el fondo de partículas */
+  --cristal-fondo: linear-gradient(145deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.26) 55%, rgba(255, 255, 255, 0.42) 100%);
+  --cristal-fondo-hover: linear-gradient(145deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.48) 55%, rgba(255, 255, 255, 0.54) 100%);
+  --cristal-fondo-login: linear-gradient(145deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.6) 55%, rgba(255, 255, 255, 0.7) 100%);
+  --cristal-optica: saturate(1.85) brightness(1.04);
+  --cristal-borde: rgba(255, 255, 255, 0.78);
+  --cristal-fresnel: inset 0 2px 2px rgba(255, 255, 255, 0.95), inset 0 -2px 6px rgba(225, 27, 34, 0.14),
+    inset 2px 0 4px rgba(255, 255, 255, 0.65), inset -2px 0 4px rgba(35, 31, 32, 0.08), 0 14px 34px rgba(35, 31, 32, 0.09);
+  --cristal-reflejo: rgba(255, 255, 255, 0.55);
   --cristal-bisel: inset 0 1.5px 1px rgba(255, 255, 255, 0.95), inset 1.5px 0 2px rgba(255, 255, 255, 0.65),
     inset -1.5px 0 2px rgba(35, 31, 32, 0.06), inset 0 -2px 4px rgba(225, 27, 34, 0.08);
   --cristal-bisel-activo: inset 0 3px 2px rgba(255, 255, 255, 1), inset 1.5px 0 2px rgba(255, 255, 255, 0.75),
@@ -416,7 +422,7 @@ No hay estantería «Lo más pedido» mientras no exista un conteo real de reser
 
 ### Tarjeta de la tienda (ítem o espacio)
 
-Tarjeta de **Cristal Líquido Óptico** (`.cristal-liquido`: núcleo blanco al 88 %, canto refractivo de 10 px y bisel) con `--radio-tienda` (28 px) y `--sombra-tienda`. Jerarquía invertida: arriba a la izquierda la **categoría** en mayúsculas (14 px 600, `--color-texto-secundario`), debajo el **nombre** (22 px 600, hasta tres líneas) y la insignia cuando aplica; la **mitad inferior es la foto** centrada con aire alrededor (`object-fit: contain`). Todo la tarjeta es un botón que abre el detalle («Ver detalles de …» para lectores de pantalla); el flujo D2 no cambia. En las estanterías mide entre 232 y 280 px de ancho; alto mínimo 380 px (340 px bajo 640 px).
+Tarjeta de **Cristal Líquido Óptico** (`.cristal-liquido`: vidrio transparente con lente SDF en el borde, borde de luz y bisel Fresnel; las fotos se multiplican con el vidrio) con `--radio-tienda` (28 px) y `--sombra-tienda`. Jerarquía invertida: arriba a la izquierda la **categoría** en mayúsculas (14 px 600, `--color-texto-secundario`), debajo el **nombre** (22 px 600, hasta tres líneas) y la insignia cuando aplica; la **mitad inferior es la foto** centrada con aire alrededor (`object-fit: contain`). Todo la tarjeta es un botón que abre el detalle («Ver detalles de …» para lectores de pantalla); el flujo D2 no cambia. En las estanterías mide entre 232 y 280 px de ancho; alto mínimo 380 px (340 px bajo 640 px).
 
 - **Insignia mínima** debajo del nombre, solo cuando aplica: «No disponible» (sin unidades libres, o ocupado en el horario del carrito) o «Solo profesores» con candado en los espacios, para estudiantes (D17).
 - **Sin foto:** icono de la categoría sobre el panel blanco, nunca una imagen inventada.
@@ -468,7 +474,7 @@ Pastilla con icono + texto, 14 px 600, fondo y texto de la tabla de estados. Nun
 ### Carrito
 
 - Es una página de revisión, **«Revisa tu carrito.»**: filas grandes con foto, nombre, unidad («Dispositivo 3») o control de cantidad, y el enlace «Quitar». Sin límite de ítems.
-- **Carrito aparte:** el catálogo no tiene columna de carrito. La bolsa de la barra superior lleva una insignia blanca con el número de ítems y abre el panel lateral (hoja en el celular), cuyo canto izquierdo de 10 px es de cristal (`--cristal-canto-velo` y `--cristal-bisel`, refractivo en Chromium de escritorio); por dentro es el mismo `CartPanel` con «Fecha y horario» y «Desliza para confirmar reserva». En el celular, mientras hay ítems, una barra de vidrio flotante (`--vidrio-denso`, radio `--radio-mosaico`, separada 12 px de los bordes y respetando el área segura) dice «2 equipos en tu carrito · Se liberan en 1 hora si no envías» con «Revisar».
+- **Carrito aparte:** el catálogo no tiene columna de carrito. La bolsa de la barra superior lleva una insignia blanca con el número de ítems y abre el panel lateral (hoja en el celular), un panel blanco con el bisel de lente en su canto; por dentro es el mismo `CartPanel` con «Fecha y horario» y «Desliza para confirmar reserva». En el celular, mientras hay ítems, una barra de vidrio flotante (`--vidrio-denso`, radio `--radio-mosaico`, separada 12 px de los bordes y respetando el área segura) dice «2 equipos en tu carrito · Se liberan en 1 hora si no envías» con «Revisar».
 - **Caducidad (D11):** cada fila dice cuándo se libera («Se libera en 52 min»); en los últimos 10 minutos se vuelve una pastilla de aviso.
 - **Debajo de los ítems:** el bloque «Fecha y horario» (ver «Horario dentro del carrito»), el motivo «(opcional)» y **«Desliza para confirmar reserva»** (ver «Píldora óptica»), que sustituye al botón primario.
 - **Vacío:** «Tu carrito está vacío. Abre un equipo del catálogo para agregarlo.» (el bloque de horario sigue visible para elegirlo antes). **Conflicto:** si un ítem no está libre en el horario elegido, su fila se marca con «No disponible en ese horario.» y se ofrece quitarlo o cambiar la hora.

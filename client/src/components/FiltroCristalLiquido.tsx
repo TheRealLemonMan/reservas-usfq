@@ -1,46 +1,60 @@
 import { useEffect } from 'react';
 
 /**
- * Cristal Líquido Óptico: el mapa de refracción SVG y el reflejo que sigue al cursor.
+ * Cristal Líquido Óptico: qué superficies están a la vista y el reflejo que sigue al cursor.
  *
- * - El filtro `#usfq-liquid-glass` dobla lo que hay detrás del canto de cada superficie `.cristal-liquido`
- *   (ruido muy suave + `feDisplacementMap`) y dobla el rojo un poco más que el cian, como el borde de una lente.
- *   Solo se activa (atributo `data-cristal-optico` en <html>) en Chromium de escritorio con ratón y sin
- *   movimiento reducido: Safari y Firefox no aplican filtros SVG en `backdrop-filter`, y en el celular
- *   cuesta GPU sin aportar nada a un dedo.
- * - El reflejo especular escribe `--mx` / `--my` (px) en la superficie que está bajo el ratón, como mucho
- *   una vez por fotograma. Al salir, se borran y el reflejo queda fuera de la superficie.
+ * - Un IntersectionObserver marca `data-en-vista` en cada `.cristal-liquido` visible (con 120 px de margen).
+ *   El fondo de partículas (FondoDinamico.tsx) dibuja la lente SDF solo debajo de esas superficies.
+ * - El reflejo especular escribe `--mx` / `--my` (px) en la superficie con `data-cristal-brillo` que está
+ *   bajo el ratón, como mucho una vez por fotograma; al salir se borran. Solo con ratón y sin movimiento reducido.
+ *
+ * No renderiza nada.
  */
 
-const ID_FILTRO = 'usfq-liquid-glass';
-const DESPLAZAMIENTO = 10;
-
-function admiteRefraccion() {
-  const marcas = (navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } }).userAgentData?.brands;
-  const esChromium = !!marcas?.some((m) => /Chromium/i.test(m.brand));
-  return (
-    esChromium &&
-    window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
-    !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
-    !window.matchMedia('(prefers-reduced-transparency: reduce)').matches &&
-    (navigator.hardwareConcurrency || 4) >= 4 &&
-    CSS.supports('backdrop-filter', `url(#${ID_FILTRO})`)
-  );
-}
-
 export function FiltroCristalLiquido() {
+  // Superficies a la vista: solo esas reciben la lente del fondo
   useEffect(() => {
-    const raiz = document.documentElement;
-    if (admiteRefraccion()) raiz.dataset.cristalOptico = '';
+    const visor = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          const el = e.target as HTMLElement;
+          if (e.isIntersecting) el.dataset.enVista = '';
+          else delete el.dataset.enVista;
+        }
+      },
+      { rootMargin: '120px' },
+    );
+    const observadas = new WeakSet<Element>();
+    const buscar = () => {
+      for (const el of document.querySelectorAll('.cristal-liquido')) {
+        if (observadas.has(el)) continue;
+        observadas.add(el);
+        visor.observe(el);
+      }
+    };
+    let pendiente = 0;
+    const mutaciones = new MutationObserver(() => {
+      if (pendiente) return;
+      pendiente = requestAnimationFrame(() => {
+        pendiente = 0;
+        buscar();
+      });
+    });
+    buscar();
+    mutaciones.observe(document.getElementById('root') ?? document.body, { childList: true, subtree: true });
+    return () => {
+      if (pendiente) cancelAnimationFrame(pendiente);
+      mutaciones.disconnect();
+      visor.disconnect();
+    };
+  }, []);
 
+  // Reflejo especular: --mx / --my en la superficie bajo el ratón, como mucho una vez por fotograma
+  useEffect(() => {
     const conBrillo =
       window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!conBrillo) {
-      return () => {
-        delete raiz.dataset.cristalOptico;
-      };
-    }
+    if (!conBrillo) return;
 
     let actual: HTMLElement | null = null;
     let x = 0;
@@ -86,43 +100,8 @@ export function FiltroCristalLiquido() {
       soltar(actual);
       window.removeEventListener('pointermove', alMover);
       document.removeEventListener('mouseout', alSalir);
-      delete raiz.dataset.cristalOptico;
     };
   }, []);
 
-  return (
-    <svg
-      aria-hidden="true"
-      focusable="false"
-      className="filtro-cristal"
-      style={{ position: 'fixed', width: 0, height: 0, pointerEvents: 'none' }}
-    >
-      <filter id={ID_FILTRO} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
-        {/* Ruido muy suave y suavizado: curva lo de detrás sin granularlo */}
-        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="ruido" />
-        <feGaussianBlur in="ruido" stdDeviation="2" result="ruidoSuave" />
-        {/* Aberración cromática leve: el rojo se dobla un poco más que el cian, así el color solo se separa
-            donde el cristal curva el fondo (sin franjas fijas en los bordes) */}
-        <feDisplacementMap
-          in="SourceGraphic"
-          in2="ruidoSuave"
-          scale={DESPLAZAMIENTO}
-          xChannelSelector="R"
-          yChannelSelector="G"
-          result="dobladoRojo"
-        />
-        <feDisplacementMap
-          in="SourceGraphic"
-          in2="ruidoSuave"
-          scale={DESPLAZAMIENTO * 0.8}
-          xChannelSelector="R"
-          yChannelSelector="G"
-          result="dobladoCian"
-        />
-        <feColorMatrix in="dobladoRojo" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="rojo" />
-        <feColorMatrix in="dobladoCian" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cian" />
-        <feBlend in="rojo" in2="cian" mode="screen" />
-      </filter>
-    </svg>
-  );
+  return null;
 }
