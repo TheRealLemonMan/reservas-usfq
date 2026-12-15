@@ -944,6 +944,7 @@ export function StudentDashboard({
                   borra solo el texto y la categoría elegida se mantiene. El conteo vive en el titular de la rejilla. */}
               <GlassInput
                 size="lg"
+                tint={0.88}
                 type="search"
                 className={`buscador-vidrio ${BUSCADOR_ANCHO}`}
                 inputClassName={BUSCADOR_TEXTO}

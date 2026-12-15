@@ -43,11 +43,35 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Fondo de partículas: canvas fijo detrás de todo (FondoDinamico.tsx), pinta su propia base --color-fondo */
-.fondo-dinamico {
+/* Capas del fondo: 0 = fluido carmesí (FondoShaderUSFQ.tsx), 1 = partículas blancas (FondoDinamico.tsx, canvas
+   transparente), 2 = contenido. La base vino (--color-fondo) la pinta el html mientras carga el shader. */
+.fondo-shader {
   position: fixed;
   inset: 0;
   z-index: 0;
+  pointer-events: none;
+}
+
+.fondo-shader canvas {
+  display: block;
+}
+
+/* El fluido llega en un chunk aparte: aparece con un fundido en vez de saltar sobre la base vino */
+.fondo-shader {
+  animation: fondo-shader-aparece 900ms var(--curva-entrada) both;
+}
+
+@keyframes fondo-shader-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+.fondo-dinamico {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: transparent;
   display: block;
   width: 100%;
   height: 100%;
@@ -55,9 +79,14 @@ body {
 }
 
 /* Todo el contenido (barra superior, login, tienda y administración) queda nítido sobre las partículas */
-#root > :not(.fondo-dinamico) {
+#root > :not(.fondo-dinamico):not(.fondo-shader) {
   position: relative;
-  z-index: 1;
+  z-index: 2;
+}
+
+/* El Liquid Glass elige su tinte por la luminancia de la página; sobre el vino lo forzamos a blanco */
+[data-glass-host] {
+  --glass-tint: var(--color-superficie);
 }
 
 /* Tarjetas: blanco casi opaco sobre la malla para no perder contraste */
@@ -1871,10 +1900,14 @@ h3 {
   }
 }
 
-/* Pie editorial (Footer.tsx): blanco translúcido, línea fina arriba, tres columnas desde 768 px */
+/* Pie editorial (Footer.tsx): vidrio blanco esmerilado sobre el fluido carmesí (88 %: el gris secundario
+   mantiene 4,5:1), bisel claro arriba, tres columnas desde 768 px */
 .pie {
   background-color: var(--pie-fondo);
-  border-top: 1px solid var(--pie-borde);
+  -webkit-backdrop-filter: var(--vidrio-desenfoque);
+  backdrop-filter: var(--vidrio-desenfoque);
+  border-top: 1px solid var(--vidrio-borde);
+  box-shadow: var(--cristal-bisel);
   color: var(--color-texto-secundario);
   font-size: var(--texto-ayuda);
   line-height: 1.55;
@@ -2729,5 +2762,79 @@ h3 {
 @media (min-width: 640px) {
   .modal-panel.carrito-panel {
     box-shadow: var(--cristal-bisel), var(--sombra-cajon);
+  }
+}
+
+/* ==========================================================================
+   Texto sobre el fondo fluido carmesí (FondoShaderUSFQ)
+   Lo que no vive dentro de una tarjeta, un vidrio o un panel blanco va en Blanco puro; el secundario al 88 %.
+   El halo vino (--halo-texto-fondo) separa el texto de las crestas coral y de las partículas blancas.
+   ========================================================================== */
+.tienda-hero-titulo,
+.titular-dos-tonos,
+.sobre-fondo {
+  color: var(--texto-sobre-fondo);
+  text-shadow: var(--halo-texto-fondo);
+}
+
+.tienda-hero-titulo .titular-gris,
+.titular-dos-tonos .titular-gris,
+.tienda-hero-etiqueta,
+.tienda-hero-estado,
+.sobre-fondo-secundario {
+  color: var(--texto-sobre-fondo-secundario);
+  text-shadow: var(--halo-texto-fondo);
+}
+
+.tienda-hero-asistencia strong {
+  color: var(--texto-sobre-fondo);
+  text-shadow: var(--halo-texto-fondo);
+}
+
+/* La línea divisoria del bloque de horario, en blanco tenue */
+@media (min-width: 768px) {
+  .tienda-hero-asistencia {
+    border-left-color: var(--texto-sobre-fondo-secundario);
+  }
+}
+
+/* El enlace del hero deja el rojo (no contrasta sobre carmesí): blanco subrayado */
+.btn.btn-text.tienda-hero-enlace {
+  color: var(--texto-sobre-fondo);
+  text-shadow: var(--halo-texto-fondo);
+  text-decoration-color: currentColor;
+}
+
+/* Etiquetas de las categorías (fuera de su caja blanca): blancas; la elegida además en negrita */
+.categoria-chip,
+.categoria-chip[aria-pressed='true'] {
+  color: var(--texto-sobre-fondo-secundario);
+}
+
+.categoria-chip-texto {
+  text-shadow: var(--halo-texto-fondo);
+}
+
+.categoria-chip[aria-pressed='true'] .categoria-chip-texto {
+  color: var(--texto-sobre-fondo);
+  font-weight: 700;
+}
+
+/* La caja elegida ya no puede marcarse con contorno negro sobre el vino: anillo blanco por fuera */
+.categoria-chip[aria-pressed='true'] .categoria-chip-caja {
+  box-shadow: inset 0 0 0 2px var(--color-texto), 0 0 0 3px var(--texto-sobre-fondo), var(--cristal-bisel-activo), var(--sombra-tienda);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .categoria-chip:hover {
+    color: var(--texto-sobre-fondo);
+  }
+
+  .categoria-chip[aria-pressed='true']:hover .categoria-chip-caja {
+    box-shadow: inset 0 0 0 2px var(--color-texto), 0 0 0 3px var(--texto-sobre-fondo), var(--sombra-tienda-hover);
+  }
+
+  .btn.btn-text.tienda-hero-enlace:hover:not(:disabled) {
+    color: var(--texto-sobre-fondo);
   }
 }

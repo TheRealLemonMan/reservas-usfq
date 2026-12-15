@@ -2,13 +2,13 @@ import { useEffect, useRef } from 'react';
 import { EVENTO_PULSO_FONDO } from '../lib/pulsoFondo';
 
 /**
- * Fondo de partículas en Canvas 2D: puntos en Rojo USFQ (70 %) y Negro USFQ (30 %) sobre `--color-fondo`,
- * en tres capas de profundidad que derivan despacio, reaccionan al ratón, al scroll y al pulso del carrito.
+ * Partículas en Canvas 2D: puntos y constelación en Blanco puro (`--particula-color`) sobre un canvas
+ * TRANSPARENTE, encima del fondo fluido carmesí (FondoShaderUSFQ), en tres capas de profundidad que derivan
+ * despacio, reaccionan al ratón, al scroll y al pulso del carrito.
  *
- * Contraste garantizado: cada partícula se pinta con un color OPACO ya mezclado con la base (no con alfa),
- * así dos puntos encimados nunca oscurecen más que uno. La opacidad máxima por vista sale de tokens.css
- * (`--particula-alfa-tienda`, `--particula-alfa-login`) y está calculada para que el gris #5C5F62 mantenga
- * ≥ 4,5:1 sobre el píxel más oscuro del fondo en catálogo y administración.
+ * Se pintan con alfa real (el shader se ve entre ellas). La opacidad máxima por vista sale de tokens.css
+ * (`--particula-alfa-tienda`, `--particula-alfa-login`); el texto suelto sobre el fondo lleva un halo vino
+ * (`--halo-texto-fondo`) para que una partícula blanca detrás no le quite contraste.
  *
  * Rendimiento: 190 partículas en escritorio y 90 en el celular, DPR acotado a 2, sin sombras ni filtros;
  * las líneas se agrupan por tono en pocos trazos.
@@ -41,9 +41,6 @@ const CAPAS: Capa[] = [
   { radio: [1.7, 2.2], deriva: 15, parallax: 0.22, intensidad: 1, respuesta: 1 },
 ];
 
-const PROPORCION_ROJA = 0.7;
-/** El Negro se ve más fuerte que el Rojo a la misma opacidad: va al 80 % para quedar debajo del tope de contraste */
-const FACTOR_NEGRO = 0.8;
 const RADIO_PUNTERO = 155;
 /** Constelación en reposo: hilos entre vecinas a menos de esta distancia, a esta fracción de --particula-linea */
 const DISTANCIA_CONSTELACION = 95;
@@ -104,7 +101,6 @@ interface Particula {
   vy: number;
   r: number;
   capa: Capa;
-  roja: boolean;
   /** Dirección de deriva (rad) y fase de su ondulación */
   rumbo: number;
   fase: number;
@@ -117,24 +113,26 @@ export function FondoDinamico() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d', { alpha: false });
+    // Con alfa: el canvas es transparente y deja ver el fondo fluido de debajo
+    const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
 
     const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const punteroFino = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-    const base = leerColor('--color-fondo', [245, 245, 245]);
-    const rojo = leerColor('--particula-roja', [225, 27, 34]);
-    const negro = leerColor('--particula-oscura', [35, 31, 32]);
-    const linea = leerColor('--particula-linea', [225, 27, 34]);
-    const alfaLinea = leerAlfa('--particula-linea', 0.14);
-    const alfaTienda = leerNumero('--particula-alfa-tienda', 0.165);
-    const alfaLogin = leerNumero('--particula-alfa-login', 0.48);
+    const blanco = leerColor('--particula-color', [255, 255, 255]);
+    const linea = leerColor('--particula-linea', [255, 255, 255]);
+    const alfaLinea = leerAlfa('--particula-linea', 0.5);
+    // Velo vino sobre el fluido: baja las crestas coral para que el texto blanco suelto mantenga 4,5:1.
+    // Se pinta aquí (y no con CSS) para que el Liquid Glass, que copia los canvas, lo refracte igual.
+    const velo = leerColor('--velo-fondo', [122, 12, 16]);
+    const alfaVelo = leerAlfa('--velo-fondo', 0);
+    const veloCss = `rgba(${velo[0]}, ${velo[1]}, ${velo[2]}, ${alfaVelo})`;
+    const alfaTienda = leerNumero('--particula-alfa-tienda', 0.36);
+    const alfaLogin = leerNumero('--particula-alfa-login', 0.55);
 
-    /** Color opaco equivalente a `color` con opacidad `a` sobre la base: nunca se acumula al encimarse */
-    const mezcla = (color: RGB, a: number) =>
-      `rgb(${Math.round(base[0] + (color[0] - base[0]) * a)}, ${Math.round(base[1] + (color[1] - base[1]) * a)}, ${Math.round(base[2] + (color[2] - base[2]) * a)})`;
-    const fondoCss = `rgb(${base[0]}, ${base[1]}, ${base[2]})`;
+    /** `color` con opacidad `a` (alfa real sobre el shader) */
+    const conAlfa = (color: RGB, a: number) => `rgba(${color[0]}, ${color[1]}, ${color[2]}, ${a.toFixed(3)})`;
 
     const enLogin = () => document.querySelector('.login-shell') !== null;
     const buscarDialogo = () => document.querySelector('.modal-backdrop, [role="dialog"][aria-modal="true"]') !== null;
@@ -164,7 +162,6 @@ export function FondoDinamico() {
           vy: 0,
           r: capa.radio[0] + azar() * (capa.radio[1] - capa.radio[0]),
           capa,
-          roja: azar() < PROPORCION_ROJA,
           rumbo: azar() * Math.PI * 2,
           fase: azar() * Math.PI * 2,
           brillo: 0,
@@ -208,15 +205,18 @@ export function FondoDinamico() {
 
     function dibujar(ahora: number) {
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx!.fillStyle = fondoCss;
-      ctx!.fillRect(0, 0, ancho, alto);
+      ctx!.clearRect(0, 0, ancho, alto);
+      if (alfaVelo > 0) {
+        ctx!.fillStyle = veloCss;
+        ctx!.fillRect(0, 0, ancho, alto);
+      }
 
       scrollY = window.scrollY;
       const posiciones = particulas.map(posicion);
 
       const vistas = posiciones;
 
-      // Líneas agrupadas por tono (opaco premezclado, nunca por encima del tope de la vista).
+      // Líneas agrupadas por tono (nunca por encima del tope de la vista).
       // Tono k ∈ 1..TONOS_LINEA → opacidad alfaLinea · k / TONOS_LINEA.
       const tope = Math.min(alfaLinea, alfaVista);
       const grupos: number[][] = Array.from({ length: TONOS_LINEA + 1 }, () => []);
@@ -259,7 +259,7 @@ export function FondoDinamico() {
         }
       }
 
-      // Filamentos carmesí entre el puntero y las partículas cercanas
+      // Filamentos blancos entre el puntero y las partículas cercanas
       if (!reducido && puntero.activo) {
         for (const q of vistas) {
           const d = Math.hypot(q.x - puntero.x, q.y - puntero.y);
@@ -272,7 +272,7 @@ export function FondoDinamico() {
       for (let k = 1; k <= TONOS_LINEA; k++) {
         const g = grupos[k];
         if (!g.length) continue;
-        ctx!.strokeStyle = mezcla(linea, (tope * k) / TONOS_LINEA);
+        ctx!.strokeStyle = conAlfa(linea, (tope * k) / TONOS_LINEA);
         ctx!.beginPath();
         for (let n = 0; n < g.length; n += 4) {
           ctx!.moveTo(g[n], g[n + 1]);
@@ -287,10 +287,9 @@ export function FondoDinamico() {
         // Respiración muy lenta de la opacidad (±8 %), el pulso la lleva hasta el tope de la vista
         const respira = reducido ? 1 : 0.92 + 0.08 * Math.sin(ahora / 1000 * 0.6 + p.fase);
         const intensidad = Math.min(1, p.capa.intensidad * respira + (1 - p.capa.intensidad) * p.brillo);
-        const alfa = alfaVista * intensidad * (p.roja ? 1 : FACTOR_NEGRO);
-        const color = p.roja ? rojo : negro;
+        const alfa = alfaVista * intensidad;
         const radio = p.r * (1 + CRECIMIENTO_PULSO * p.brillo);
-        ctx!.fillStyle = mezcla(color, alfa);
+        ctx!.fillStyle = conAlfa(blanco, alfa);
         ctx!.beginPath();
         ctx!.arc(q.x, q.y, radio, 0, Math.PI * 2);
         ctx!.fill();

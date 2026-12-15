@@ -57,7 +57,7 @@ export function MyReservationsView({
   if (loading) {
     return (
       <div className="stack-md">
-        <h2>{t.myReservationsTitle}</h2>
+        <h2 className="sobre-fondo">{t.myReservationsTitle}</h2>
         <div className="card skeleton" style={{ height: '120px' }} />
         <div className="card skeleton" style={{ height: '120px' }} />
       </div>
@@ -66,7 +66,7 @@ export function MyReservationsView({
 
   return (
     <div className="stack-md">
-      <h2>{t.myReservationsTitle}</h2>
+      <h2 className="sobre-fondo">{t.myReservationsTitle}</h2>
 
       {(errorMsg || actionError) && (
         <div className="banner banner-error" role="alert">
