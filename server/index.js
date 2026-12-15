@@ -1530,6 +1530,43 @@ app.post('/api/ratings', requireAuth, async (req, res) => {
   }
 });
 
+// Nombres de los ítems de reserva sin depender de las claves foráneas de reservation_items: el seed del
+// catálogo (supabase/seed-profesor/catalogo_demo.sql) recrea products, assets, stock_items y kits con
+// `drop table … cascade`, lo que borra esas claves, y los embeds de PostgREST (`products:product_id(…)`)
+// fallan entonces con PGRST200. Una consulta por tabla con `id in (…)` da el mismo resultado con o sin claves.
+// Misma lógica que client/src/lib/itemsReserva.ts.
+const RELACIONES_ITEM = [
+  ['product_id', 'products', 'id, name'],
+  ['asset_id', 'assets', 'id, name, serial_number'],
+  ['stock_item_id', 'stock_items', 'id, name'],
+  ['kit_id', 'kits', 'id, name'],
+  ['space_id', 'spaces', 'id, name'],
+];
+
+async function adjuntarNombresItems(reservas) {
+  const items = reservas.flatMap((r) => r.reservation_items || []);
+  if (items.length === 0) return reservas;
+  const mapas = {};
+  await Promise.all(
+    RELACIONES_ITEM.map(async ([columna, tabla, campos]) => {
+      const ids = [...new Set(items.map((i) => i[columna]).filter((v) => v != null))];
+      mapas[tabla] = new Map();
+      if (ids.length === 0) return;
+      const { data, error } = await supabaseAdmin.from(tabla).select(campos).in('id', ids);
+      if (error) throw error;
+      for (const fila of data || []) mapas[tabla].set(fila.id, fila);
+    })
+  );
+  return reservas.map((r) => ({
+    ...r,
+    reservation_items: (r.reservation_items || []).map((i) => {
+      const completo = { ...i };
+      for (const [columna, tabla] of RELACIONES_ITEM) completo[tabla] = i[columna] != null ? mapas[tabla].get(i[columna]) ?? null : null;
+      return completo;
+    }),
+  }));
+}
+
 app.get('/api/admin/reservations', requireAuth, requireAdmin, async (_req, res) => {
   try {
     const { data, error } = await supabaseAdmin
@@ -1537,19 +1574,12 @@ app.get('/api/admin/reservations', requireAuth, requireAdmin, async (_req, res) 
       .select(`
         *,
         profiles:user_id (id, full_name, email, admin_notes, blocked_until),
-        reservation_items (
-          *,
-          products:product_id (id, name),
-          assets:asset_id (id, name, serial_number),
-          stock_items:stock_item_id (id, name),
-          kits:kit_id (id, name),
-          spaces:space_id (id, name)
-        )
+        reservation_items (*)
       `)
       .order('created_at', { ascending: false });
 
     if (error) return res.status(500).json({ error: error.message });
-    return res.json({ reservations: data || [] });
+    return res.json({ reservations: await adjuntarNombresItems(data || []) });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }

@@ -564,6 +564,11 @@ export function GlassLayer({
     if (!canvas || !host || !ctx || !engine) return
 
     const clear = material === 'clear'
+    // CAMBIO LOCAL (Reservas USFQ, no está en la librería original): `live` se pausa sin desmontar el vidrio
+    // mientras el host lleva `data-glass-pausa`. Cambiar la prop `live` rehace todo el efecto (el vidrio se
+    // borra y vuelve a nacer); el atributo solo deja de copiar el fondo en cada fotograma. Lo usa
+    // components/TarjetaVidrio.tsx para que solo las tarjetas más visibles, y nunca durante un scroll, vayan en vivo.
+    const enVivo = () => live && !host.hasAttribute('data-glass-pausa')
     let w = 0
     let h = 0
     let hasDroplet = false
@@ -750,7 +755,7 @@ export function GlassLayer({
         view.grow = scale.x
         const fading = 1 - colorT > 0.004
         colorT = fading ? colorT + (1 - colorT) * Math.min(1, dt * 14) : 1
-        return a || b || c || d || e || greeting || nodding || nodDue || bend > 0 || fading || (clear && live && view.visible)
+        return a || b || c || d || e || greeting || nodding || nodDue || bend > 0 || fading || (clear && enVivo() && view.visible)
       },
       lens: (refresh) => {
         if (refresh) {
@@ -1048,7 +1053,7 @@ export function GlassLayer({
                     scrollX === page.sx && scrollY === page.sy
                       ? touching.every((el) => page.painted.includes(el))
                       : page.rigid && !touching.length && !page.pins.some((b) => b.right > dx - padX && b.left < dx + w + padX && b.bottom > dy - padTop && b.top < dy + h + padBottom)
-                  const rides = !live && still && page.size === `${target.width}:${target.height}` && Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05
+                  const rides = !enVivo() && still && page.size === `${target.width}:${target.height}` && Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05
                   // A picture taken with room to spare (`slack`) still holds the page behind glass that
                   // has moved or grown since, as long as all the glass reads lies inside it: the same
                   // picture is read from where the glass now is. Under the same terms as a scroll.
@@ -1058,7 +1063,7 @@ export function GlassLayer({
                   const moved = key !== page.key
                   // (A twentieth of a px either way, as a scroll is given: glass with no room one way has not moved that way.)
                   const holds =
-                    !live &&
+                    !enVivo() &&
                     page.ex + page.ey > 0 &&
                     still &&
                     at.a === page.a &&
@@ -1081,7 +1086,7 @@ export function GlassLayer({
                   // phone. It takes one once the scroll has ended instead, for what the scroll brought in.
                   // (Glass inside its picture takes the next one where it comes to rest, or at once
                   // when the colour of the page itself has changed: a theme.)
-                  const aged = now - page.at > (live ? 12 : 120)
+                  const aged = now - page.at > (enVivo() ? 12 : 120)
                   const carried = rides && byScroll
                   const again = !!page.ctx && (page.stale || (holds ? recoloured : (moved && !rides) || (aged && !carried)))
                   clearTimeout(page.timer)
@@ -1095,8 +1100,8 @@ export function GlassLayer({
                     page.ly = ly
                     page.sx = scrollX
                     page.sy = scrollY
-                    const rx = live ? 0 : roomX
-                    const ry = live ? 0 : roomY
+                    const rx = enVivo() ? 0 : roomX
+                    const ry = enVivo() ? 0 : roomY
                     const ex = Math.round(rx * at.a)
                     const ey = Math.round(ry * at.d)
                     page.ex = ex

@@ -73,7 +73,8 @@ import { CartPanel } from './CartPanel';
 import { MyReservationsView } from './MyReservationsView';
 import { InventoryStatusPill } from './StatusPill';
 import { ItemDetailModal } from './ItemDetailModal';
-import { GlassCard } from './liquid-glass/glass-card';
+import { TarjetaVidrio } from './TarjetaVidrio';
+import { adjuntarNombresItems } from '../lib/itemsReserva';
 import { GlassInput } from './liquid-glass/glass-input';
 import { BUSCADOR_ANCHO, BUSCADOR_TEXTO } from '../lib/clasesVidrio';
 import { ScheduleFields, type ScheduleValue } from './ScheduleFields';
@@ -308,15 +309,15 @@ export function StudentDashboard({
       const [resResult, ratingResult] = await Promise.all([
         supabase
           .from('reservations')
-          .select(
-            `*, reservation_items(*, products:product_id(id,name), assets:asset_id(id,name,serial_number), stock_items:stock_item_id(id,name), kits:kit_id(id,name), spaces:space_id(id,name))`
-          )
+          // Los nombres de los ítems se completan aparte (lib/itemsReserva.ts): los embeds por clave foránea
+          // fallaban con 400 cuando el seed del catálogo borraba esas claves
+          .select('*, reservation_items(*)')
           .eq('user_id', profile.id)
           .order('created_at', { ascending: false }),
         api.get('/api/ratings'),
       ]);
       if (resResult.error) throw resResult.error;
-      setMyReservations((resResult.data || []) as Reservation[]);
+      setMyReservations(await adjuntarNombresItems((resResult.data || []) as Reservation[]));
       setMyRatings((ratingResult?.ratings || []) as RatingItem[]);
     } catch (err) {
       setReservationsError(err instanceof Error ? err.message : String(err));
@@ -595,12 +596,11 @@ export function StudentDashboard({
   // Tarjeta de la tienda: categoría y nombre arriba, la foto limpia abajo; abre el detalle (D2)
   function renderTarjeta(card: Tarjeta, index?: number) {
     const imgBroken = !card.imageUrl || brokenImages[card.key];
-    // GlassCard (Liquid Glass, live): solo las tarjetas a la vista se dibujan (IntersectionObserver del motor);
-    // su canto dobla las partículas que pasan por detrás. El botón de dentro ocupa toda la tarjeta.
+    // Liquid Glass vivo (TarjetaVidrio): solo las tarjetas a la vista se dibujan (IntersectionObserver del
+    // motor); su canto dobla y amplía las partículas que pasan por detrás. El botón de dentro ocupa toda la tarjeta.
     return (
-      <GlassCard
+      <TarjetaVidrio
         key={card.key}
-        className="tarjeta-vidrio"
         style={index !== undefined ? ({ '--n': Math.min(index, 11) } as CSSProperties) : undefined}
       >
         <button
@@ -634,7 +634,7 @@ export function StudentDashboard({
             )}
           </span>
         </button>
-      </GlassCard>
+      </TarjetaVidrio>
     );
   }
 

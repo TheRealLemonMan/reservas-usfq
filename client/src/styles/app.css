@@ -1671,7 +1671,9 @@ h3 {
   letter-spacing: -0.025em;
 }
 
-/* Estantería: carril horizontal con scroll-snap; el relleno deja sitio a la sombra y al hover */
+/* Estantería: carril horizontal con scroll-snap, transparente (sin fondo, sombra ni máscara): las tarjetas
+   flotan sobre las partículas. El relleno (16 px a los lados, 32 px abajo) deja sitio a la sombra de la
+   tarjeta, que el scroll recortaría; el margen negativo lo compensa para no mover nada */
 .estante {
   display: flex;
   flex-direction: column;
@@ -1688,10 +1690,12 @@ h3 {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--espacio-1);
+  scroll-padding-inline: var(--espacio-4);
   scrollbar-width: none;
-  padding: var(--espacio-2) var(--espacio-1) var(--espacio-6);
-  margin: calc(-1 * var(--espacio-2)) calc(-1 * var(--espacio-1)) calc(-1 * var(--espacio-5));
+  padding: var(--espacio-2) var(--espacio-4) var(--espacio-6);
+  margin: calc(-1 * var(--espacio-2)) calc(-1 * var(--espacio-4)) calc(-1 * var(--espacio-5));
+  background: transparent;
+  box-shadow: none;
 }
 
 .estante-pista > .tarjeta-vidrio,
@@ -2655,11 +2659,24 @@ h3 {
   }
 }
 
-/* Tarjeta del catálogo: el host de vidrio da la forma y la sombra; el botón de dentro la llena, sin fondo propio */
+/* Tarjeta del catálogo (TarjetaVidrio, Liquid Glass vivo): el host de vidrio da la forma; el botón de dentro
+   la llena, sin fondo propio. El blanco es solo el aspecto antes del primer fotograma y sin WebGL2 */
 .tarjeta-vidrio {
   display: flex;
   border-radius: var(--radio-tienda);
   background-color: var(--color-superficie);
+}
+
+/* Sombra suave bajo el vidrio (z-index -2 dentro del host aislado: una sombra exterior nunca pinta dentro de
+   su caja). La librería quita la box-shadow del host al dibujar, por eso va en un pseudo-elemento */
+.tarjeta-vidrio::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  box-shadow: var(--sombra-vidrio-tarjeta);
+  pointer-events: none;
 }
 
 .tarjeta-vidrio > .tarjeta-tienda {
