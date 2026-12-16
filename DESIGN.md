@@ -484,7 +484,7 @@ Las cinco microinteracciones:
 
 ### Horario dentro del carrito
 
-- El catálogo no tiene formularios arriba. **Fecha de retiro, hora de retiro, fecha de devolución, hora de devolución y duración** («Menos de un mes» o «Durante el semestre») viven en el bloque **«Fecha y horario»** del carrito (panel aparte que entra desde la derecha, hoja en el celular), separado de los ítems por una línea fina. Fechas en rejilla de dos columnas; la duración ocupa el ancho completo.
+- El catálogo no tiene formularios arriba. **Fecha de retiro, hora de retiro, fecha de devolución, hora de devolución y duración** («Menos de un mes» o «Durante el semestre») viven en el bloque **«Fecha y horario»** del carrito (panel aparte que entra desde la derecha, hoja en el celular), **arriba de la lista de ítems**, justo después del aviso de caducidad. Una línea fina lo separa del aviso y otra de «Ítems seleccionados». Fechas en rejilla de dos columnas; la duración ocupa el ancho completo.
 - Mismas reglas de siempre: lunes a viernes, 8:00–17:20 hora de Quito (D6), retiro no en el pasado, devolución posterior al retiro y «Menos de un mes» hasta 31 días. El error se muestra debajo con el mensaje de qué arreglar.
 - Con un horario válido se consulta la disponibilidad (`GET /api/availability`) y el catálogo pasa a mostrar lo libre en ese horario. Cada ítem del carrito que choca se marca en rojo suave (`--estado-error-fondo`, borde `--estado-error`) con «No disponible en ese horario.», y arriba del botón aparece el aviso para cambiar la hora o quitarlo.
 - **«Desliza para confirmar reserva»**, la única acción principal del carrito, se habilita solo con horario válido, la disponibilidad ya consultada y ningún ítem en conflicto. Al enviar, el servidor vuelve a validar (`POST /api/reservations/validate`) antes de crear la reserva.
@@ -512,9 +512,9 @@ Tarjeta de **Liquid Glass en vivo** (`TarjetaVidrio`, `.tarjeta-vidrio`: lente W
 
 ### Detalle del ítem (diálogo)
 
-Diálogo de vidrio (`--vidrio-denso`, `blur(16px) saturate(180%)`), de 560 px de ancho y hoja que sube desde abajo en el celular. Se cierra con el botón de vidrio redondo de 44 px arriba a la derecha, con Escape o tocando fuera.
+Diálogo de vidrio (`--vidrio-denso`, `blur(16px) saturate(180%)`), de 560 px de ancho y hoja que sube desde abajo en el celular. Se cierra con el botón de vidrio redondo de 44 px arriba a la derecha (a `--espacio-4` = 16 px del borde superior y del derecho, en el celular y en escritorio), con Escape o tocando fuera. El selector es `.modal-panel.detalle-panel > .detalle-cerrar` para ganar al botón estático de la calidad ahorro, que lo dejaba a la izquierda.
 
-- **Foto grande** en panel blanco 16:10 de borde a borde; debajo, categoría, nombre, pastilla de disponibilidad con «n de m disponibles», descripción técnica y, si aplica, la nota de mantenimiento en `--estado-aviso` (D15).
+- **Foto grande** en panel blanco 16:10 de borde a borde, con 68 px de relleno arriba (16 + 44 del botón cerrar + 8), así el botón nunca queda sobre la foto; debajo, categoría, nombre, pastilla de disponibilidad con «n de m disponibles», descripción técnica y, si aplica, la nota de mantenimiento en `--estado-aviso` (D15).
 - **Ítem numerado (D16): «Elige el número de dispositivo»**, una fila por unidad (nombre y S/N). La elegida lleva borde `--estado-ok`, fondo `--estado-ok-fondo` y un check; las ocupadas o en el carrito, deshabilitadas con «No disponible».
 - **Ítem con stock: «Cantidad»** con el stepper (− | cantidad · disponible | +, botones de vidrio de 44 px), entre 1 y las unidades libres. La unidad se asigna automáticamente.
 - **Kits:** la línea «Incluye: 2× …».
@@ -596,7 +596,7 @@ Pastilla con icono + texto, 14 px 600, fondo y texto de la tabla de estados. Nun
 - Es una página de revisión, **«Revisa tu carrito.»**: filas grandes con foto, nombre, unidad («Dispositivo 3») o control de cantidad, y el enlace «Quitar». Sin límite de ítems.
 - **Carrito aparte:** el catálogo no tiene columna de carrito. La bolsa de la barra superior lleva una insignia blanca con el número de ítems y abre el panel lateral (hoja en el celular), un panel blanco con `--cristal-bisel` en su canto; por dentro es el mismo `CartPanel` con «Fecha y horario» y «Desliza para confirmar reserva». En el celular, mientras hay ítems, una barra de vidrio flotante (`--vidrio-denso`, radio `--radio-mosaico`, separada 12 px de los bordes y respetando el área segura) muestra solo el conteo («1 ítem» / «3 ítems»; «1 item» / «3 items» en inglés) y el botón primario «Tu reserva». Antes llevaba una frase larga que en inglés se partía en dos líneas.
 - **Caducidad (D11):** cada fila dice cuándo se libera («Se libera en 52 min»); en los últimos 10 minutos se vuelve una pastilla de aviso.
-- **Debajo de los ítems:** el bloque «Fecha y horario» (ver «Horario dentro del carrito»), el motivo «(opcional)» y **«Desliza para confirmar reserva»** (ver «Píldora óptica»), que sustituye al botón primario.
+- **Orden del panel:** «Tu reserva», aviso de caducidad, **«Fecha y horario»** (ver «Horario dentro del carrito»), **«Ítems seleccionados» / «Selected items»** (mismo divisor y mismo título en `.etiqueta-fuerte` que el horario; `.cart-items`), el aviso de disponibilidad, el motivo «(opcional)» y **«Desliza para confirmar reserva»** (ver «Píldora óptica»), que sustituye al botón primario.
 - **Vacío:** «Tu carrito está vacío. Abre un equipo del catálogo para agregarlo.» (el bloque de horario sigue visible para elegirlo antes). **Conflicto:** si un ítem no está libre en el horario elegido, su fila se marca con «No disponible en ese horario.» y se ofrece quitarlo o cambiar la hora.
 - **Éxito al enviar:** pantalla con un sello verde, el mensaje «Tu orden está siendo procesada, espera la aprobación», el número de la solicitud (píldora de copia líquida) y la línea «Te avisaremos por correo y aquí». Encima, el deslizador lleno con «✓ Reserva enviada».
 
