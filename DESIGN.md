@@ -146,11 +146,11 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 | `--particula-color` | `var(--color-primario-hover)` (`#B3151B`) | Todas las partículas y el pulso (el blanco desaparecía sobre el marfil) |
 | `--particula-linea` | `rgba(179, 21, 27, 0.5)` | Filamentos hacia el puntero y constelación entre partículas próximas (nunca por encima del tope de la vista) |
 | `--particula-alfa-tienda` | `0.3` | Opacidad máxima en catálogo, mis reservas y administración |
-| `--particula-alfa-login` | `0.55` | Opacidad máxima en el login |
+| `--particula-alfa-login` | `0.3` | Opacidad máxima en el login (igual que la tienda; con 0,55 el login dibujaba más y pesaba en el celular) |
 
 - **Partículas:** 190 en pantallas de 768 px o más y 90 por debajo, en tres capas de profundidad (diámetro 1,6–2,4 px, 2,4–3,4 px y 3,4–4,4 px). Las capas cercanas son más grandes, más intensas, derivan más rápido y reaccionan más. La posición inicial sale de un generador con semilla fija, así el fondo es igual en cada visita.
 - **Alfa real:** cada partícula se pinta en rojo profundo con transparencia sobre el fluido. Las partículas respiran ±8 %.
-- **Opacidad por vista:** 0,55 en el login y 0,3 en el resto. Al entrar desde el login la opacidad baja de forma gradual, sin salto.
+- **Opacidad por vista:** 0,3 en el login y en el resto (los dos tokens se mantienen por si una vista necesita otra). Mientras un campo del login tiene el foco, el bucle de partículas se detiene en su último fotograma y vuelve al salir del campo.
 - **Constelación:** en reposo, las partículas a menos de 95 px se unen con hilos muy tenues (hasta el 45 % de `--particula-linea`), agrupados en 8 tonos, un trazo por tono, para que 190 partículas sigan por encima de 60 FPS.
 - **Puntero (solo ratón con `hover`):** las partículas a menos de 155 px se apartan con un resorte elástico (vuelven a su sitio sin rebote) y se unen al puntero con filamentos rojos. En pantallas táctiles no hay repulsión.
 - **Scroll:** paralaje por capa (0,05, 0,12 y 0,22 del desplazamiento), con las partículas envolviendo la pantalla.
@@ -187,7 +187,7 @@ Vidrio real dibujado en la GPU con la librería [`bilalgursen/liquid-glass`](htt
 | Pieza | Componente | Dónde |
 |---|---|---|
 | Tarjeta de producto | `TarjetaVidrio` (`components/TarjetaVidrio.tsx`, sobre `GlassLayer`; `.tarjeta-vidrio`) | Tarjetas de la tienda (estanterías y rejilla), **en vivo** |
-| Tarjeta del login | `GlassCard live tint={0.88}` (al 85 % el enlace rojo quedaba en 4,48:1) | Login |
+| Tarjeta del login | `VidrioLogin` (`components/VidrioLogin.tsx`, sobre `GlassLayer`, tinte 0,88 y 3 px de escarcha; al 85 % el enlace rojo quedaba en 4,48:1) | Login (ver «Login en el celular») |
 | Botones | `BotonVidrio` (`components/BotonVidrio.tsx`, sobre `GlassButton material="tinted"`; `.boton-vidrio`) | Todos los botones de la app (ver «Botones»). El vidrio toma como color el fondo CSS del botón: Rojo USFQ, blanco translúcido o rojo de error |
 | Buscador | `GlassInput tint={0.88}` (`.buscador-vidrio`) | Catálogo |
 | Deslizar para confirmar | `GlassSlideToConfirm` (`.deslizador-vidrio`) | Carrito: única acción principal |
@@ -234,13 +234,33 @@ Tres capas cuestan por fotograma: el fondo fluido (three.js), el canvas de part�
 - **Cómo se elige:**
   1. `?calidad=alta|media|ahorro` en la URL lo fija y lo guarda (`localStorage`, `reservas-calidad-forzada`); `?calidad=auto` vuelve a la detección.
   2. `prefers-reduced-motion: reduce` → ahorro (también si cambia con la página abierta).
-  3. Estimación: `saveData`, ≤ 2 núcleos o ≤ 2 GB de memoria → ahorro; ≤ 4 núcleos o < 4 GB → media; si no, alta.
-  4. Sonda: mediana del intervalo entre fotogramas de 1,5 a 3,5 s después de cargar. Bajo 50 FPS baja un nivel y vuelve a medir.
+  3. Estimación: `saveData`, ≤ 2 núcleos o ≤ 2 GB de memoria → ahorro; ≤ 4 núcleos o < 4 GB → media; un celular (`pointer: coarse` o < 768 px) con ≤ 6 núcleos o ≤ 4 GB (Safari no da la memoria y cuenta como 4) → media; si no, alta.
+  4. Sonda: mediana del intervalo entre fotogramas de 1,5 a 3,5 s después de cargar (en el celular, de 0,3 a 1,5 s, para no arrastrar el login a tirones). Bajo 50 FPS baja un nivel y vuelve a medir.
   5. Vigilancia (empieza después de la sonda, así los tirones de la carga no cuentan): ventanas de 1 s; si 3 de las últimas 4 quedan bajo 45 FPS en alta o bajo 54 en media, baja un nivel (un equipo que en media ronda 45–54 FPS va mejor en ahorro, que da 144 en reposo). En ahorro se apaga.
   6. El nivel medido se recuerda 3 días (`reservas-calidad-medida`) y nunca sube solo dentro de la sesión.
 - **Las ondas de ahorro no se animan:** una animación CSS de pantalla completa obliga a un fotograma nuevo en cada refresco (y con él a recalcular todos los `IntersectionObserver` del vidrio). Animadas, el reposo con la CPU 4 veces más lenta bajaba de 143 a 74 FPS.
-- **Carga diferida:** el panel del estudiante y el del administrador son `React.lazy` (el del estudiante se precarga en reposo desde el login); `xlsx` se importa al pulsar un botón de exportar; el fondo fluido ya era un chunk aparte y en ahorro no se descarga.
+- **Carga diferida:** el panel del estudiante y el del administrador son `React.lazy` (el del estudiante se precarga desde el login 2,5 s después de llegar y en un momento libre del hilo; si en ese momento se está escribiendo, espera a que se salga del campo); `xlsx` se importa al pulsar un botón de exportar; el fondo fluido ya era un chunk aparte y en ahorro no se descarga.
 - **Tokens leídos desde JavaScript:** el build minifica `tokens.css` y cambia el formato de los valores (`1100ms` → `1.1s`, `rgba(255, 245, 237, 0.5)` → `#fff5ed80`). Lee siempre con `client/src/lib/tokens.ts` (`duracionMs`, `colorToken`), nunca con `parseFloat` ni con una expresión regular para `rgba()`. Antes de esto, en producción el velo marfil no se pintaba (texto sobre el rojo puro, 2,9:1), «Mantén para cancelar» duraba 1,1 ms y las microinteracciones 0,2 ms.
+
+**Login en el celular.** El login iba a tirones en el teléfono aunque el catálogo ya iba fluido. Cambios:
+
+| Antes | Ahora |
+|---|---|
+| `GlassCard live`: el motor volvía a pintar el DOM completo de la página en cada fotograma (GlassCard no deja pasar `except`) | `VidrioLogin`: en alta, `GlassLayer` en vivo que copia solo el fondo y las partículas (`SOLO_PARTICULAS`, `lib/capturaVidrio.ts`), como las tarjetas del catálogo |
+| El vidrio seguía copiando mientras se escribía | Con un campo enfocado, `data-glass-pausa`: el vidrio se queda quieto y el teclado virtual abre sin competir con él |
+| Vidrio en vivo en todos los niveles | En media y ahorro, `.vidrio-login-estatico`: 88 % de blanco, 3 px de escarcha y el canto del vidrio estático, sin lienzo |
+| Partículas al 0,55 y siempre en marcha | Al 0,3, y quietas mientras se escribe |
+| Precarga del panel del estudiante en el primer momento libre | 2,5 s después y nunca mientras se escribe |
+| Celulares de gama media arrancaban en alta | Arrancan en media; la sonda mide de 0,3 a 1,5 s |
+
+Medido en Edge con un celular emulado (390 × 844, táctil, 8 núcleos y 4 GB), en automático. FPS en reposo / escribiendo en correo y contraseña; «tirón» es el peor fotograma del segundo después de tocar el campo:
+
+| CPU | Antes | Ahora |
+|---|---|---|
+| Normal | alta: 137 / 142–144, tirón 28 ms | media: 144 / 144, tirón 7 ms |
+| 4 veces más lenta | alta: 100 / 76–91, tirón 83 ms | ahorro (la sonda baja en ~1,5 s): 144 / 139–144, tirón 63 ms |
+
+Con alta forzada y la CPU 4 veces más lenta, escribir pasa de 81–86 a 128–139 FPS. El texto de la tarjeta queda en ≥ 5,9:1 en los tres niveles (medido píxel a píxel, 390 y 1280 px) y la consola sin errores.
 
 **Medición** (diciembre 2026; Edge, GPU integrada, pantalla de 144 Hz, build de producción, catálogo del estudiante con ~150 tarjetas; FPS promedio de 3 s en reposo y durante un scroll continuo; con CPU 4× = `Emulation.setCPUThrottlingRate(4)`). Entre pasadas varía ±15 FPS en scroll.
 
@@ -394,7 +414,7 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --particula-color: var(--color-primario-hover);
   --particula-linea: rgba(179, 21, 27, 0.5);
   --particula-alfa-tienda: 0.3;
-  --particula-alfa-login: 0.55;
+  --particula-alfa-login: 0.3;
 
   /* Bisel de superficies sólidas (cajas de categoría y canto del carrito). El vidrio de tarjetas,
      botones, buscador y deslizador lo dibuja Liquid Glass (WebGL2), sin tokens propios */
@@ -523,7 +543,7 @@ Diálogo de vidrio (`--vidrio-denso`, `blur(16px) saturate(180%)`), de 560 px de
 ### Barra superior y login
 
 - **Barra superior** en `--color-primario` sólido, con un borde de luz arriba y una sombra roja suave debajo, texto blanco. Sus botones (notificaciones, bolsa del carrito, idioma, cerrar sesión) son `BotonVidrio` secundarios: vidrio blanco con texto Negro USFQ, y su anillo de foco es blanco. En el celular (< 640 px) el logotipo ocupa la primera fila y las acciones caben en **una sola fila** debajo: notificaciones, bolsa, idioma («EN»/«ES») y salir son círculos de 44 px (salir conserva su nombre en `aria-label`) y el chip de rol toma el resto y recorta el nombre con puntos suspensivos. Contenido: el **logotipo oficial** (ver «Logotipos»), la bolsa del carrito (solo estudiantes y profesores) junto a las notificaciones, con su insignia numérica, y el avatar con iniciales sobre negro. Sin subtítulo.
-- **Login** en una tarjeta de Liquid Glass (`GlassCard live`, porque las partículas se mueven detrás; `--radio-tienda`, 480 px de ancho) centrada sobre la luz ambiental: titular en dos tonos «**Reservas USFQ.** El equipo y espacios de COCOA para tus proyectos.» (`--texto-login`, 600), «Inicia sesión con tu cuenta institucional», campos de 44 px con anillo de foco de 3 px, botón primario de vidrio (`BotonVidrio variante="primario"`) de ancho completo y, debajo, «¿Olvidaste tu contraseña?» como `BotonVidrio` secundario de ancho completo. El acceso es con correo institucional y contraseña (no hay código de un solo uso). No hay registro abierto (D18).
+- **Login** en una tarjeta de Liquid Glass (`VidrioLogin`, ver «Login en el celular»; `--radio-tienda`, 480 px de ancho) centrada sobre la luz ambiental: titular en dos tonos «**Reservas USFQ.** El equipo y espacios de COCOA para tus proyectos.» (`--texto-login`, 600), «Inicia sesión con tu cuenta institucional», campos de 44 px con anillo de foco de 3 px, botón primario de vidrio (`BotonVidrio variante="primario"`) de ancho completo y, debajo, «¿Olvidaste tu contraseña?» como `BotonVidrio` secundario de ancho completo. El acceso es con correo institucional y contraseña (no hay código de un solo uso). No hay registro abierto (D18).
 - **Subnavegación** (Catálogo, Mis reservas; en el administrador sus cinco pestañas): franja de vidrio bajo la barra roja con una pastilla `BotonVidrio` secundaria por pestaña; la actual lleva el anillo Negro USFQ y negrita (`activo`, `aria-current="page"`). En el celular la franja se desplaza en horizontal.
 
 ### Logotipos

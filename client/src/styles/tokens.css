@@ -153,7 +153,7 @@
     --particula-linea: rgba(179, 21, 27, 0.5); /* filamentos al puntero y constelación; nunca supera el tope de la vista */
     /* Opacidad máxima por vista */
     --particula-alfa-tienda: 0.3;
-    --particula-alfa-login: 0.55;
+    --particula-alfa-login: 0.3; /* igual que la tienda: con 0,55 el login dibujaba más y pesaba en el celular */
 
     /* Bisel de lente para superficies sólidas (cajas de categoría, carrito). El vidrio de tarjetas, botones,
        buscador y deslizador lo dibuja Liquid Glass (WebGL2) y toma su color del fondo CSS de cada elemento */

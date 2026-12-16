@@ -2407,6 +2407,29 @@ h3 {
   }
 }
 
+/* Vidrio en vivo (calidad alta, VidrioLogin): la librería quita la sombra del anfitrión al dibujar,
+   así que va en un pseudo-elemento debajo del lienzo */
+.login-card[data-glass-host]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  box-shadow: var(--sombra-tienda-hover);
+  pointer-events: none;
+}
+
+/* Calidad media y ahorro: el mismo vidrio en CSS, sin lienzo ni copias por fotograma. 88 % de blanco y 3 px de
+   escarcha, como el vivo (texto gris y enlace rojo ≥ 4,5:1), con el canto luminoso del vidrio estático */
+.vidrio-login-estatico {
+  position: relative;
+  isolation: isolate;
+  background-color: color-mix(in srgb, var(--color-superficie) 88%, transparent);
+  -webkit-backdrop-filter: blur(3px) saturate(150%);
+  backdrop-filter: blur(3px) saturate(150%);
+  box-shadow: var(--vidrio-estatico-canto), var(--sombra-tienda-hover);
+}
+
 .login-titulo {
   font-size: var(--texto-login);
   font-weight: 600;

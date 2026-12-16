@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 /**
  * Calidad adaptativa de los efectos (fondo fluido, partículas y Liquid Glass en vivo).
  *
- *  - `alta`: ShaderGradient a densidad 1 y a la frecuencia de la pantalla, partículas completas y hasta 8 tarjetas
+ *  - `alta`: ShaderGradient a densidad 1 y hasta 60 fps, partículas completas y hasta 8 tarjetas
  *    de vidrio en vivo (2 en el celular).
  *  - `media`: ShaderGradient a densidad 0,5 y 30 fps, ~60 % de las partículas, 2 tarjetas en vivo (1 en el celular).
  *  - `ahorro`: sin three.js (fondo estático en CSS con la misma paleta), partículas quietas en un solo fotograma
@@ -11,8 +11,10 @@ import { useSyncExternalStore } from 'react';
  *
  * Cómo se elige:
  *  1. Estimación inicial por el equipo: núcleos (`hardwareConcurrency`), memoria (`deviceMemory`) y `saveData`.
- *  2. Sonda: 2 s de FPS (mediana del intervalo entre cuadros) poco después de cargar. Si la mediana baja de
- *     50 FPS, se baja un nivel y se vuelve a medir.
+ *     Un celular (puntero táctil o < 768 px) con ≤ 6 núcleos o ≤ 4 GB arranca ya en `media`: así el login no
+ *     levanta three.js a densidad completa ni el vidrio en vivo para bajar segundos después.
+ *  2. Sonda: 2 s de FPS (mediana del intervalo entre cuadros) poco después de cargar (en el celular, de 0,3 a 1,5 s
+ *     para bajar cuanto antes). Si la mediana baja de 50 FPS, se baja un nivel y se vuelve a medir.
  *  3. Vigilancia continua: 3 de los últimos 4 segundos por debajo de 45 FPS (54 en media) con la pestaña visible
  *     bajan un nivel.
  *  Solo se baja, nunca se sube sola (subir y bajar haría parpadear el fondo). El nivel medido se recuerda 3 días.
@@ -65,6 +67,11 @@ function leerForzada(): Calidad | null {
 }
 
 /** Estimación por el equipo, antes de medir nada. */
+/** Pantalla táctil o angosta: el teclado virtual y la GPU móvil hacen que cada efecto en vivo cueste más. */
+function esCelular(): boolean {
+  return matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+}
+
 function estimar(): Calidad {
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
   if (nav.connection?.saveData) return 'ahorro';
@@ -73,6 +80,8 @@ function estimar(): Calidad {
   const memoria = nav.deviceMemory ?? 4;
   if (nucleos <= 2 || memoria <= 2) return 'ahorro';
   if (nucleos <= 4 || memoria < 4) return 'media';
+  // Celulares de gama media: la mayoría reporta 8 núcleos pero 4 GB (o nada en Safari, que cuenta como 4)
+  if (esCelular() && (nucleos <= 6 || memoria <= 4)) return 'media';
   return 'alta';
 }
 
@@ -144,9 +153,11 @@ function iniciarMedicion() {
 
   let ultimo = 0;
   let intervalos: number[] = [];
-  // Sonda: arranca 1,5 s después de cargar (que el fondo y la primera vista ya estén), dura 2 s
-  let sondaHasta = performance.now() + 3500;
-  let sondaDesde = performance.now() + 1500;
+  // Sonda: arranca 1,5 s después de cargar (que el fondo y la primera vista ya estén), dura 2 s.
+  // En el celular, de 0,3 a 1,5 s: mejor bajar pronto que arrastrar el login a tirones varios segundos.
+  const [esperaSonda, finSonda] = esCelular() ? [300, 1500] : [1500, 3500];
+  let sondaHasta = performance.now() + finSonda;
+  let sondaDesde = performance.now() + esperaSonda;
   // Vigilancia: ventanas de 1 s
   let inicioVentana = 0;
   let cuadros = 0;
@@ -174,8 +185,8 @@ function iniciarMedicion() {
       if (fps < FPS_SONDA && calidadActual() !== 'ahorro') {
         bajar();
         // Se vuelve a medir en el nivel nuevo
-        sondaDesde = ahora + 1500;
-        sondaHasta = ahora + 3500;
+        sondaDesde = ahora + esperaSonda;
+        sondaHasta = ahora + finSonda;
       }
     }
 
