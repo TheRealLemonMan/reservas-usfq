@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import * as XLSX from 'xlsx';
 import {
   AlertCircle,
   Check,
@@ -451,7 +450,11 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
   }
 
   // Excel Reports (Rule D20, P4)
-  function exportReceipt(res: Reservation) {
+  // xlsx (~430 kB) se descarga solo al pulsar un botón de exportar: no viaja en la carga del panel
+  const cargarXlsx = () => import('xlsx');
+
+  async function exportReceipt(res: Reservation) {
+    const XLSX = await cargarXlsx();
     // Columnas, hojas y nombres de archivo en el idioma activo
     const rows = (res.reservation_items || []).map((ri) => ({
       [t.xlsxCode]: res.code,
@@ -471,7 +474,8 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
     XLSX.writeFile(wb, formatT(t.xlsxFileReceipt, { code: res.code }));
   }
 
-  function exportMostRented() {
+  async function exportMostRented() {
+    const XLSX = await cargarXlsx();
     const counts = new Map<string, { nombre: string; tipo: string; reservas: number; cantidad: number }>();
     for (const r of reservations) {
       if (r.status === 'rechazada' || r.status === 'cancelada') continue;
@@ -507,7 +511,8 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
     XLSX.writeFile(wb, t.xlsxFileMostRented);
   }
 
-  function exportByUser() {
+  async function exportByUser() {
+    const XLSX = await cargarXlsx();
     const rows = reservations.map((r) => ({
       [t.xlsxStudent]: r.profiles?.full_name || r.user_id,
       [t.xlsxEmail]: r.profiles?.email || '',

@@ -56,7 +56,7 @@ export function TopBar({
             onHome();
           }}
         >
-          <img src="/LogoBodegaCOCOA2.png" alt={t.brandLogoAlt} width={591} height={112} decoding="async" />
+          <img src="/LogoBodegaCOCOA2.webp" alt={t.brandLogoAlt} width={591} height={112} decoding="async" />
         </a>
 
         <div className="topbar-actions">

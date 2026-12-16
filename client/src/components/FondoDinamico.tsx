@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { useCalidad, type Calidad } from '../lib/calidad';
 import { EVENTO_PULSO_FONDO } from '../lib/pulsoFondo';
+import { colorToken, leerToken } from '../lib/tokens';
 
 /**
  * Partículas en Canvas 2D: puntos y constelación en rojo profundo (`--particula-color`) sobre un canvas
@@ -17,7 +19,15 @@ import { EVENTO_PULSO_FONDO } from '../lib/pulsoFondo';
  * dom-snapshot copia este canvas como textura, así el vidrio dobla las partículas reales que tiene detrás.
  * El bucle se detiene con la pestaña oculta y con un diálogo o el carrito abierto. Con movimiento reducido
  * se dibuja una constelación estática en un solo fotograma.
+ *
+ * Calidad (lib/calidad.ts): `alta` como arriba; `media` con ~60 % de las partículas y 30 fps; `ahorro` como el
+ * movimiento reducido (un fotograma quieto, que se redibuja al hacer scroll o cambiar de vista).
  */
+
+/** Partículas por calidad: [escritorio, celular]. */
+const CANTIDAD: Record<Calidad, [number, number]> = { alta: [190, 90], media: [110, 54], ahorro: [80, 40] };
+/** Intervalo mínimo entre cuadros en calidad media (30 fps). */
+const INTERVALO_MEDIA_MS = 1000 / 30 - 2;
 
 type RGB = [number, number, number];
 
@@ -65,25 +75,16 @@ function aleatorioSembrado(semilla: number) {
   };
 }
 
-function leerToken(nombre: string) {
-  return getComputedStyle(document.documentElement).getPropertyValue(nombre).trim();
-}
-
+// Colores por lib/tokens.ts: el build minifica `rgba(255, 245, 237, 0.5)` a `#fff5ed80`, y la lectura anterior
+// (solo `rgba()` y `#rrggbb`) dejaba el velo marfil en alfa 0 en producción: el texto quedaba sobre el rojo puro.
 function leerColor(nombre: string, porDefecto: RGB): RGB {
-  const v = leerToken(nombre);
-  const hex = /^#([0-9a-f]{6})$/i.exec(v);
-  if (hex) {
-    const n = parseInt(hex[1], 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  }
-  const rgb = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(v);
-  return rgb ? [+rgb[1], +rgb[2], +rgb[3]] : porDefecto;
+  const [r, g, b] = colorToken(nombre, [...porDefecto, 1]);
+  return [r, g, b];
 }
 
-/** Canal alfa de un token rgba(); 1 si no tiene */
+/** Canal alfa de un token de color; 1 si es opaco */
 function leerAlfa(nombre: string, porDefecto: number) {
-  const a = /rgba\([^)]*,\s*([\d.]+)\s*\)/i.exec(leerToken(nombre));
-  return a ? +a[1] : porDefecto;
+  return colorToken(nombre, [0, 0, 0, porDefecto])[3];
 }
 
 function leerNumero(nombre: string, porDefecto: number) {
@@ -110,6 +111,7 @@ interface Particula {
 
 export function FondoDinamico() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const calidad = useCalidad();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -117,7 +119,7 @@ export function FondoDinamico() {
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
 
-    const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches || calidad === 'ahorro';
     const punteroFino = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     const blanco = leerColor('--particula-color', [255, 255, 255]);
@@ -150,7 +152,7 @@ export function FondoDinamico() {
 
     function crear() {
       const azar = aleatorioSembrado(20261214);
-      const cantidad = window.innerWidth < 768 ? 90 : 190;
+      const cantidad = CANTIDAD[calidad][window.innerWidth < 768 ? 1 : 0];
       particulas = Array.from({ length: cantidad }, (_, i) => {
         const capa = CAPAS[i % CAPAS.length];
         return {
@@ -211,7 +213,8 @@ export function FondoDinamico() {
         ctx!.fillRect(0, 0, ancho, alto);
       }
 
-      scrollY = window.scrollY;
+      // Quieto (ahorro o movimiento reducido): sin parallax, así el scroll no obliga a redibujar
+      scrollY = reducido ? 0 : window.scrollY;
       const posiciones = particulas.map(posicion);
 
       const vistas = posiciones;
@@ -369,7 +372,7 @@ export function FondoDinamico() {
         medir();
         redibujar();
       };
-      // Un fotograma por cambio de vista (login ↔ tienda) o de scroll
+      // Un fotograma por cambio de vista (login ↔ tienda)
       let pendienteReducido = 0;
       const programar = () => {
         if (pendienteReducido) return;
@@ -382,12 +385,10 @@ export function FondoDinamico() {
       observador.observe(document.getElementById('root') ?? document.body, { childList: true, subtree: true });
       redibujar();
       window.addEventListener('resize', alRedimensionar);
-      window.addEventListener('scroll', programar, { passive: true });
       return () => {
         if (pendienteReducido) cancelAnimationFrame(pendienteReducido);
         observador.disconnect();
         window.removeEventListener('resize', alRedimensionar);
-        window.removeEventListener('scroll', programar);
       };
     }
 
@@ -397,6 +398,11 @@ export function FondoDinamico() {
     function fotograma(ahora: number) {
       raf = 0;
       if (document.hidden || hayDialogo()) return; // se reanuda con visibilitychange o al cerrar el diálogo
+      // Calidad media: un cuadro de cada dos a 60 Hz (de cada cuatro o cinco a 120–144 Hz)
+      if (calidad === 'media' && ultimo && ahora - ultimo < INTERVALO_MEDIA_MS) {
+        raf = requestAnimationFrame(fotograma);
+        return;
+      }
       const dt = ultimo ? Math.min(0.05, (ahora - ultimo) / 1000) : 1 / 60;
       ultimo = ahora;
       actualizar(dt, ahora);
@@ -464,7 +470,7 @@ export function FondoDinamico() {
       document.removeEventListener('visibilitychange', alCambiarVisibilidad);
       window.removeEventListener('resize', alRedimensionar);
     };
-  }, []);
+  }, [calidad]);
 
   return <canvas ref={canvasRef} className="fondo-dinamico" aria-hidden="true" />;
 }

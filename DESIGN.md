@@ -182,7 +182,7 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 
 ### Liquid Glass (WebGL2)
 
-Vidrio real dibujado en la GPU con la librería [`bilalgursen/liquid-glass`](https://github.com/bilalgursen/liquid-glass) (MIT), copiada en `client/src/components/liquid-glass/` con su `LICENSE`. Tiene **un solo cambio local**, marcado en `glass-layer.tsx`: el atributo `data-glass-pausa` en el host congela la copia en vivo sin desmontar el vidrio (cambiar la prop `live` lo desmonta y la tarjeta parpadea en blanco). Cada pieza copia lo que tiene detrás (el fondo fluido y el canvas de partículas), lo esmerila, lo tiñe de blanco y dobla el canto como una lente. Depende de `@ui-sdk/core` y `@ui-sdk/react` (versión exacta `0.1.0-beta.13`).
+Vidrio real dibujado en la GPU con la librería [`bilalgursen/liquid-glass`](https://github.com/bilalgursen/liquid-glass) (MIT), copiada en `client/src/components/liquid-glass/` con su `LICENSE`. Tiene **un solo cambio local**, marcado en `glass-layer.tsx`: el atributo `data-glass-pausa` en el host congela la copia en vivo sin desmontar el vidrio (cambiar la prop `live` lo desmonta y la tarjeta parpadea en blanco), y además hace que el vidrio pausado ignore el scroll de la ventana. Sin eso, las ~150 tarjetas quietas volvían a copiar el fondo fijo en cada fotograma de scroll (≈ 2 de cada 2,5 s de CPU con la CPU 4 veces más lenta). Cada pieza copia lo que tiene detrás (el fondo fluido y el canvas de partículas), lo esmerila, lo tiñe de blanco y dobla el canto como una lente. Depende de `@ui-sdk/core` y `@ui-sdk/react` (versión exacta `0.1.0-beta.13`).
 
 | Pieza | Componente | Dónde |
 |---|---|---|
@@ -204,8 +204,8 @@ Vidrio real dibujado en la GPU con la librería [`bilalgursen/liquid-glass`](htt
 
 - **Qué se copia:** solo el fondo fluido y el canvas de partículas (`except="#root > :not(.fondo-dinamico):not(.fondo-shader)"` deja fuera el resto de la app). Copiar el DOM completo en cada fotograma hundía el scroll a 72 FPS.
 - **Qué tarjetas van en vivo** (controlador en `TarjetaVidrio.tsx`, un `IntersectionObserver` para todas):
-  - Las que tienen al menos la mitad a la vista, hasta 8 en escritorio (≥ 768 px) y 2 en el celular. Las que están fuera de pantalla, asoman por el borde o quedan en un estante desplazado no se copian.
-  - Mientras la página o un estante se desplazan, ninguna: viajan con la página como vidrio quieto y vuelven a ir en vivo 150 ms después del último scroll.
+  - Las que tienen al menos la mitad a la vista: en calidad alta hasta 8 en escritorio (≥ 768 px) y 2 en el celular; en media 2 y 1; en ahorro ninguna (ver «Calidad adaptativa»). Las que están fuera de pantalla, asoman por el borde o quedan en un estante desplazado no se copian.
+  - Mientras la página o un estante se desplazan, ninguna: viajan con la página como vidrio quieto y vuelven a ir en vivo 150 ms después del último scroll. Al terminar, las tarjetas quietas que quedaron a la vista se vuelven a copiar una por fotograma, para que no muestren el fondo de antes.
   - Tope adaptativo: si con tarjetas en vivo la página baja de 55 FPS dos segundos seguidos, el número de tarjetas vivas se reduce a la mitad (hasta 0); tras 10 s buenos sube de una en una. Un equipo débil se queda con el vidrio estático.
   - Con `prefers-reduced-motion`, ninguna.
 - **Sin reflejo del entorno en el canto** (`mirror: 0`): en vivo, el motor fotografiaba lo que rodea a cada tarjeta y lo comparaba en la CPU en cada fotograma; era el mayor coste y bajo un tinte del 86 % no se ve.
@@ -219,22 +219,51 @@ Vidrio real dibujado en la GPU con la librería [`bilalgursen/liquid-glass`](htt
 - **Bisel de superficies sólidas:** las cajas de categoría y el canto del carrito aparte siguen siendo blancos sólidos con `--cristal-bisel` / `--cristal-bisel-activo` (la elegida con reflejo superior de 3 px).
 - **Movimiento reducido:** la librería respeta `prefers-reduced-motion`. El vidrio se dibuja igual, sin ondas ni brillo que recorre el texto.
 - **Contraste:** ver «Texto sobre el fondo» arriba (el texto oscuro dentro del vidrio queda en ≥ 4,9:1).
-- **Rendimiento medido con el fondo fluido (Edge, GPU integrada, build de producción, contador de `requestAnimationFrame` de 3 s):**
+- **Rendimiento:** ver «Calidad adaptativa y rendimiento» abajo.
 
-  | Situación | FPS (p95 del fotograma) |
-  |---|---|
-  | Login, escritorio y celular | 144 (7 ms) |
-  | Catálogo en reposo, escritorio y celular | 144 (7,4 ms) |
-  | Catálogo con scroll vertical, escritorio | 123 (13,9 ms) |
-  | Catálogo con scroll vertical, celular | 135 (7,5 ms) |
-  | Escritorio con la CPU 4 veces más lenta, en reposo | 62 |
-  | Celular (390 px) con la CPU 4 veces más lenta, en reposo | 70 |
-  | Celular con la CPU 4 veces más lenta, con scroll | 39 |
-  | Movimiento reducido | 144; el fluido queda quieto |
+### Calidad adaptativa y rendimiento
 
-  Con todos los botones en `BotonVidrio` (diciembre 2026), medianas de 5 pasadas de scroll del catálogo frente al build anterior: 76 frente a 78 FPS en escritorio, 123 frente a 120 en el celular y 28 frente a 32 con la CPU 4 veces más lenta (variación entre pasadas de ±10). El inventario del administrador (~970 equipos) queda en 144 FPS en reposo y 143 con scroll; con la CPU 4 veces más lenta, 110 en reposo y 81 con scroll (antes 144 y 43), y abre en 330 ms (antes 630).
+Tres capas cuestan por fotograma: el fondo fluido (three.js), el canvas de partículas con el velo y las tarjetas de vidrio en vivo. La app elige cuánto de cada una según el equipo (`client/src/lib/calidad.ts`, hook `useCalidad()`; el nivel también queda en `<html data-calidad>`).
 
-  2 contextos WebGL2 (motor del vidrio + three.js), 0 pérdidas, 0 errores de consola, ninguna petición externa del shader. El scroll con la CPU 4 veces más lenta ya estaba por debajo de 60 sin el fondo fluido (lo marcan las 150 tarjetas de vidrio).
+| Nivel | Fondo fluido | Partículas | Tarjetas de vidrio | Botones |
+|---|---|---|---|---|
+| **Alta** | Shader completo, densidad de píxel 1, como máximo a 60 FPS (en 120/144 Hz no se ve más suave y gastaba el doble de GPU) | 190 (escritorio) / 90 (celular), con parallax | Hasta 8 en vivo en escritorio, 2 en el celular | `GlassButton` |
+| **Media** | Shader a densidad 0,5 y 30 FPS (`frameloop="demand"` + `invalidate()`) | 110 / 54, dibujadas a 30 FPS | 2 / 1 en vivo | `GlassButton` |
+| **Ahorro** | Sin three.js: `.fondo-estatico`, marfil con dos ondas rojo y coral en CSS (degradados radiales quietos) | 80 / 40, quietas y sin parallax (se dibujan una vez y al cambiar de tamaño) | Ninguna en vivo: `.tarjeta-vidrio-estatica`, blanco del vidrio con canto de luz en CSS, sin `GlassLayer` | Botón CSS con reflejo y canto (`--vidrio-estatico-reflejo`, `--vidrio-estatico-canto`, `--sombra-boton-estatico`), sin canvas por botón |
+
+- **Cómo se elige:**
+  1. `?calidad=alta|media|ahorro` en la URL lo fija y lo guarda (`localStorage`, `reservas-calidad-forzada`); `?calidad=auto` vuelve a la detección.
+  2. `prefers-reduced-motion: reduce` → ahorro (también si cambia con la página abierta).
+  3. Estimación: `saveData`, ≤ 2 núcleos o ≤ 2 GB de memoria → ahorro; ≤ 4 núcleos o < 4 GB → media; si no, alta.
+  4. Sonda: mediana del intervalo entre fotogramas de 1,5 a 3,5 s después de cargar. Bajo 50 FPS baja un nivel y vuelve a medir.
+  5. Vigilancia (empieza después de la sonda, así los tirones de la carga no cuentan): ventanas de 1 s; si 3 de las últimas 4 quedan bajo 45 FPS en alta o bajo 54 en media, baja un nivel (un equipo que en media ronda 45–54 FPS va mejor en ahorro, que da 144 en reposo). En ahorro se apaga.
+  6. El nivel medido se recuerda 3 días (`reservas-calidad-medida`) y nunca sube solo dentro de la sesión.
+- **Las ondas de ahorro no se animan:** una animación CSS de pantalla completa obliga a un fotograma nuevo en cada refresco (y con él a recalcular todos los `IntersectionObserver` del vidrio). Animadas, el reposo con la CPU 4 veces más lenta bajaba de 143 a 74 FPS.
+- **Carga diferida:** el panel del estudiante y el del administrador son `React.lazy` (el del estudiante se precarga en reposo desde el login); `xlsx` se importa al pulsar un botón de exportar; el fondo fluido ya era un chunk aparte y en ahorro no se descarga.
+- **Tokens leídos desde JavaScript:** el build minifica `tokens.css` y cambia el formato de los valores (`1100ms` → `1.1s`, `rgba(255, 245, 237, 0.5)` → `#fff5ed80`). Lee siempre con `client/src/lib/tokens.ts` (`duracionMs`, `colorToken`), nunca con `parseFloat` ni con una expresión regular para `rgba()`. Antes de esto, en producción el velo marfil no se pintaba (texto sobre el rojo puro, 2,9:1), «Mantén para cancelar» duraba 1,1 ms y las microinteracciones 0,2 ms.
+
+**Medición** (diciembre 2026; Edge, GPU integrada, pantalla de 144 Hz, build de producción, catálogo del estudiante con ~150 tarjetas; FPS promedio de 3 s en reposo y durante un scroll continuo; con CPU 4× = `Emulation.setCPUThrottlingRate(4)`). Entre pasadas varía ±15 FPS en scroll.
+
+| Situación | Antes (sin niveles) | Alta | Media | Ahorro | Auto (nivel elegido) |
+|---|---|---|---|---|---|
+| 1280 px, reposo | 142 | 135 | 144 | 144 | 144 (alta) |
+| 1280 px, scroll | 66 | 56–65 | 89 | 123 | 72–80 (alta) |
+| 1280 px, CPU 4×, reposo | 42 | 44–48 | 74–83 | 143–144 | 51 (media) |
+| 1280 px, CPU 4×, scroll | 6 | 12–13 | 12–16 | 51–58 | 16 (media) |
+| 390 px, reposo | — | 139 | 144 | 144 | 144 (alta) |
+| 390 px, scroll | — | 109 | 135 | 128 | 133 (alta) |
+| 390 px, CPU 4×, reposo | — | 55 | 76–93 | 144 | 62 (media) |
+| 390 px, CPU 4×, scroll | — | 27 | 20–33 | 68–91 | 32 (media) |
+
+«Antes» ya era sin velo (el error de los tokens): el velo, ahora pintado, cuesta ~25 FPS de scroll en escritorio (89 → 65 en alta). El contraste medido píxel a píxel del texto sobre el fondo queda en ≥ 5,5:1 (alta) y ≥ 9,1:1 (ahorro) en las tres anchuras. 2 contextos WebGL2 en alta y media (motor del vidrio + three.js), 1 en ahorro (solo si hay vidrio), 0 errores de consola.
+
+| Descarga inicial | Antes | Ahora |
+|---|---|---|
+| JS de entrada (`index`) | 1 047 KB (329 KB gzip) | 646 KB (200 KB gzip) |
+| `xlsx` | dentro de `index` | 420 KB (141 KB gzip), solo al exportar |
+| Panel del estudiante / del admin | dentro de `index` | 82 KB (28 KB gzip) / 28 KB (7 KB gzip) |
+| Fondo fluido (three.js) | 1 091 KB (272 KB gzip), diferido | Igual; no se descarga en ahorro |
+| Logos | 71,8 KB (PNG) | 35,9 KB (WebP sin pérdida) |
 
 ## Tokens en CSS
 
@@ -503,8 +532,8 @@ Los dos logotipos oficiales de Bodega COCOA viven en `client/public/` como PNG c
 
 | Archivo | Forma | Dónde | Medidas |
 |---|---|---|---|
-| `LogoBodegaCOCOA2.png` (591 × 112 px) | Horizontal: «USFQ \| Bodega COCOA» | Barra superior, en todas las vistas (login incluido) | Pastilla blanca `--color-superficie`, `--radio-pastilla`, alto `--logo-pastilla-alto` (38 px), relleno 5 × 14 px; imagen a 28 px de alto con `object-fit: contain` |
-| `LogoBodegaCOCOA3.png` (438 × 192 px) | Apilado: «USFQ» y «Bodega COCOA» debajo | Primera columna del pie | 64 px de alto como máximo, ancho automático, `object-fit: contain` |
+| `LogoBodegaCOCOA2.webp` (591 × 112 px, WebP sin pérdida: 17 KB frente a 30 KB del PNG) | Horizontal: «USFQ \| Bodega COCOA» | Barra superior, en todas las vistas (login incluido) | Pastilla blanca `--color-superficie`, `--radio-pastilla`, alto `--logo-pastilla-alto` (38 px), relleno 5 × 14 px; imagen a 28 px de alto con `object-fit: contain` |
+| `LogoBodegaCOCOA3.webp` (438 × 192 px, WebP sin pérdida: 19 KB frente a 41 KB del PNG) | Apilado: «USFQ» y «Bodega COCOA» debajo | Primera columna del pie | 64 px de alto como máximo, ancho automático, `object-fit: contain` |
 
 - **Por qué la pastilla:** el dragón es Rojo USFQ y no se lee sobre la barra roja; el blanco le da fondo propio sin recolorear la marca.
 - **Es un enlace** (`alt="USFQ - Bodega COCOA"`, `href="/"`): con sesión vuelve al inicio del catálogo (estudiantes y profesores) o a Solicitudes (administrador) y sube al principio de la página. La pastilla mide 38 px y su área táctil se extiende a 44 px con un pseudo-elemento. Al presionar escala a `--escala-presion`; foco con anillo blanco de 2 px.
@@ -527,7 +556,7 @@ Los tres van enlazados en el `<head>` de `client/index.html`. El dragón no se r
 Pie editorial (`Footer.tsx`) al final de Catálogo, Mis reservas y Administración. Vidrio blanco esmerilado: `--pie-fondo` (blanco al 88 %) con `--vidrio-desenfoque`, borde de luz arriba (`--vidrio-borde` + `--cristal-bisel`), líneas internas de 1 px `--pie-borde` (Negro USFQ al 8 %), texto de 14 px en `--color-texto-secundario` y títulos de 14 px 600 en `--color-texto`. Mismo ancho máximo y márgenes que el catálogo (1280 px, 16 px de margen; 48 px desde 1024 px).
 
 1. **Columnas** (tres desde 768 px en proporción 1,4 : 1 : 1 con 48 px de separación; una sola columna apilada en el celular):
-   - **Marca:** `LogoBodegaCOCOA3.png` y «Sistema oficial de préstamo de equipos audiovisuales y espacios académicos — Colegio de Comunicación y Artes Contemporáneas (COCOA), Universidad San Francisco de Quito.» (42 caracteres de ancho como máximo).
+   - **Marca:** `LogoBodegaCOCOA3.webp` y «Sistema oficial de préstamo de equipos audiovisuales y espacios académicos — Colegio de Comunicación y Artes Contemporáneas (COCOA), Universidad San Francisco de Quito.» (42 caracteres de ancho como máximo).
    - **Atención:** «Atención en Bodega — Lunes a viernes, 08:00 a 17:20 (hora de Quito).» y «Ubicación — Campus Cumbayá, Diego de Robles y Vía Interoceánica, Quito – Ecuador.».
    - **Enlaces** (`<nav>`): estudiantes y profesores ven «Catálogo de equipos» y «Mis reservas»; el administrador, «Solicitudes», «Entregas y devoluciones» e «Inventario». Todos cambian de vista y suben al inicio. El último es «Reglamento de préstamo / Ayuda», que despliega debajo de las columnas, a todo el ancho y tras una línea fina, las reglas reales del PRD (horario D6, carrito de 1 h D11, revisión, cancelar hasta 1 h antes, bloqueo de 2 semanas D13, espacios solo para profesores D17). Los enlaces son texto en `--color-texto` de 44 px de alto, subrayado solo al pasar el ratón; el reglamento abierto va en 600 (`aria-expanded`).
 2. **Línea legal**, tras una línea fina `--pie-borde`: «© 2026 Universidad San Francisco de Quito (USFQ) · Bodega COCOA» a la izquierda y «Creado por MAP» / «Created by MAP» a la derecha, en `--color-texto` 600. En el celular pasan a dos líneas.
@@ -565,7 +594,7 @@ Pastilla con icono + texto, 14 px 600, fondo y texto de la tabla de estados. Nun
 ### Carrito
 
 - Es una página de revisión, **«Revisa tu carrito.»**: filas grandes con foto, nombre, unidad («Dispositivo 3») o control de cantidad, y el enlace «Quitar». Sin límite de ítems.
-- **Carrito aparte:** el catálogo no tiene columna de carrito. La bolsa de la barra superior lleva una insignia blanca con el número de ítems y abre el panel lateral (hoja en el celular), un panel blanco con `--cristal-bisel` en su canto; por dentro es el mismo `CartPanel` con «Fecha y horario» y «Desliza para confirmar reserva». En el celular, mientras hay ítems, una barra de vidrio flotante (`--vidrio-denso`, radio `--radio-mosaico`, separada 12 px de los bordes y respetando el área segura) dice «2 equipos en tu carrito · Se liberan en 1 hora si no envías» con «Revisar».
+- **Carrito aparte:** el catálogo no tiene columna de carrito. La bolsa de la barra superior lleva una insignia blanca con el número de ítems y abre el panel lateral (hoja en el celular), un panel blanco con `--cristal-bisel` en su canto; por dentro es el mismo `CartPanel` con «Fecha y horario» y «Desliza para confirmar reserva». En el celular, mientras hay ítems, una barra de vidrio flotante (`--vidrio-denso`, radio `--radio-mosaico`, separada 12 px de los bordes y respetando el área segura) muestra solo el conteo («1 ítem» / «3 ítems»; «1 item» / «3 items» en inglés) y el botón primario «Tu reserva». Antes llevaba una frase larga que en inglés se partía en dos líneas.
 - **Caducidad (D11):** cada fila dice cuándo se libera («Se libera en 52 min»); en los últimos 10 minutos se vuelve una pastilla de aviso.
 - **Debajo de los ítems:** el bloque «Fecha y horario» (ver «Horario dentro del carrito»), el motivo «(opcional)» y **«Desliza para confirmar reserva»** (ver «Píldora óptica»), que sustituye al botón primario.
 - **Vacío:** «Tu carrito está vacío. Abre un equipo del catálogo para agregarlo.» (el bloque de horario sigue visible para elegirlo antes). **Conflicto:** si un ítem no está libre en el horario elegido, su fila se marca con «No disponible en ese horario.» y se ofrece quitarlo o cambiar la hora.

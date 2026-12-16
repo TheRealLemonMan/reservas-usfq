@@ -1288,6 +1288,11 @@ export function GlassLayer({
     // elsewhere on the page is nothing to the glass: it draws nothing. (What the rim mirrors of a
     // box that scrolls beside it is the engine's to take again: see `around` on GlassView.)
     const onScroll = (e: Event) => {
+      // (Cambio local, como `data-glass-pausa` arriba.) Vidrio en pausa: viaja con la página con la imagen que
+      // ya tiene. Con el fondo fijo (position: fixed) detrás, cada cuadro de scroll volvía a fotografiarlo y
+      // subirlo a la GPU por cada tarjeta visible (~80 % del hilo principal con la CPU ×4). Quien lo pausa
+      // (TarjetaVidrio) le pide una imagen nueva con `glass-measure` cuando el scroll termina.
+      if (host.hasAttribute('data-glass-pausa')) return
       const box = e.target instanceof Element ? e.target : null
       if (!box) page.scrolled = true
       else if (box.contains(host)) page.stale = true

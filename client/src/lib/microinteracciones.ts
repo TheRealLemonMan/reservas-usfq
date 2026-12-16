@@ -7,6 +7,8 @@
  * (texto y check) ya comunica la acción.
  */
 
+import { duracionMs } from './tokens';
+
 export const movimientoReducido = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -16,10 +18,10 @@ function token(nombre: string, porDefecto: string) {
   return v || porDefecto;
 }
 
-/** Duración de un token de tokens.css en ms (p. ej. `--duracion-agregado`). */
+/** Duración de un token de tokens.css en ms (p. ej. `--duracion-agregado`), se escriba en `ms` o en `s`:
+ *  el build minifica `220ms` a `.22s` y parseFloat la leía como 0,22 ms (lib/tokens.ts). */
 export function duracionToken(nombre: string, porDefecto: number) {
-  const v = parseFloat(token(nombre, ''));
-  return Number.isFinite(v) ? v : porDefecto;
+  return duracionMs(nombre, porDefecto);
 }
 
 const curvaResorte = () => token('--curva-resorte', 'cubic-bezier(0.34, 1.56, 0.64, 1)');

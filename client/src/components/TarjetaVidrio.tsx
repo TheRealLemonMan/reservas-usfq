@@ -1,4 +1,5 @@
 import { useEffect, useRef, type HTMLAttributes, type ReactNode } from 'react';
+import { calidadActual, suscribirCalidad, useCalidad, type Calidad } from '../lib/calidad';
 import { GlassLayer, type GlassOptics } from './liquid-glass/glass-layer';
 
 // Tarjeta de producto de Liquid Glass VIVO. Usa la capa de vidrio de la librería (GlassLayer) con una óptica
@@ -11,10 +12,12 @@ import { GlassLayer, type GlassOptics } from './liquid-glass/glass-layer';
 //     gris; aquí la sombra es un token suave (--sombra-vidrio-tarjeta) que cabe en el relleno del estante.
 //
 // Qué tarjetas van en vivo (controlador de abajo):
-//  - Solo las más visibles, con al menos la mitad a la vista: hasta 8 en escritorio y 2 en el celular,
-//    elegidas con un IntersectionObserver que respeta el recorte del estante.
+//  - Solo las más visibles, con al menos la mitad a la vista, elegidas con un IntersectionObserver que respeta
+//    el recorte del estante. Cuántas, según la calidad (lib/calidad.ts): alta 8 en escritorio y 2 en el celular,
+//    media 2 y 1, ahorro ninguna (vidrio estático).
 //  - Mientras la página o un estante se desplazan, todas se congelan y viajan con la página (el motor no las
-//    vuelve a copiar); vuelven a ir en vivo 150 ms después del último scroll.
+//    vuelve a copiar: ver `onScroll` en liquid-glass/glass-layer.tsx); vuelven a ir en vivo 150 ms después del
+//    último scroll, y las que siguen quietas toman una imagen nueva del fondo, una por cuadro.
 //  - Tope adaptativo: si con tarjetas en vivo la página baja de 55 FPS dos segundos seguidos, el tope se
 //    reduce a la mitad (hasta 0: vidrio quieto); tras 10 s buenos sube de nuevo de uno en uno. Un equipo
 //    capaz las lleva en vivo; uno débil se queda con el vidrio estático y por encima de 60 FPS.
@@ -58,8 +61,8 @@ const OPTICA: GlassOptics = {
 
 /* ---------- Controlador compartido: qué tarjetas van en vivo ---------- */
 
-const MAX_VIVAS_ESCRITORIO = 8;
-const MAX_VIVAS_MOVIL = 2;
+/** Tarjetas en vivo por calidad: [escritorio, celular]. */
+const MAX_VIVAS: Record<Calidad, [number, number]> = { alta: [8, 2], media: [2, 1], ahorro: [0, 0] };
 /** Una tarjeta va en vivo solo si se ve al menos la mitad (las que asoman por el borde quedan quietas). */
 const PARTE_VISIBLE_MINIMA = 0.5;
 const QUIETO_TRAS_SCROLL_MS = 150;
@@ -68,13 +71,26 @@ const SEGUNDOS_MALOS_PARA_BAJAR = 2;
 const SEGUNDOS_BUENOS_PARA_SUBIR = 10;
 
 const visibles = new Map<HTMLElement, number>();
+let quitarCalidad: (() => void) | null = null;
 let observador: IntersectionObserver | null = null;
 let desplazando = false;
 let temporizador = 0;
 let pendiente = 0;
 const reducido = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 
-const maximoPorPantalla = () => (innerWidth >= 768 ? MAX_VIVAS_ESCRITORIO : MAX_VIVAS_MOVIL);
+const maximoPorPantalla = () => MAX_VIVAS[calidadActual()][innerWidth >= 768 ? 0 : 1];
+
+/** Tarjetas quietas que deben tomar una imagen nueva del fondo tras un scroll; una por cuadro. */
+let porRefrescar: HTMLElement[] = [];
+let refrescando = 0;
+let refrescarTrasScroll = false;
+function refrescarSiguiente() {
+  refrescando = 0;
+  const el = porRefrescar.shift();
+  if (!el) return;
+  if (visibles.has(el) && !desplazando) el.dispatchEvent(new Event('glass-measure'));
+  if (porRefrescar.length) refrescando = requestAnimationFrame(refrescarSiguiente);
+}
 /** Tope adaptativo de tarjetas en vivo según los FPS medidos (ver arriba). */
 let tope = Infinity;
 const cuantasVivas = () => [...visibles.keys()].filter((el) => !el.hasAttribute('data-glass-pausa')).length;
@@ -127,6 +143,11 @@ function decidir() {
             .slice(0, maximo)
             .map(([el]) => el),
         );
+  if (refrescarTrasScroll && !desplazando) {
+    refrescarTrasScroll = false;
+    porRefrescar = [...visibles].filter(([el, parte]) => parte > 0 && !vivas.has(el)).map(([el]) => el);
+    if (porRefrescar.length && !refrescando) refrescando = requestAnimationFrame(refrescarSiguiente);
+  }
   for (const el of visibles.keys()) {
     const pausar = !vivas.has(el);
     if (pausar === el.hasAttribute('data-glass-pausa')) continue;
@@ -143,11 +164,13 @@ const programar = () => {
 function alDesplazar() {
   if (!desplazando) {
     desplazando = true;
+    porRefrescar = [];
     decidir();
   }
   clearTimeout(temporizador);
   temporizador = window.setTimeout(() => {
     desplazando = false;
+    refrescarTrasScroll = true;
     programar();
   }, QUIETO_TRAS_SCROLL_MS);
 }
@@ -164,6 +187,10 @@ function registrar(el: HTMLElement) {
     // En captura: también llegan los scrolls horizontales de los estantes
     addEventListener('scroll', alDesplazar, { passive: true, capture: true });
     reducido?.addEventListener('change', programar);
+    quitarCalidad = suscribirCalidad(() => {
+      tope = Infinity;
+      programar();
+    });
     muestreo = requestAnimationFrame(medir);
   }
   el.setAttribute('data-glass-pausa', '');
@@ -179,6 +206,11 @@ function soltar(el: HTMLElement) {
     observador = null;
     removeEventListener('scroll', alDesplazar, { capture: true });
     reducido?.removeEventListener('change', programar);
+    quitarCalidad?.();
+    quitarCalidad = null;
+    cancelAnimationFrame(refrescando);
+    refrescando = 0;
+    porRefrescar = [];
     clearTimeout(temporizador);
     cancelAnimationFrame(muestreo);
     inicioVentana = 0;
@@ -190,12 +222,21 @@ type Props = { children?: ReactNode; className?: string } & Omit<HTMLAttributes<
 
 export function TarjetaVidrio({ children, className = '', ...rest }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  // Calidad «ahorro»: vidrio estático en CSS, sin lienzo, sin observador y sin el motor (ver app.css)
+  const estatica = useCalidad() === 'ahorro';
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || estatica) return;
     registrar(el);
     return () => soltar(el);
-  }, []);
+  }, [estatica]);
+  if (estatica) {
+    return (
+      <div ref={ref} data-glass-host="" className={`tarjeta-vidrio tarjeta-vidrio-estatica ${className}`.trim()} {...rest}>
+        {children}
+      </div>
+    );
+  }
   return (
     <div ref={ref} data-glass-host="" className={`tarjeta-vidrio ${className}`.trim()} {...rest}>
       {/* La capa de vidrio debe ser el primer hijo del host */}

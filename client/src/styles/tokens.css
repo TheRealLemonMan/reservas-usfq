@@ -128,6 +128,12 @@
     --vidrio: rgba(255, 255, 255, 0.92);
     --vidrio-denso: rgba(255, 255, 255, 0.88);
     --vidrio-borde: rgba(255, 255, 255, 0.72);
+    /* Vidrio estático (calidad «ahorro» y botones fuera de pantalla): el bisel y el reflejo del vidrio en CSS,
+       sin lienzo ni WebGL. El reflejo se apaga en el cuarto superior, por encima de la línea del texto: el blanco
+       del primario sigue en 4,6:1 (al 22 % hasta la mitad bajaba a ~4,4:1 en lo alto de las letras). */
+    --vidrio-estatico-reflejo: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 25%);
+    --vidrio-estatico-canto: inset 0 0 0 1px rgba(35, 31, 32, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --sombra-boton-estatico: 0 1px 2px rgba(35, 31, 32, 0.08), 0 4px 12px -4px rgba(35, 31, 32, 0.12);
     --vidrio-hundido: rgba(35, 31, 32, 0.16);
     --vidrio-desenfoque: blur(16px) saturate(180%);
     --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(35, 31, 32, 0.05);

@@ -49,6 +49,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: 0;
+  overflow: hidden; /* el lienzo de R3F medía unos px más que la vista en el celular */
   pointer-events: none;
 }
 
@@ -65,6 +66,36 @@ body {
   from {
     opacity: 0;
   }
+}
+
+/* Calidad «ahorro» (lib/calidad.ts): la paleta del fluido en CSS, sin three.js. Dos capas de manchas suaves
+   (rojo vivo y coral sobre marfil), quietas: una animación, aunque solo mueva `transform`, pide un cuadro en cada
+   refresco y en cada uno el navegador recalcula los IntersectionObserver de la página (74 → 141 FPS en reposo
+   con la CPU ×4 al quitarla). El velo marfil de FondoDinamico sigue encima, así el texto mantiene 4,5:1. */
+.fondo-estatico {
+  overflow: hidden;
+  background-color: var(--fondo-marfil);
+}
+
+.fondo-estatico::before,
+.fondo-estatico::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+}
+
+.fondo-estatico::before {
+  background:
+    radial-gradient(42% 34% at 24% 30%, color-mix(in srgb, var(--fondo-rojo) 52%, transparent), transparent 72%),
+    radial-gradient(38% 30% at 78% 72%, color-mix(in srgb, var(--fondo-coral) 48%, transparent), transparent 72%);
+  transform: rotate(8deg);
+}
+
+.fondo-estatico::after {
+  background:
+    radial-gradient(34% 26% at 70% 18%, color-mix(in srgb, var(--fondo-coral) 34%, transparent), transparent 70%),
+    radial-gradient(40% 30% at 30% 82%, color-mix(in srgb, var(--fondo-rojo) 30%, transparent), transparent 72%);
+  transform: rotate(-6deg);
 }
 
 .fondo-dinamico {
@@ -610,6 +641,43 @@ h3 {
   position: absolute;
   top: -17px;
   right: -17px;
+}
+
+/* ── Vidrio estático: BotonVidrio sin motor (calidad «ahorro», o fila fuera de pantalla de BloqueVidrio) ──
+   El mismo color, borde y tamaño que el tintado, con el bisel y el reflejo en CSS y la presión al 97 %.
+   Sin lienzo, sin IntersectionObserver y sin WebGL: con ~70 vidrios en la tienda eso era lo que hundía el scroll. */
+.boton-vidrio:not([data-glass-host]) {
+  position: relative;
+  background-image: var(--vidrio-estatico-reflejo);
+  box-shadow: var(--vidrio-estatico-canto), var(--sombra-boton-estatico);
+  transition:
+    transform var(--duracion-presion) var(--curva-entrada),
+    background-color var(--duracion-presion) ease;
+}
+
+.boton-vidrio:not([data-glass-host]):active:not(:disabled) {
+  transform: scale(var(--escala-presion));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boton-vidrio-primario:not([data-glass-host]):hover:not(:disabled) {
+    background-color: var(--color-primario-hover);
+  }
+
+  .boton-vidrio-secundario:not([data-glass-host]):hover:not(:disabled) {
+    background-color: var(--color-superficie);
+  }
+}
+
+.boton-vidrio:not([data-glass-host]):disabled {
+  background-image: none;
+  box-shadow: none;
+}
+
+/* Sin el span del ícono del vidrio, el contador se ancla a la esquina del círculo */
+.boton-vidrio-icono:not([data-glass-host]) .badge-count {
+  top: -4px;
+  right: -4px;
 }
 
 .btn-secondary {
@@ -2725,6 +2793,11 @@ h3 {
 
 /* Sombra suave bajo el vidrio (z-index -2 dentro del host aislado: una sombra exterior nunca pinta dentro de
    su caja). La librería quita la box-shadow del host al dibujar, por eso va en un pseudo-elemento */
+/* Calidad «ahorro»: la tarjeta sin el lienzo de vidrio; el canto y el brillo del bisel en CSS */
+.tarjeta-vidrio-estatica {
+  box-shadow: var(--vidrio-estatico-canto);
+}
+
 .tarjeta-vidrio::after {
   content: '';
   position: absolute;
