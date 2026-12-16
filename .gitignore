@@ -17,3 +17,9 @@ skills-lock.json
 
 # Originales de marca en alta resolución (4,4 MB c/u); la app usa las versiones recortadas de client/public
 docs/marca/originales/
+
+# Videos de lanzamiento generados con /brag (pesados, no versionar)
+brag-output/
+brag-output-*/
+brag-estudiante/
+brag-admin/
