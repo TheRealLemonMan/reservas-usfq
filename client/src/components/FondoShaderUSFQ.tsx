@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useThree } from '@react-three/fiber';
 import { ShaderGradient, ShaderGradientCanvas } from '@shadergradient/react';
+import type { Calidad } from '../lib/calidad';
 
 /**
  * Fondo fluido 3D (ShaderGradient, «waterPlane») en marfil cálido, rojo vivo y coral, fijo detrás de las partículas.
@@ -11,7 +13,29 @@ import { ShaderGradient, ShaderGradientCanvas } from '@shadergradient/react';
  * - lightType="3d" usa solo luz ambiental: no descarga ningún HDR externo.
  * - preserveDrawingBuffer permite que el Liquid Glass (TarjetaVidrio) copie el shader para refractarlo.
  * - Se detiene con prefers-reduced-motion y cuando la pestaña está oculta.
+ * - Calidad `media` (lib/calidad.ts): media resolución (pixelDensity 0,5; el degradado es suave y no se nota)
+ *   y 30 fps en vez de la frecuencia de la pantalla. En `ahorro` este componente ni se carga (FondoFluido).
  */
+
+/** Cuadros por segundo del fluido en calidad media. */
+const FPS_MEDIA = 30;
+
+/**
+ * Dentro del lienzo de R3F: pasa el bucle a «a pedido» y lo pide `fps` veces por segundo. El tiempo del shader
+ * sale del reloj, así que la ola avanza a la misma velocidad, solo con menos cuadros.
+ */
+function LimitarFps({ fps }: { fps: number }) {
+  const { setFrameloop, invalidate } = useThree();
+  useEffect(() => {
+    setFrameloop('demand');
+    const id = window.setInterval(() => invalidate(), 1000 / fps);
+    return () => {
+      window.clearInterval(id);
+      setFrameloop('always');
+    };
+  }, [fps, setFrameloop, invalidate]);
+  return null;
+}
 
 const leer = (nombre: string) => getComputedStyle(document.documentElement).getPropertyValue(nombre).trim();
 
@@ -35,7 +59,8 @@ function useMovimientoPermitido() {
   return permitido;
 }
 
-export default function FondoShaderUSFQ() {
+export default function FondoShaderUSFQ({ calidad = 'alta' }: { calidad?: Calidad }) {
+  const media = calidad === 'media';
   const animar = useMovimientoPermitido();
   const [colores] = useState(() => ({
     marfil: leer('--fondo-marfil'),
@@ -45,7 +70,7 @@ export default function FondoShaderUSFQ() {
 
   return (
     <div className="fondo-shader" aria-hidden="true">
-      <ShaderGradientCanvas pixelDensity={1} fov={45} pointerEvents="none" preserveDrawingBuffer lazyLoad={false}>
+      <ShaderGradientCanvas pixelDensity={media ? 0.5 : 1} fov={45} pointerEvents="none" preserveDrawingBuffer lazyLoad={false}>
         <ShaderGradient
           control="props"
           toggleAxis={false}
@@ -81,6 +106,7 @@ export default function FondoShaderUSFQ() {
           uTime={0.2}
           wireframe={false}
         />
+        {media && animar && <LimitarFps fps={FPS_MEDIA} />}
       </ShaderGradientCanvas>
     </div>
   );

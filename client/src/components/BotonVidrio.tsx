@@ -1,4 +1,5 @@
 import { useContext, type ReactNode } from 'react';
+import { useCalidad } from '../lib/calidad';
 import { VidrioActivo } from '../lib/vidrioActivo';
 import { GlassButton, type GlassButtonProps } from './liquid-glass/glass-button';
 
@@ -56,9 +57,11 @@ export function BotonVidrio({
     .filter(Boolean)
     .join(' ');
 
-  // Bloque de una lista larga fuera de pantalla (BloqueVidrio): botón plano con las mismas clases, sin vidrio
+  // Sin motor de vidrio: en un bloque de una lista larga fuera de pantalla (BloqueVidrio) y en calidad «ahorro»
+  // (lib/calidad.ts). Botón con las mismas clases y vidrio estático en CSS (app.css): sin lienzo ni observador.
   const conVidrio = useContext(VidrioActivo);
-  if (!conVidrio) {
+  const ahorro = useCalidad() === 'ahorro';
+  if (!conVidrio || ahorro) {
     const { type = 'button', ...propsBoton } = rest as typeof rest & { type?: 'button' | 'submit' | 'reset' };
     return (
       <button type={type} className={clases} {...(propsBoton as Record<string, unknown>)}>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   Boxes,
@@ -13,10 +13,25 @@ import { mensajeError, translations } from './i18n/translations';
 import { api } from './lib/api.js';
 import { supabase } from './lib/supabase.js';
 import type { Language, MeResponse, NotificationItem } from './types';
-import { AdminDashboard, type AdminTab } from './components/AdminDashboard';
+import type { AdminTab } from './components/AdminDashboard';
 import { Footer, type EnlacePie } from './components/Footer';
 import { LoginView } from './components/LoginView';
-import { StudentDashboard } from './components/StudentDashboard';
+
+// Los paneles van en chunks aparte: el login (la primera vista) no los descarga. El del estudiante se pide en
+// segundo plano mientras se ve el login, así al entrar ya está; el del administrador, al entrar como admin.
+const cargarPanelEstudiante = () => import('./components/StudentDashboard');
+const StudentDashboard = lazy(() => cargarPanelEstudiante().then((m) => ({ default: m.StudentDashboard })));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+
+/** Esqueleto mientras llega el chunk del panel (el mismo que muestran los paneles al cargar datos). */
+function EsqueletoPanel() {
+  return (
+    <div className="page-wrap stack-md" aria-busy="true">
+      <div className="card skeleton" style={{ height: '140px' }} />
+      <div className="card skeleton" style={{ height: '200px' }} />
+    </div>
+  );
+}
 import { TopBar } from './components/TopBar';
 import { BotonVidrio } from './components/BotonVidrio';
 
@@ -87,6 +102,33 @@ export function App() {
     });
     return () => subscription.unsubscribe();
   }, [loadMe]);
+
+  // En el login, con el hilo libre, se adelanta la descarga del panel del estudiante
+  const enLogin = !authChecking && !me;
+  useEffect(() => {
+    if (!enLogin) return;
+    const adelantar = () => void cargarPanelEstudiante();
+    // Safari no tiene requestIdleCallback: un temporizador hace lo mismo
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(adelantar, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(adelantar, 1500);
+    return () => clearTimeout(id);
+  }, [enLogin]);
+
+  // En el celular la tira de pestañas se desliza: la elegida queda centrada y entera (antes quedaba cortada
+  // contra el borde). Se mueve solo la tira, nunca la página.
+  useEffect(() => {
+    const activa = document.querySelector<HTMLElement>('.subnav-inner [aria-current="page"]');
+    const tira = activa?.closest<HTMLElement>('.subnav-inner');
+    if (!activa || !tira || tira.scrollWidth <= tira.clientWidth) return;
+    const a = activa.getBoundingClientRect();
+    const t = tira.getBoundingClientRect();
+    const destino = tira.scrollLeft + a.left - t.left - (t.width - a.width) / 2;
+    const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    tira.scrollTo({ left: Math.max(0, destino), behavior: suave ? 'smooth' : 'auto' });
+  }, [adminTab, studentTab, me]);
 
   async function handleMarkAllRead() {
     if (!me) return;
@@ -258,6 +300,7 @@ export function App() {
       </nav>
 
       <main>
+        <Suspense fallback={<EsqueletoPanel />}>
         {isAdmin ? (
           <AdminDashboard lang={lang} activeTab={adminTab} />
         ) : (
@@ -275,6 +318,7 @@ export function App() {
             onRefreshNotifications={() => loadNotifications(me.profile.id)}
           />
         )}
+        </Suspense>
       </main>
 
       <Footer lang={lang} enlaces={enlacesPie} />

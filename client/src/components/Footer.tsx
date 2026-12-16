@@ -43,7 +43,7 @@ export function Footer({ lang, compacto = false, enlaces = [] }: FooterProps) {
           <div className="pie-columna pie-marca">
             <img
               className="pie-logo"
-              src="/LogoBodegaCOCOA3.png"
+              src="/LogoBodegaCOCOA3.webp"
               alt={t.brandLogoAlt}
               width={146}
               height={64}

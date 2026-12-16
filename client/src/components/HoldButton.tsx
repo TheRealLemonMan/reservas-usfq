@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { emitirBurbujas, movimientoReducido } from '../lib/microinteracciones';
+import { duracionMs } from '../lib/tokens';
 
 type Fase = 'reposo' | 'manteniendo' | 'enviando' | 'hecho';
 
@@ -24,9 +25,10 @@ interface BotonMantenerProps {
 /** Desde aquí empieza el micro-temblor: los últimos 300 ms de 1,1 s. */
 const INICIO_TEMBLOR = 1 - 300 / 1100;
 
+// El build minifica `1100ms` a `1.1s`: con parseFloat el gesto duraba 1,1 ms en producción (lib/tokens.ts)
 function duracionMantener() {
-  const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--duracion-mantener'));
-  return Number.isFinite(v) && v > 0 ? v : 1100;
+  const v = duracionMs('--duracion-mantener', 1100);
+  return v > 0 ? v : 1100;
 }
 
 const formatoPct = () =>

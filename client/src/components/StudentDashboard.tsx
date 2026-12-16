@@ -1069,7 +1069,8 @@ export function StudentDashboard({
         <div className="cart-mobile-bar">
           <div className="row-wrap" style={{ gap: 'var(--espacio-2)' }}>
             <ShoppingCart size={20} aria-hidden="true" />
-            <strong>{formatT(t.cartItemsCount, { n: cart.length })}</strong>
+            {/* Solo el conteo: el botón de al lado ya dice «Tu reserva» (antes se partía en dos líneas en EN) */}
+            <strong>{cart.length === 1 ? t.cartBarOne : formatT(t.cartBarMany, { n: cart.length })}</strong>
           </div>
           <BotonVidrio
             variante="primario"
