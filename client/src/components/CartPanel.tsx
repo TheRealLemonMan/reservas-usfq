@@ -148,9 +148,11 @@ export function CartPanel({
               const conflict = conflictKeys.has(item.cartKey);
               return (
                 <div key={item.cartKey} className={`cart-item-row ${conflict ? 'en-conflicto' : ''}`}>
-                  <div className="row-between">
-                    <div>
-                      <strong>{item.name}</strong>
+                  <div className="cart-item-fila">
+                    <div className="cart-item-datos">
+                      <strong className="cart-item-nombre" title={item.name}>
+                        {item.name}
+                      </strong>
                       {item.subtitle && <div className="helper-text num">{item.subtitle}</div>}
                       <div className="helper-text num">
                         {t.quantityLabel}: {item.quantity}
