@@ -13,24 +13,41 @@ import type { Calidad } from '../lib/calidad';
  * - lightType="3d" usa solo luz ambiental: no descarga ningún HDR externo.
  * - preserveDrawingBuffer permite que el Liquid Glass (TarjetaVidrio) copie el shader para refractarlo.
  * - Se detiene con prefers-reduced-motion y cuando la pestaña está oculta.
+ * - Calidad `alta`: como máximo 60 fps. En pantallas de 120/144 Hz el fluido no se ve más suave por encima de
+ *   eso y dibujarlo a la frecuencia de la pantalla duplicaba el trabajo de la GPU; en 60 Hz no cambia nada.
  * - Calidad `media` (lib/calidad.ts): media resolución (pixelDensity 0,5; el degradado es suave y no se nota)
- *   y 30 fps en vez de la frecuencia de la pantalla. En `ahorro` este componente ni se carga (FondoFluido).
+ *   y 30 fps. En `ahorro` este componente ni se carga (FondoFluido).
  */
 
-/** Cuadros por segundo del fluido en calidad media. */
+/** Tope de cuadros por segundo del fluido en calidad alta y media. */
+const FPS_ALTA = 60;
 const FPS_MEDIA = 30;
+/** Holgura frente al temblor del reloj de `requestAnimationFrame` (ms) */
+const HOLGURA_MS = 1;
 
 /**
- * Dentro del lienzo de R3F: pasa el bucle a «a pedido» y lo pide `fps` veces por segundo. El tiempo del shader
- * sale del reloj, así que la ola avanza a la misma velocidad, solo con menos cuadros.
+ * Dentro del lienzo de R3F: pasa el bucle a «a pedido» y pide un cuadro como máximo `fps` veces por segundo.
+ * El tiempo del shader sale del reloj, así que la ola avanza a la misma velocidad, solo con menos cuadros.
+ * Va atado a requestAnimationFrame (no a setInterval) para caer siempre en un refresco: el presupuesto se
+ * acumula, así en 144 Hz alterna 2 y 3 refrescos (60 de media) y en 60 Hz no se salta ninguno.
  */
 function LimitarFps({ fps }: { fps: number }) {
   const { setFrameloop, invalidate } = useThree();
   useEffect(() => {
     setFrameloop('demand');
-    const id = window.setInterval(() => invalidate(), 1000 / fps);
+    const intervalo = 1000 / fps;
+    let siguiente = 0;
+    let id = 0;
+    const cuadro = (ahora: number) => {
+      id = requestAnimationFrame(cuadro);
+      if (ahora < siguiente - HOLGURA_MS) return;
+      // Si el equipo se atrasó (pestaña en pausa, tirón), se reanuda desde ahora sin ráfagas de recuperación
+      siguiente = Math.max(siguiente + intervalo, ahora);
+      invalidate();
+    };
+    id = requestAnimationFrame(cuadro);
     return () => {
-      window.clearInterval(id);
+      cancelAnimationFrame(id);
       setFrameloop('always');
     };
   }, [fps, setFrameloop, invalidate]);
@@ -106,7 +123,7 @@ export default function FondoShaderUSFQ({ calidad = 'alta' }: { calidad?: Calida
           uTime={0.2}
           wireframe={false}
         />
-        {media && animar && <LimitarFps fps={FPS_MEDIA} />}
+        {animar && <LimitarFps fps={media ? FPS_MEDIA : FPS_ALTA} />}
       </ShaderGradientCanvas>
     </div>
   );

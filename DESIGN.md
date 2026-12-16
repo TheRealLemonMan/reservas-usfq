@@ -227,7 +227,7 @@ Tres capas cuestan por fotograma: el fondo fluido (three.js), el canvas de part�
 
 | Nivel | Fondo fluido | Partículas | Tarjetas de vidrio | Botones |
 |---|---|---|---|---|
-| **Alta** | Shader completo, densidad de píxel 1, a la frecuencia de la pantalla | 190 (escritorio) / 90 (celular), con parallax | Hasta 8 en vivo en escritorio, 2 en el celular | `GlassButton` |
+| **Alta** | Shader completo, densidad de píxel 1, como máximo a 60 FPS (en 120/144 Hz no se ve más suave y gastaba el doble de GPU) | 190 (escritorio) / 90 (celular), con parallax | Hasta 8 en vivo en escritorio, 2 en el celular | `GlassButton` |
 | **Media** | Shader a densidad 0,5 y 30 FPS (`frameloop="demand"` + `invalidate()`) | 110 / 54, dibujadas a 30 FPS | 2 / 1 en vivo | `GlassButton` |
 | **Ahorro** | Sin three.js: `.fondo-estatico`, marfil con dos ondas rojo y coral en CSS (degradados radiales quietos) | 80 / 40, quietas y sin parallax (se dibujan una vez y al cambiar de tamaño) | Ninguna en vivo: `.tarjeta-vidrio-estatica`, blanco del vidrio con canto de luz en CSS, sin `GlassLayer` | Botón CSS con reflejo y canto (`--vidrio-estatico-reflejo`, `--vidrio-estatico-canto`, `--sombra-boton-estatico`), sin canvas por botón |
 
@@ -236,7 +236,7 @@ Tres capas cuestan por fotograma: el fondo fluido (three.js), el canvas de part�
   2. `prefers-reduced-motion: reduce` → ahorro (también si cambia con la página abierta).
   3. Estimación: `saveData`, ≤ 2 núcleos o ≤ 2 GB de memoria → ahorro; ≤ 4 núcleos o < 4 GB → media; si no, alta.
   4. Sonda: mediana del intervalo entre fotogramas de 1,5 a 3,5 s después de cargar. Bajo 50 FPS baja un nivel y vuelve a medir.
-  5. Vigilancia (empieza después de la sonda, así los tirones de la carga no cuentan): ventanas de 1 s; si 3 de las últimas 4 quedan bajo 45 FPS, baja un nivel. En ahorro se apaga.
+  5. Vigilancia (empieza después de la sonda, así los tirones de la carga no cuentan): ventanas de 1 s; si 3 de las últimas 4 quedan bajo 45 FPS en alta o bajo 54 en media, baja un nivel (un equipo que en media ronda 45–54 FPS va mejor en ahorro, que da 144 en reposo). En ahorro se apaga.
   6. El nivel medido se recuerda 3 días (`reservas-calidad-medida`) y nunca sube solo dentro de la sesión.
 - **Las ondas de ahorro no se animan:** una animación CSS de pantalla completa obliga a un fotograma nuevo en cada refresco (y con él a recalcular todos los `IntersectionObserver` del vidrio). Animadas, el reposo con la CPU 4 veces más lenta bajaba de 143 a 74 FPS.
 - **Carga diferida:** el panel del estudiante y el del administrador son `React.lazy` (el del estudiante se precarga en reposo desde el login); `xlsx` se importa al pulsar un botón de exportar; el fondo fluido ya era un chunk aparte y en ahorro no se descarga.

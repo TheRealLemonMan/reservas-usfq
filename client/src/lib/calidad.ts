@@ -13,7 +13,8 @@ import { useSyncExternalStore } from 'react';
  *  1. Estimación inicial por el equipo: núcleos (`hardwareConcurrency`), memoria (`deviceMemory`) y `saveData`.
  *  2. Sonda: 2 s de FPS (mediana del intervalo entre cuadros) poco después de cargar. Si la mediana baja de
  *     50 FPS, se baja un nivel y se vuelve a medir.
- *  3. Vigilancia continua: 3 de los últimos 4 segundos por debajo de 45 FPS con la pestaña visible bajan un nivel.
+ *  3. Vigilancia continua: 3 de los últimos 4 segundos por debajo de 45 FPS (54 en media) con la pestaña visible
+ *     bajan un nivel.
  *  Solo se baja, nunca se sube sola (subir y bajar haría parpadear el fondo). El nivel medido se recuerda 3 días.
  *  `?calidad=alta|media|ahorro` lo fija a mano (se recuerda); `?calidad=auto` vuelve al automático.
  */
@@ -24,7 +25,13 @@ const CLAVE_FORZADA = 'reservas-calidad-forzada';
 const CLAVE_MEDIDA = 'reservas-calidad-medida';
 const VIGENCIA_MEDIDA_MS = 3 * 24 * 60 * 60 * 1000;
 const FPS_SONDA = 50;
+/** Bajo este ritmo sostenido, alta baja a media */
 const FPS_VIGILANCIA = 45;
+/**
+ * De media a ahorro el umbral es más alto: un equipo que en media se queda entre 45 y 54 FPS va mejor en ahorro
+ * (144 en reposo con la CPU 4 veces más lenta) que atascado en media.
+ */
+const FPS_VIGILANCIA_MEDIA = 54;
 
 const esNivel = (v: unknown): v is Calidad => typeof v === 'string' && (NIVELES as string[]).includes(v);
 
@@ -181,7 +188,8 @@ function iniciarMedicion() {
     if (!inicioVentana) inicioVentana = ahora;
     cuadros++;
     if (ahora - inicioVentana >= 1000) {
-      historial.push((cuadros * 1000) / (ahora - inicioVentana) < FPS_VIGILANCIA);
+      const umbral = calidadActual() === 'media' ? FPS_VIGILANCIA_MEDIA : FPS_VIGILANCIA;
+      historial.push((cuadros * 1000) / (ahora - inicioVentana) < umbral);
       if (historial.length > 4) historial.shift();
       if (historial.filter(Boolean).length >= 3 && calidadActual() !== 'ahorro') {
         historial.length = 0;
