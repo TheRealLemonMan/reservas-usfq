@@ -1403,6 +1403,30 @@ h3 {
   gap: var(--espacio-2);
 }
 
+/* Filas de Reportes (comprobantes y contactos de seguridad): la misma tarjeta, pero en dos columnas como el
+   carrito. Antes heredaban la columna de arriba y el align-items de .row-between las centraba */
+.cart-item-row.row-between {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--espacio-3);
+}
+
+.cart-item-row.row-between > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* En el celular los botones de estas filas son largos («Comprobante (.xlsx)», «Mantén para quitar»): van debajo
+   de los datos, alineados a la izquierda, para que el código y la pastilla no se partan ni queden tapados */
+@media (max-width: 639px) {
+  .cart-item-row.row-between {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: var(--espacio-2);
+  }
+}
+
 /* Ítem del carrito en dos columnas fijas: datos a la izquierda (se encogen y parten en hasta dos líneas) y
    «Quitar» siempre anclado a la derecha y centrado, por largo que sea el nombre o el número de serie */
 .cart-item-fila {
