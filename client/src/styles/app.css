@@ -674,6 +674,17 @@ h3 {
   box-shadow: none;
 }
 
+/* Presión en Rojo USFQ de los secundarios (vidrio blanco): Quitar, Cerrar, − / +, pestañas y acciones de
+   tarjeta. Estático (ahorro): `:active` con la transición de 120 ms y la escala al 97 % de arriba.
+   Vidrio WebGL: BotonVidrio pone `.boton-vidrio-presionado` mientras dura el toque; el motor relee fondo y
+   borde al cambiar la clase y funde el tinte. En la barra superior roja no: rojo sobre rojo no se ve. */
+.boton-vidrio-secundario:not([data-glass-host]):active:not(:disabled):not(.topbar *),
+.boton-vidrio-secundario.boton-vidrio-presionado:not(:disabled):not(.topbar *) {
+  background-color: var(--presion-fondo);
+  border-color: var(--presion-borde);
+  color: var(--presion-texto);
+}
+
 /* Sin el span del ícono del vidrio, el contador se ancla a la esquina del círculo */
 .boton-vidrio-icono:not([data-glass-host]) .badge-count {
   top: -4px;
@@ -1392,6 +1403,33 @@ h3 {
   gap: var(--espacio-2);
 }
 
+/* Ítem del carrito en dos columnas fijas: datos a la izquierda (se encogen y parten en hasta dos líneas) y
+   «Quitar» siempre anclado a la derecha y centrado, por largo que sea el nombre o el número de serie */
+.cart-item-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--espacio-3);
+}
+
+.cart-item-datos {
+  min-width: 0;
+}
+
+.cart-item-nombre {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.cart-item-datos .helper-text {
+  overflow-wrap: anywhere;
+}
+
 /* Modals & Drawers */
 .modal-backdrop {
   position: fixed;
@@ -1811,7 +1849,11 @@ h3 {
   background-color: var(--color-superficie);
   color: var(--color-texto);
   box-shadow: var(--sombra-tienda);
-  transition: transform var(--duracion-media) var(--curva-entrada), box-shadow var(--duracion-media) var(--curva-entrada);
+  transition:
+    transform var(--duracion-media) var(--curva-entrada),
+    box-shadow var(--duracion-media) var(--curva-entrada),
+    background-color var(--duracion-presion) ease,
+    color var(--duracion-presion) ease;
 }
 
 .categoria-chip-texto {
@@ -1840,6 +1882,9 @@ h3 {
 .categoria-chip:active .categoria-chip-caja {
   transform: scale(var(--escala-presion));
   transition-duration: var(--duracion-presion);
+  background-color: var(--presion-fondo-solido);
+  box-shadow: inset 0 0 0 1px var(--presion-borde), var(--sombra-tienda);
+  color: var(--presion-texto);
 }
 
 /* Cambiar de categoría: la vista aparece; en la rejilla las tarjetas suben escalonadas */

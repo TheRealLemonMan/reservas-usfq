@@ -1,4 +1,4 @@
-import { useContext, type ReactNode } from 'react';
+import { useContext, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useCalidad } from '../lib/calidad';
 import { VidrioActivo } from '../lib/vidrioActivo';
 import { GlassButton, type GlassButtonProps } from './liquid-glass/glass-button';
@@ -33,6 +33,35 @@ export type BotonVidrioProps = Omit<GlassButtonProps, 'material' | 'size' | 'tin
   activo?: boolean;
 };
 
+/** Clase del toque en curso: el vidrio WebGL no ve `:active`, pero relee fondo y borde cuando cambia la clase. */
+const CLASE_PRESION = 'boton-vidrio-presionado';
+
+type ManejadorPuntero = ((e: ReactPointerEvent<HTMLButtonElement>) => void) | undefined;
+
+/**
+ * Presión en Rojo USFQ de los secundarios (app.css): pone la clase al bajar el dedo o el botón principal del
+ * ratón y la quita al soltar, salir o cancelar (un scroll táctil). Toca la clase del DOM directamente: no
+ * vuelve a renderizar y React no la pisa mientras dura el toque. Respeta los manejadores que traiga el botón.
+ */
+function manejadoresPresion(rest: Record<string, unknown>) {
+  const propio = (n: string) => rest[n] as ManejadorPuntero;
+  const soltar = (n: string) => (e: ReactPointerEvent<HTMLButtonElement>) => {
+    propio(n)?.(e);
+    e.currentTarget.classList.remove(CLASE_PRESION);
+  };
+  return {
+    onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
+      propio('onPointerDown')?.(e);
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.currentTarget.disabled) return;
+      e.currentTarget.classList.add(CLASE_PRESION);
+    },
+    onPointerUp: soltar('onPointerUp'),
+    onPointerLeave: soltar('onPointerLeave'),
+    onPointerCancel: soltar('onPointerCancel'),
+  };
+}
+
 export function BotonVidrio({
   variante = 'secundario',
   tamano = 'normal',
@@ -61,10 +90,11 @@ export function BotonVidrio({
   // (lib/calidad.ts). Botón con las mismas clases y vidrio estático en CSS (app.css): sin lienzo ni observador.
   const conVidrio = useContext(VidrioActivo);
   const ahorro = useCalidad() === 'ahorro';
+  const presion = variante === 'secundario' ? manejadoresPresion(rest as Record<string, unknown>) : {};
   if (!conVidrio || ahorro) {
     const { type = 'button', ...propsBoton } = rest as typeof rest & { type?: 'button' | 'submit' | 'reset' };
     return (
-      <button type={type} className={clases} {...(propsBoton as Record<string, unknown>)}>
+      <button type={type} className={clases} {...(propsBoton as Record<string, unknown>)} {...presion}>
         {icono}
         {children}
       </button>
@@ -79,6 +109,7 @@ export function BotonVidrio({
       iconPosition={iconoAlFinal ? 'end' : 'start'}
       className={clases}
       {...rest}
+      {...presion}
     >
       {soloIcono ? (
         <>
