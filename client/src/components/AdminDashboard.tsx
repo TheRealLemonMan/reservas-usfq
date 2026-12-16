@@ -15,7 +15,13 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { formatT, translations } from '../i18n/translations';
+import {
+  MOTIVO_BLOQUEO_MANUAL,
+  formatT,
+  mensajeError,
+  translations,
+  type ClaveTexto,
+} from '../i18n/translations';
 import { api } from '../lib/api.js';
 import { formatRangeDisplay, formatShortDate } from '../lib/dateFormat';
 import { supabase } from '../lib/supabase.js';
@@ -58,14 +64,17 @@ const INVENTORY_STATUS_OPTIONS: InventoryStatus[] = [
   'extraviado',
 ];
 
-function getItemDisplayName(ri: NonNullable<Reservation['reservation_items']>[number]): string {
+function getItemDisplayName(
+  ri: NonNullable<Reservation['reservation_items']>[number],
+  lang: Language
+): string {
   return (
     ri.assets?.name ||
     ri.products?.name ||
     ri.stock_items?.name ||
     ri.kits?.name ||
     ri.spaces?.name ||
-    ri.item_type
+    translations[lang].itemTypes[ri.item_type]
   );
 }
 
@@ -80,8 +89,11 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
   const [contacts, setContacts] = useState<SecurityContact[]>([]);
 
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
+  // Avisos sin traducir: se traducen al mostrarlos, así siguen el cambio de idioma
+  const [errorMsg, setErrorMsg] = useState<{ err: unknown; respaldo: ClaveTexto } | null>(null);
+  const [successMsg, setSuccessMsg] = useState<{ clave: ClaveTexto; vars?: Record<string, number> } | null>(
+    null
+  );
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // Inbox edit-cart & reject modal state
@@ -119,7 +131,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
 
   const loadAll = useCallback(async () => {
     setLoading(true);
-    setErrorMsg('');
+    setErrorMsg(null);
     try {
       const [resData, usersData, ratingsData, contactsData, assetsRes, spacesRes] =
         await Promise.all([
@@ -156,7 +168,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       }
       setSpaceDrafts(sDrafts);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg({ err, respaldo: 'errorLoadAdmin' });
     } finally {
       setLoading(false);
     }
@@ -199,8 +211,8 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
   // Actions: Inbox decision
   async function handleApprove(res: Reservation) {
     setBusyId(res.id);
-    setErrorMsg('');
-    setSuccessMsg('');
+    setErrorMsg(null);
+    setSuccessMsg(null);
     try {
       const body: Record<string, unknown> = { decision: 'aprobada' };
       if (editingResId === res.id) {
@@ -222,10 +234,10 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       const count = Array.isArray(result?.security_contacts)
         ? result.security_contacts.length
         : 0;
-      setSuccessMsg(formatT(t.approvedSuccessBanner, { n: count }));
+      setSuccessMsg({ clave: 'approvedSuccessBanner', vars: { n: count } });
       await loadAll();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg({ err, respaldo: 'errorSaveChanges' });
     } finally {
       setBusyId(null);
     }
@@ -235,8 +247,8 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
   async function rechazar(cerrar: (despues?: () => void) => void) {
     if (!rejectModalRes) return false;
     setBusyId(rejectModalRes.id);
-    setErrorMsg('');
-    setSuccessMsg('');
+    setErrorMsg(null);
+    setSuccessMsg(null);
     try {
       await api.patch(`/api/admin/reservations/${rejectModalRes.id}/decision`, {
         decision: 'rechazada',
@@ -247,7 +259,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       await loadAll();
       return true;
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg({ err, respaldo: 'errorSaveChanges' });
       return false;
     } finally {
       setBusyId(null);
@@ -261,8 +273,8 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
     cerrar?: (despues?: () => void) => void
   ) {
     setBusyId(res.id);
-    setErrorMsg('');
-    setSuccessMsg('');
+    setErrorMsg(null);
+    setSuccessMsg(null);
     try {
       await api.patch(`/api/admin/reservations/${res.id}/status`, { status });
       if (cerrar) cerrar();
@@ -273,7 +285,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       }
       return true;
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg({ err, respaldo: 'errorSaveChanges' });
       return false;
     } finally {
       setBusyId(null);
@@ -285,17 +297,17 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
     const draft = assetDrafts[assetId];
     if (!draft) return;
     setBusyId(`asset-${assetId}`);
-    setErrorMsg('');
-    setSuccessMsg('');
+    setErrorMsg(null);
+    setSuccessMsg(null);
     try {
       await api.patch(`/api/admin/assets/${assetId}`, {
         status: draft.status,
         maintenance_note: draft.maintenance_note.trim() || null,
       });
-      setSuccessMsg(t.savedOk);
+      setSuccessMsg({ clave: 'savedOk' });
       await loadAll();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg({ err, respaldo: 'errorSaveChanges' });
     } finally {
       setBusyId(null);
     }
@@ -305,17 +317,17 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
     const draft = spaceDrafts[spaceId];
     if (!draft) return;
     setBusyId(`space-${spaceId}`);
-    setErrorMsg('');
-    setSuccessMsg('');
+    setErrorMsg(null);
+    setSuccessMsg(null);
     try {
       await api.patch(`/api/admin/spaces/${spaceId}`, {
         status: draft.status,
         maintenance_note: draft.maintenance_note.trim() || null,
       });
-      setSuccessMsg(t.savedOk);
+      setSuccessMsg({ clave: 'savedOk' });
       await loadAll();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg({ err, respaldo: 'errorSaveChanges' });
     } finally {
       setBusyId(null);
     }
@@ -325,8 +337,8 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
   async function handleCreateUser(e: FormEvent) {
     e.preventDefault();
     setCreatingUser(true);
-    setErrorMsg('');
-    setSuccessMsg('');
+    setErrorMsg(null);
+    setSuccessMsg(null);
     try {
       await api.post('/api/admin/users', {
         email: newEmail.trim().toLowerCase(),
@@ -340,10 +352,10 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       setNewPassword('');
       setNewRole('usuario');
       setNewIsProfessor(false);
-      setSuccessMsg(t.userCreatedOk);
+      setSuccessMsg({ clave: 'userCreatedOk' });
       await loadAll();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg({ err, respaldo: 'errorSaveChanges' });
     } finally {
       setCreatingUser(false);
     }
@@ -351,8 +363,8 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
 
   async function toggleProfessorNote(u: Profile) {
     setBusyId(u.id);
-    setErrorMsg('');
-    setSuccessMsg('');
+    setErrorMsg(null);
+    setSuccessMsg(null);
     try {
       const currentNotes = Array.isArray(u.admin_notes) ? u.admin_notes : [];
       const hasProf = currentNotes.some((n) => n.toLowerCase().includes('profesor'));
@@ -360,10 +372,10 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
         ? currentNotes.filter((n) => !n.toLowerCase().includes('profesor'))
         : [...currentNotes, 'Profesor'];
       await api.patch(`/api/admin/users/${u.id}`, { admin_notes: nextNotes });
-      setSuccessMsg(t.savedOk);
+      setSuccessMsg({ clave: 'savedOk' });
       await loadAll();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg({ err, respaldo: 'errorSaveChanges' });
     } finally {
       setBusyId(null);
     }
@@ -371,15 +383,15 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
 
   async function toggleRole(u: Profile) {
     setBusyId(u.id);
-    setErrorMsg('');
-    setSuccessMsg('');
+    setErrorMsg(null);
+    setSuccessMsg(null);
     try {
       const nextRole = u.role === 'admin' ? 'usuario' : 'admin';
       await api.patch(`/api/admin/users/${u.id}`, { role: nextRole });
-      setSuccessMsg(t.savedOk);
+      setSuccessMsg({ clave: 'savedOk' });
       await loadAll();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg({ err, respaldo: 'errorSaveChanges' });
     } finally {
       setBusyId(null);
     }
@@ -387,22 +399,22 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
 
   async function toggleUserBlock(u: Profile, block: boolean, cerrar?: (despues?: () => void) => void) {
     setBusyId(u.id);
-    setErrorMsg('');
-    setSuccessMsg('');
+    setErrorMsg(null);
+    setSuccessMsg(null);
     try {
       const blockedUntil = block
         ? fechaEnDias(14)
         : null;
       await api.patch(`/api/admin/users/${u.id}`, {
         blocked_until: blockedUntil,
-        block_reason: block ? 'Bloqueo manual del administrador (14 días)' : null,
+        block_reason: block ? MOTIVO_BLOQUEO_MANUAL : null,
       });
       if (cerrar) cerrar();
       else setBlockConfirmUser(null);
-      setSuccessMsg(t.savedOk);
+      setSuccessMsg({ clave: 'savedOk' });
       await loadAll();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg({ err, respaldo: 'errorSaveChanges' });
     } finally {
       setBusyId(null);
     }
@@ -411,7 +423,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
   // Actions: Security Contacts
   async function handleAddContact(e: FormEvent) {
     e.preventDefault();
-    setErrorMsg('');
+    setErrorMsg(null);
     try {
       await api.post('/api/admin/security-contacts', {
         name: contactName.trim(),
@@ -421,90 +433,100 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       setContactEmail('');
       await loadAll();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg({ err, respaldo: 'errorSaveChanges' });
     }
   }
 
   async function handleDeleteContact(id: number) {
-    setErrorMsg('');
+    setErrorMsg(null);
     try {
       await api.delete(`/api/admin/security-contacts/${id}`);
       // «✓ Quitado» se ve un momento antes de que la fila desaparezca
       window.setTimeout(() => void loadAll(), 700);
       return true;
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg({ err, respaldo: 'errorSaveChanges' });
       return false;
     }
   }
 
   // Excel Reports (Rule D20, P4)
   function exportReceipt(res: Reservation) {
+    // Columnas, hojas y nombres de archivo en el idioma activo
     const rows = (res.reservation_items || []).map((ri) => ({
-      Codigo: res.code,
-      Usuario: res.profiles?.full_name || res.user_id,
-      Correo: res.profiles?.email || '',
-      Item: getItemDisplayName(ri),
-      Tipo: ri.item_type,
-      Cantidad: ri.quantity,
-      Retiro: formatRangeDisplay(res.pickup_at, res.return_at, lang),
-      Duracion: res.duration_type,
-      Estado: t.reservationStatuses[res.status],
-      Motivo: res.reason_note || '',
+      [t.xlsxCode]: res.code,
+      [t.xlsxUser]: res.profiles?.full_name || res.user_id,
+      [t.xlsxEmail]: res.profiles?.email || '',
+      [t.xlsxItem]: getItemDisplayName(ri, lang),
+      [t.xlsxType]: t.itemTypes[ri.item_type],
+      [t.xlsxQuantity]: ri.quantity,
+      [t.xlsxSchedule]: formatRangeDisplay(res.pickup_at, res.return_at, lang),
+      [t.xlsxDuration]: t.durationTypes[res.duration_type],
+      [t.xlsxStatus]: t.reservationStatuses[res.status],
+      [t.xlsxReason]: res.reason_note || '',
     }));
-    const sheet = XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{ Codigo: res.code }]);
+    const sheet = XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{ [t.xlsxCode]: res.code }]);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, sheet, 'Comprobante');
-    XLSX.writeFile(wb, `Comprobante_${res.code}.xlsx`);
+    XLSX.utils.book_append_sheet(wb, sheet, t.xlsxSheetReceipt);
+    XLSX.writeFile(wb, formatT(t.xlsxFileReceipt, { code: res.code }));
   }
 
   function exportMostRented() {
-    const counts = new Map<string, { Item: string; Tipo: string; Reservas: number; CantidadTotal: number }>();
+    const counts = new Map<string, { nombre: string; tipo: string; reservas: number; cantidad: number }>();
     for (const r of reservations) {
       if (r.status === 'rechazada' || r.status === 'cancelada') continue;
       for (const ri of r.reservation_items || []) {
-        const name = getItemDisplayName(ri);
+        const name = getItemDisplayName(ri, lang);
         const key = `${ri.item_type}:${name}`;
         const existing = counts.get(key) || {
-          Item: name,
-          Tipo: ri.item_type,
-          Reservas: 0,
-          CantidadTotal: 0,
+          nombre: name,
+          tipo: t.itemTypes[ri.item_type],
+          reservas: 0,
+          cantidad: 0,
         };
-        existing.Reservas += 1;
-        existing.CantidadTotal += ri.quantity || 1;
+        existing.reservas += 1;
+        existing.cantidad += ri.quantity || 1;
         counts.set(key, existing);
       }
     }
-    const sorted = Array.from(counts.values()).sort((a, b) => b.CantidadTotal - a.CantidadTotal);
+    const sorted = Array.from(counts.values())
+      .sort((a, b) => b.cantidad - a.cantidad)
+      .map((c) => ({
+        [t.xlsxItem]: c.nombre,
+        [t.xlsxType]: c.tipo,
+        [t.xlsxReservations]: c.reservas,
+        [t.xlsxTotalQuantity]: c.cantidad,
+      }));
     const sheet = XLSX.utils.json_to_sheet(
-      sorted.length > 0 ? sorted : [{ Item: 'Sin datos', Tipo: '-', Reservas: 0, CantidadTotal: 0 }]
+      sorted.length > 0
+        ? sorted
+        : [{ [t.xlsxItem]: t.xlsxNoData, [t.xlsxType]: '-', [t.xlsxReservations]: 0, [t.xlsxTotalQuantity]: 0 }]
     );
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, sheet, 'ItemsMasRentados');
-    XLSX.writeFile(wb, 'Items_Mas_Rentados_USFQ.xlsx');
+    XLSX.utils.book_append_sheet(wb, sheet, t.xlsxSheetMostRented);
+    XLSX.writeFile(wb, t.xlsxFileMostRented);
   }
 
   function exportByUser() {
     const rows = reservations.map((r) => ({
-      Estudiante: r.profiles?.full_name || r.user_id,
-      Correo: r.profiles?.email || '',
-      Codigo: r.code,
-      Items: (r.reservation_items || [])
-        .map((ri) => `${getItemDisplayName(ri)} (x${ri.quantity})`)
+      [t.xlsxStudent]: r.profiles?.full_name || r.user_id,
+      [t.xlsxEmail]: r.profiles?.email || '',
+      [t.xlsxCode]: r.code,
+      [t.xlsxItems]: (r.reservation_items || [])
+        .map((ri) => `${getItemDisplayName(ri, lang)} (x${ri.quantity})`)
         .join(', '),
-      Retiro: r.pickup_at,
-      Devolucion: r.return_at,
-      Duracion: r.duration_type,
-      Estado: t.reservationStatuses[r.status],
-      Motivo: r.reason_note || '',
+      [t.xlsxPickup]: r.pickup_at,
+      [t.xlsxReturn]: r.return_at,
+      [t.xlsxDuration]: t.durationTypes[r.duration_type],
+      [t.xlsxStatus]: t.reservationStatuses[r.status],
+      [t.xlsxReason]: r.reason_note || '',
     }));
     const sheet = XLSX.utils.json_to_sheet(
-      rows.length > 0 ? rows : [{ Estudiante: 'Sin reservas' }]
+      rows.length > 0 ? rows : [{ [t.xlsxStudent]: t.xlsxNoReservations }]
     );
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, sheet, 'RentadoPorUsuario');
-    XLSX.writeFile(wb, 'Rentado_Por_Usuario_USFQ.xlsx');
+    XLSX.utils.book_append_sheet(wb, sheet, t.xlsxSheetByUser);
+    XLSX.writeFile(wb, t.xlsxFileByUser);
   }
 
   if (loading) {
@@ -544,14 +566,14 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       {errorMsg && (
         <div className="banner banner-error" role="alert">
           <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
-          <span>{errorMsg}</span>
+          <span>{mensajeError(errorMsg.err, lang, errorMsg.respaldo)}</span>
         </div>
       )}
 
       {successMsg && (
         <div className="banner banner-ok" role="status">
           <CheckCircle2 size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
-          <span>{successMsg}</span>
+          <span>{formatT(t[successMsg.clave], successMsg.vars ?? {})}</span>
         </div>
       )}
 
@@ -596,7 +618,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
 
                     {res.reason_note && (
                       <p className="helper-text">
-                        {lang === 'es' ? 'Motivo:' : 'Reason:'} {res.reason_note}
+                        {t.reasonPrefix} {res.reason_note}
                       </p>
                     )}
 
@@ -606,7 +628,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                           {isEditing && ri.quantity > 1 ? (
                             <span className="row-wrap">
                               <label htmlFor={`edit-qty-${ri.id}`}>
-                                • {getItemDisplayName(ri)} ({t.quantityLabel}):
+                                • {getItemDisplayName(ri, lang)} ({t.quantityLabel}):
                               </label>
                               <input
                                 id={`edit-qty-${ri.id}`}
@@ -627,7 +649,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                             </span>
                           ) : (
                             <span>
-                              • {getItemDisplayName(ri)} × {ri.quantity}
+                              • {getItemDisplayName(ri, lang)} × {ri.quantity}
                             </span>
                           )}
                           {isEditing && activeItems.length > 1 && (
@@ -739,7 +761,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
 
                     <p className="helper-text">
                       {(res.reservation_items || [])
-                        .map((ri) => `${getItemDisplayName(ri)} ×${ri.quantity}`)
+                        .map((ri) => `${getItemDisplayName(ri, lang)} ×${ri.quantity}`)
                         .join(' · ')}
                     </p>
 
@@ -1085,11 +1107,11 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Nombre / Name</th>
-                    <th>Correo / Email</th>
-                    <th>Rol / Role</th>
-                    <th>Notas / Status</th>
-                    <th>Acciones / Actions</th>
+                    <th>{t.colName}</th>
+                    <th>{t.colEmail}</th>
+                    <th>{t.colRole}</th>
+                    <th>{t.colNotes}</th>
+                    <th>{t.colActions}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1109,15 +1131,15 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                         <td>{u.email}</td>
                         <td>
                           <span className={`pill ${u.role === 'admin' ? 'pill-info' : 'pill-neutro'}`}>
-                            {u.role}
+                            {u.role === 'admin' ? t.roleAdmin : t.roleUser}
                           </span>
                         </td>
                         <td>
                           <div className="row-wrap">
-                            {hasProf && <span className="pill pill-ok">Profesor</span>}
+                            {hasProf && <span className="pill pill-ok">{t.roleProfessor}</span>}
                             {blocked && u.blocked_until && (
                               <span className="pill pill-error">
-                                Bloqueado ({formatShortDate(u.blocked_until, lang)})
+                                {formatT(t.blockedUntilTag, { date: formatShortDate(u.blocked_until, lang) })}
                               </span>
                             )}
                           </div>
@@ -1129,14 +1151,14 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                               disabled={busyId === u.id}
                               onClick={() => toggleProfessorNote(u)}
                             >
-                              {hasProf ? '− Profesor' : '+ Profesor'}
+                              {hasProf ? t.removeProfessorBtn : t.addProfessorBtn}
                             </BotonVidrio>
                             <BotonVidrio
                               tamano="compacto"
                               disabled={busyId === u.id}
                               onClick={() => toggleRole(u)}
                             >
-                              {u.role === 'admin' ? '→ Usuario' : '→ Admin'}
+                              {u.role === 'admin' ? t.makeUserBtn : t.makeAdminBtn}
                             </BotonVidrio>
                             {blocked ? (
                               <BotonVidrio
@@ -1180,9 +1202,9 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                     <strong>{u.full_name}</strong>
                     <span className="helper-text">{u.email}</span>
                     <div className="row-wrap">
-                      <span className="pill pill-neutro">{u.role}</span>
-                      {hasProf && <span className="pill pill-ok">Profesor</span>}
-                      {blocked && <span className="pill pill-error">Bloqueado</span>}
+                      <span className="pill pill-neutro">{u.role === 'admin' ? t.roleAdmin : t.roleUser}</span>
+                      {hasProf && <span className="pill pill-ok">{t.roleProfessor}</span>}
+                      {blocked && <span className="pill pill-error">{t.blockedTag}</span>}
                     </div>
                     <div className="row-wrap">
                       <BotonVidrio

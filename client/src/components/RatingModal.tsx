@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { AlertCircle, Star } from 'lucide-react';
-import { translations } from '../i18n/translations';
+import { mensajeError, translations } from '../i18n/translations';
 import { api } from '../lib/api.js';
 import type { Language } from '../types';
 import { BotonVidrio } from './BotonVidrio';
@@ -29,11 +29,11 @@ export function RatingModal({
   const [score, setScore] = useState(5);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState<unknown>(null);
 
   async function handleSubmit(e: FormEvent, cerrar: (despues?: () => void) => void) {
     e.preventDefault();
-    setErrorMsg('');
+    setErrorMsg(null);
     setLoading(true);
     try {
       await api.post('/api/ratings', {
@@ -45,7 +45,7 @@ export function RatingModal({
       // Sale con su animación y luego avisa al padre
       cerrar(onSubmitted);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg(err);
     } finally {
       setLoading(false);
     }
@@ -63,10 +63,10 @@ export function RatingModal({
             {subjectLabel ? ` · ${subjectLabel}` : ''}
           </p>
 
-          {errorMsg && (
+          {Boolean(errorMsg) && (
             <div className="banner banner-error" role="alert">
               <AlertCircle size={18} aria-hidden="true" />
-              <span>{errorMsg}</span>
+              <span>{mensajeError(errorMsg, lang)}</span>
             </div>
           )}
 

@@ -9,7 +9,7 @@ import {
   PackageCheck,
   Users,
 } from 'lucide-react';
-import { translations } from './i18n/translations';
+import { mensajeError, translations } from './i18n/translations';
 import { api } from './lib/api.js';
 import { supabase } from './lib/supabase.js';
 import type { Language, MeResponse, NotificationItem } from './types';
@@ -24,7 +24,8 @@ export function App() {
   const [lang, setLang] = useState<Language>('es');
   const [me, setMe] = useState<MeResponse | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
-  const [authError, setAuthError] = useState('');
+  // Sin traducir: se traduce al mostrarlo, así sigue el cambio de idioma
+  const [authError, setAuthError] = useState<unknown>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   const [studentTab, setStudentTab] = useState<'catalog' | 'reservations'>('catalog');
@@ -53,7 +54,7 @@ export function App() {
   }, []);
 
   const loadMe = useCallback(async () => {
-    setAuthError('');
+    setAuthError(null);
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData?.session) {
@@ -66,7 +67,7 @@ export function App() {
       setMe(meData);
       await loadNotifications(meData.profile.id);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : String(err));
+      setAuthError(err);
       setMe(null);
     } finally {
       setAuthChecking(false);
@@ -122,11 +123,11 @@ export function App() {
   if (!me) {
     return (
       <>
-        {authError && (
+        {Boolean(authError) && (
           <div className="page-wrap" style={{ paddingBottom: 0 }}>
             <div className="banner banner-error" role="alert">
               <AlertCircle size={18} aria-hidden="true" />
-              <span>{authError}</span>
+              <span>{mensajeError(authError, lang)}</span>
             </div>
           </div>
         )}
@@ -181,7 +182,7 @@ export function App() {
         onHome={() => (isAdmin ? irAAdmin('inbox') : irAEstudiante('catalog'))}
       />
 
-      <nav className="subnav" aria-label="Main navigation">
+      <nav className="subnav" aria-label={t.mainNavLabel}>
         <div className="subnav-inner">
           {isAdmin ? (
             <>

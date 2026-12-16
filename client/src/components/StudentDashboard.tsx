@@ -50,7 +50,14 @@ import {
   createLucideIcon,
   type LucideIcon,
 } from 'lucide-react';
-import { formatT, translations } from '../i18n/translations';
+import {
+  ErrorTraducible,
+  formatT,
+  mensajeError,
+  traducirCategoria,
+  traducirMotivoBloqueo,
+  translations,
+} from '../i18n/translations';
 import { api } from '../lib/api.js';
 import { formatShortDate, isWeekdayDateStr, toQuitoIso } from '../lib/dateFormat';
 import { supabase } from '../lib/supabase.js';
@@ -221,7 +228,8 @@ export function StudentDashboard({
   const [kits, setKits] = useState<CatalogKit[]>([]);
   const [spaces, setSpaces] = useState<SpaceItem[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
-  const [catalogError, setCatalogError] = useState('');
+  // Errores sin traducir: se traducen al mostrarlos (mensajeError) para seguir el cambio de idioma
+  const [catalogError, setCatalogError] = useState<unknown>(null);
 
   // Filtro del catálogo (tira de categorías y enlaces rápidos) y búsqueda
   const [filtro, setFiltro] = useState<Filtro>('ALL');
@@ -234,7 +242,7 @@ export function StudentDashboard({
   // Cart & expiry clock (Rule D11)
   const [cart, setCart] = useState<CartItem[]>([]);
   const [reasonNote, setReasonNote] = useState('');
-  const [submitError, setSubmitError] = useState('');
+  const [submitError, setSubmitError] = useState<unknown>(null);
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [detail, setDetail] = useState<{ kind: 'product' | 'kit' | 'space'; id: number } | null>(
@@ -246,7 +254,7 @@ export function StudentDashboard({
   const [myReservations, setMyReservations] = useState<Reservation[]>([]);
   const [myRatings, setMyRatings] = useState<RatingItem[]>([]);
   const [loadingReservations, setLoadingReservations] = useState(false);
-  const [reservationsError, setReservationsError] = useState('');
+  const [reservationsError, setReservationsError] = useState<unknown>(null);
 
   // La bolsa de la barra superior muestra cuántos ítems hay; al salir (cerrar sesión) vuelve a cero
   useEffect(() => {
@@ -274,7 +282,7 @@ export function StudentDashboard({
 
   const loadCatalog = useCallback(async () => {
     setLoadingCatalog(true);
-    setCatalogError('');
+    setCatalogError(null);
     try {
       const [prodRes, assetRes, stockRes, kitRes, spaceRes] = await Promise.all([
         supabase.from('v_catalogo').select('*').order('name'),
@@ -296,7 +304,7 @@ export function StudentDashboard({
       setKits((kitRes.data || []) as CatalogKit[]);
       setSpaces((spaceRes.data || []) as SpaceItem[]);
     } catch (err) {
-      setCatalogError(err instanceof Error ? err.message : String(err));
+      setCatalogError(err);
     } finally {
       setLoadingCatalog(false);
     }
@@ -305,7 +313,7 @@ export function StudentDashboard({
   /** `silencioso`: refresca tras una acción sin volver a los esqueletos (la lista ya está a la vista) */
   const loadMyReservations = useCallback(async (silencioso = false) => {
     if (!silencioso) setLoadingReservations(true);
-    setReservationsError('');
+    setReservationsError(null);
     try {
       const [resResult, ratingResult] = await Promise.all([
         supabase
@@ -321,7 +329,7 @@ export function StudentDashboard({
       setMyReservations(await adjuntarNombresItems((resResult.data || []) as Reservation[]));
       setMyRatings((ratingResult?.ratings || []) as RatingItem[]);
     } catch (err) {
-      setReservationsError(err instanceof Error ? err.message : String(err));
+      setReservationsError(err);
     } finally {
       setLoadingReservations(false);
     }
@@ -479,10 +487,13 @@ export function StudentDashboard({
   const query = searchTerm.trim().toLowerCase();
   const coincide = (...campos: (string | null | undefined)[]) =>
     !query || campos.some((c) => (c || '').toLowerCase().includes(query));
+  // La categoría se busca por su nombre original y por el que se ve en el idioma activo
+  const coincideProducto = (p: CatalogProduct) =>
+    coincide(p.name, p.description, p.category, traducirCategoria(p.category, lang));
 
   function addItemToCart(newItem: Omit<CartItem, 'addedAt'>) {
     setSubmittedCode(null);
-    setSubmitError('');
+    setSubmitError(null);
     const addedAt = Date.now();
     setNowMs(addedAt);
     setCart((prev) => {
@@ -506,7 +517,7 @@ export function StudentDashboard({
 
   function removeCartItem(cartKey: string) {
     setCart((prev) => prev.filter((item) => item.cartKey !== cartKey));
-    setSubmitError('');
+    setSubmitError(null);
   }
 
   /** Envía la reserva; `true` si se creó. El deslizador de vidrio espera esta promesa. */
@@ -516,7 +527,7 @@ export function StudentDashboard({
     }
     if (cart.length === 0) return false;
 
-    setSubmitError('');
+    setSubmitError(null);
     setCart((prev) => prev.map((c) => ({ ...c, conflictError: undefined })));
 
     try {
@@ -555,7 +566,7 @@ export function StudentDashboard({
         .single();
 
       if (insResErr || !createdReservation) {
-        throw insResErr || new Error('No se pudo crear la reserva.');
+        throw insResErr || new ErrorTraducible('errorCreateReservation');
       }
 
       const itemRows = assignedItems.map((it: Record<string, unknown>) => ({
@@ -584,12 +595,7 @@ export function StudentDashboard({
       await Promise.all([loadMyReservations(), onRefreshNotifications()]);
       return true;
     } catch (err: unknown) {
-      const apiErr = err as { message?: string; messageEn?: string };
-      const msg =
-        lang === 'en' && apiErr?.messageEn
-          ? apiErr.messageEn
-          : apiErr?.message || String(err);
-      setSubmitError(msg);
+      setSubmitError(err);
       return false;
     }
   }
@@ -645,7 +651,7 @@ export function StudentDashboard({
   const tarjetaProducto = (product: CatalogProduct): Tarjeta => ({
     key: `p-${product.id}`,
     name: product.name,
-    eyebrow: product.category || t.tabProducts,
+    eyebrow: traducirCategoria(product.category, lang) || t.tabProducts,
     imageUrl: product.image_url,
     icon: iconoCategoria(product.category, 56),
     available: (disponiblesPorProducto.get(product.id) || 0) > 0,
@@ -707,7 +713,7 @@ export function StudentDashboard({
     },
   ].filter((e) => e.tarjetas.length > 0);
 
-  const productosBuscados = products.filter((p) => coincide(p.name, p.description, p.category));
+  const productosBuscados = products.filter(coincideProducto);
   let tituloRejilla: string = t.searchResultsTitle;
   let rejilla: Tarjeta[];
   if (filtro === 'kits') {
@@ -721,7 +727,7 @@ export function StudentDashboard({
     rejilla = productosBuscados.filter(estaDisponible).map(tarjetaProducto);
   } else if (filtro.startsWith('cat:')) {
     const cat = filtro.slice(4);
-    tituloRejilla = `${cat}.`;
+    tituloRejilla = `${traducirCategoria(cat, lang)}.`;
     rejilla = productosBuscados.filter((p) => p.category === cat).map(tarjetaProducto);
   } else {
     rejilla = [
@@ -733,7 +739,12 @@ export function StudentDashboard({
 
   const chips: { id: Filtro; label: string; icon: ReactNode }[] = [
     { id: 'ALL', label: t.categoryAll, icon: dibujarIcono(ICONO_TODOS, 30) },
-    ...categories.map((cat) => ({ id: `cat:${cat}` as Filtro, label: cat, icon: iconoCategoria(cat, 30) })),
+    // El id conserva el nombre de la base (clave del filtro); solo la etiqueta se traduce
+    ...categories.map((cat) => ({
+      id: `cat:${cat}` as Filtro,
+      label: traducirCategoria(cat, lang),
+      icon: iconoCategoria(cat, 30),
+    })),
     ...(kits.length > 0
       ? [{ id: 'kits' as Filtro, label: t.tabKits, icon: dibujarIcono(ICONO_KITS, 30) }]
       : []),
@@ -772,7 +783,7 @@ export function StudentDashboard({
           title={product.name}
           imageUrl={brokenImages[`p-${product.id}`] ? null : product.image_url}
           fallbackIcon={iconoCategoria(product.category, 56)}
-          category={product.category || t.tabProducts}
+          category={traducirCategoria(product.category, lang) || t.tabProducts}
           description={product.description}
           maintenanceNote={info.maintenanceNote}
           availableNow={info.availableNow}
@@ -884,7 +895,7 @@ export function StudentDashboard({
           <div>
             <strong>{t.blockedBannerTitle}.</strong> {t.blockedBannerBody}{' '}
             <strong>{formatShortDate(profile.blocked_until, lang)}</strong>.
-            {profile.block_reason ? ` (${profile.block_reason})` : ''}
+            {profile.block_reason ? ` (${traducirMotivoBloqueo(profile.block_reason, lang)})` : ''}
           </div>
         </div>
       )}
@@ -895,7 +906,7 @@ export function StudentDashboard({
           reservations={myReservations}
           ratings={myRatings}
           loading={loadingReservations}
-          errorMsg={reservationsError}
+          errorMsg={mensajeError(reservationsError, lang, 'errorLoadReservations')}
           onRefresh={() => loadMyReservations(true)}
         />
       ) : (
@@ -973,10 +984,10 @@ export function StudentDashboard({
               />
             </div>
 
-            {catalogError && (
+            {Boolean(catalogError) && (
               <div className="banner banner-error" role="alert">
                 <AlertCircle size={18} aria-hidden="true" />
-                <span>{catalogError}</span>
+                <span>{mensajeError(catalogError, lang, 'errorLoadCatalog')}</span>
               </div>
             )}
 
@@ -1087,7 +1098,7 @@ export function StudentDashboard({
               onChangeReason={setReasonNote}
               onRemoveItem={removeCartItem}
               onSubmit={handleSubmitReservation}
-              submitError={submitError}
+              submitError={mensajeError(submitError, lang, 'errorCreateReservation')}
               submittedCode={submittedCode}
               onNewReservation={() => {
                 setSubmittedCode(null);

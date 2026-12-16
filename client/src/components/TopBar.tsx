@@ -155,7 +155,7 @@ export function TopBar({
             className="topbar-boton-texto"
             icono={<Globe size={16} aria-hidden="true" />}
             onClick={onToggleLang}
-            aria-label={`Switch language to ${t.langLabel}`}
+            aria-label={t.switchLangLabel}
           >
             {t.langLabel}
           </BotonVidrio>

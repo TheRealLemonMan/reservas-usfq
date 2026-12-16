@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, KeyRound, LogIn } from 'lucide-react';
-import { translations } from '../i18n/translations';
+import { ErrorTraducible, mensajeError, translations, type ClaveTexto } from '../i18n/translations';
 import { pulsarFondo } from '../lib/pulsoFondo';
 import { supabase } from '../lib/supabase.js';
 import type { Language } from '../types';
@@ -23,8 +23,9 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
+  // Sin traducir: se traducen al mostrarlos, así siguen el cambio de idioma de la barra
+  const [errorMsg, setErrorMsg] = useState<unknown>(null);
+  const [successMsg, setSuccessMsg] = useState<ClaveTexto | null>(null);
   const loginEmailRef = useRef<HTMLInputElement>(null);
   const resetEmailRef = useRef<HTMLInputElement>(null);
   const primerRender = useRef(true);
@@ -39,23 +40,23 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
   }, [mode]);
 
   function cambiarModo(nuevo: 'login' | 'reset') {
-    setErrorMsg('');
-    setSuccessMsg('');
+    setErrorMsg(null);
+    setSuccessMsg(null);
     setMode(nuevo);
   }
 
   const avisos = (
     <>
-      {errorMsg && (
+      {Boolean(errorMsg) && (
         <div className="banner banner-error" role="alert">
           <AlertCircle size={20} aria-hidden="true" style={{ flexShrink: 0 }} />
-          <span>{errorMsg}</span>
+          <span>{mensajeError(errorMsg, lang)}</span>
         </div>
       )}
       {successMsg && (
         <div className="banner banner-ok" role="status">
           <CheckCircle2 size={20} aria-hidden="true" style={{ flexShrink: 0 }} />
-          <span>{successMsg}</span>
+          <span>{t[successMsg]}</span>
         </div>
       )}
     </>
@@ -63,16 +64,16 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
 
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
-    setErrorMsg('');
-    setSuccessMsg('');
+    setErrorMsg(null);
+    setSuccessMsg(null);
 
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !password) {
-      setErrorMsg(t.loginErrorEmpty);
+      setErrorMsg(new ErrorTraducible('loginErrorEmpty'));
       return;
     }
     if (!USFQ_EMAIL_REGEX.test(cleanEmail)) {
-      setErrorMsg(t.loginErrorDomain);
+      setErrorMsg(new ErrorTraducible('loginErrorDomain'));
       return;
     }
 
@@ -83,14 +84,14 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
         password,
       });
       if (error) {
-        setErrorMsg(error.message);
+        setErrorMsg(error);
         return;
       }
       // Bienvenida: el fondo late una vez mientras carga el catálogo o el panel
       pulsarFondo();
       await onSignedIn();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg(err);
     } finally {
       setLoading(false);
     }
@@ -98,12 +99,12 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
 
   async function handleReset(e: FormEvent) {
     e.preventDefault();
-    setErrorMsg('');
-    setSuccessMsg('');
+    setErrorMsg(null);
+    setSuccessMsg(null);
 
     const cleanEmail = email.trim().toLowerCase();
     if (!USFQ_EMAIL_REGEX.test(cleanEmail)) {
-      setErrorMsg(t.loginErrorDomain);
+      setErrorMsg(new ErrorTraducible('loginErrorDomain'));
       return;
     }
 
@@ -113,12 +114,12 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
         redirectTo: window.location.origin,
       });
       if (error) {
-        setErrorMsg(error.message);
+        setErrorMsg(error);
         return;
       }
-      setSuccessMsg(t.resetSent);
+      setSuccessMsg('resetSent');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg(err);
     } finally {
       setLoading(false);
     }
