@@ -9,7 +9,7 @@ import {
   PackageCheck,
   Users,
 } from 'lucide-react';
-import { translations } from './i18n/translations';
+import { mensajeError, translations } from './i18n/translations';
 import { api } from './lib/api.js';
 import { supabase } from './lib/supabase.js';
 import type { Language, MeResponse, NotificationItem } from './types';
@@ -18,12 +18,14 @@ import { Footer, type EnlacePie } from './components/Footer';
 import { LoginView } from './components/LoginView';
 import { StudentDashboard } from './components/StudentDashboard';
 import { TopBar } from './components/TopBar';
+import { BotonVidrio } from './components/BotonVidrio';
 
 export function App() {
   const [lang, setLang] = useState<Language>('es');
   const [me, setMe] = useState<MeResponse | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
-  const [authError, setAuthError] = useState('');
+  // Sin traducir: se traduce al mostrarlo, así sigue el cambio de idioma
+  const [authError, setAuthError] = useState<unknown>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   const [studentTab, setStudentTab] = useState<'catalog' | 'reservations'>('catalog');
@@ -52,7 +54,7 @@ export function App() {
   }, []);
 
   const loadMe = useCallback(async () => {
-    setAuthError('');
+    setAuthError(null);
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData?.session) {
@@ -65,7 +67,7 @@ export function App() {
       setMe(meData);
       await loadNotifications(meData.profile.id);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : String(err));
+      setAuthError(err);
       setMe(null);
     } finally {
       setAuthChecking(false);
@@ -121,11 +123,11 @@ export function App() {
   if (!me) {
     return (
       <>
-        {authError && (
+        {Boolean(authError) && (
           <div className="page-wrap" style={{ paddingBottom: 0 }}>
             <div className="banner banner-error" role="alert">
               <AlertCircle size={18} aria-hidden="true" />
-              <span>{authError}</span>
+              <span>{mensajeError(authError, lang)}</span>
             </div>
           </div>
         )}
@@ -180,69 +182,76 @@ export function App() {
         onHome={() => (isAdmin ? irAAdmin('inbox') : irAEstudiante('catalog'))}
       />
 
-      <nav className="subnav" aria-label="Main navigation">
+      <nav className="subnav" aria-label={t.mainNavLabel}>
         <div className="subnav-inner">
           {isAdmin ? (
             <>
-              <button
-                type="button"
-                className={`nav-tab ${adminTab === 'inbox' ? 'active' : ''}`}
+              <BotonVidrio
+                className="subnav-tab"
+                activo={adminTab === 'inbox'}
+                aria-current={adminTab === 'inbox' ? 'page' : undefined}
+                icono={<Inbox size={18} aria-hidden="true" />}
                 onClick={() => setAdminTab('inbox')}
               >
-                <Inbox size={18} aria-hidden="true" />
-                <span>{t.navAdminInbox}</span>
-              </button>
-              <button
-                type="button"
-                className={`nav-tab ${adminTab === 'deliveries' ? 'active' : ''}`}
+                {t.navAdminInbox}
+              </BotonVidrio>
+              <BotonVidrio
+                className="subnav-tab"
+                activo={adminTab === 'deliveries'}
+                aria-current={adminTab === 'deliveries' ? 'page' : undefined}
+                icono={<PackageCheck size={18} aria-hidden="true" />}
                 onClick={() => setAdminTab('deliveries')}
               >
-                <PackageCheck size={18} aria-hidden="true" />
-                <span>{t.navAdminDeliveries}</span>
-              </button>
-              <button
-                type="button"
-                className={`nav-tab ${adminTab === 'inventory' ? 'active' : ''}`}
+                {t.navAdminDeliveries}
+              </BotonVidrio>
+              <BotonVidrio
+                className="subnav-tab"
+                activo={adminTab === 'inventory'}
+                aria-current={adminTab === 'inventory' ? 'page' : undefined}
+                icono={<Boxes size={18} aria-hidden="true" />}
                 onClick={() => setAdminTab('inventory')}
               >
-                <Boxes size={18} aria-hidden="true" />
-                <span>{t.navAdminInventory}</span>
-              </button>
-              <button
-                type="button"
-                className={`nav-tab ${adminTab === 'users' ? 'active' : ''}`}
+                {t.navAdminInventory}
+              </BotonVidrio>
+              <BotonVidrio
+                className="subnav-tab"
+                activo={adminTab === 'users'}
+                aria-current={adminTab === 'users' ? 'page' : undefined}
+                icono={<Users size={18} aria-hidden="true" />}
                 onClick={() => setAdminTab('users')}
               >
-                <Users size={18} aria-hidden="true" />
-                <span>{t.navAdminUsers}</span>
-              </button>
-              <button
-                type="button"
-                className={`nav-tab ${adminTab === 'reports' ? 'active' : ''}`}
+                {t.navAdminUsers}
+              </BotonVidrio>
+              <BotonVidrio
+                className="subnav-tab"
+                activo={adminTab === 'reports'}
+                aria-current={adminTab === 'reports' ? 'page' : undefined}
+                icono={<FileSpreadsheet size={18} aria-hidden="true" />}
                 onClick={() => setAdminTab('reports')}
               >
-                <FileSpreadsheet size={18} aria-hidden="true" />
-                <span>{t.navAdminReports}</span>
-              </button>
+                {t.navAdminReports}
+              </BotonVidrio>
             </>
           ) : (
             <>
-              <button
-                type="button"
-                className={`nav-tab ${studentTab === 'catalog' ? 'active' : ''}`}
+              <BotonVidrio
+                className="subnav-tab"
+                activo={studentTab === 'catalog'}
+                aria-current={studentTab === 'catalog' ? 'page' : undefined}
+                icono={<CalendarDays size={18} aria-hidden="true" />}
                 onClick={() => setStudentTab('catalog')}
               >
-                <CalendarDays size={18} aria-hidden="true" />
-                <span>{t.navCatalog}</span>
-              </button>
-              <button
-                type="button"
-                className={`nav-tab ${studentTab === 'reservations' ? 'active' : ''}`}
+                {t.navCatalog}
+              </BotonVidrio>
+              <BotonVidrio
+                className="subnav-tab"
+                activo={studentTab === 'reservations'}
+                aria-current={studentTab === 'reservations' ? 'page' : undefined}
+                icono={<ClipboardList size={18} aria-hidden="true" />}
                 onClick={() => setStudentTab('reservations')}
               >
-                <ClipboardList size={18} aria-hidden="true" />
-                <span>{t.navMyReservations}</span>
-              </button>
+                {t.navMyReservations}
+              </BotonVidrio>
             </>
           )}
         </div>

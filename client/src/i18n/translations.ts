@@ -259,6 +259,61 @@ export const translations = {
     copyFailed: 'No se pudo copiar',
     holdConfirmReject: '¿Rechazar la solicitud {code}? Se avisará al solicitante.',
     holdConfirmRemove: '¿Quitar a {name} de los contactos de Seguridad?',
+    // Textos que antes estaban escritos en los componentes
+    mainNavLabel: 'Navegación principal',
+    switchLangLabel: 'Cambiar el idioma a inglés',
+    reasonPrefix: 'Motivo:',
+    roleUser: 'Usuario',
+    makeUserBtn: '→ Usuario',
+    makeAdminBtn: '→ Administrador',
+    addProfessorBtn: '+ Profesor',
+    removeProfessorBtn: '− Profesor',
+    blockedTag: 'Bloqueado',
+    blockedUntilTag: 'Bloqueado ({date})',
+    colName: 'Nombre',
+    colEmail: 'Correo',
+    colRole: 'Rol',
+    colNotes: 'Notas',
+    colActions: 'Acciones',
+    // Errores: los del servidor llegan en los dos idiomas; los de Supabase y la red se traducen aquí
+    errorGeneric: 'Algo salió mal. Inténtalo de nuevo.',
+    errorNetwork: 'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.',
+    errorSession: 'Tu sesión expiró. Vuelve a iniciar sesión.',
+    errorRateLimit: 'Demasiados intentos. Espera un momento e inténtalo de nuevo.',
+    errorLoadCatalog: 'No se pudo cargar el catálogo.',
+    errorLoadReservations: 'No se pudieron cargar tus reservas.',
+    errorLoadAdmin: 'No se pudieron cargar los datos del panel.',
+    errorSaveChanges: 'No se pudieron guardar los cambios.',
+    errorCreateReservation: 'No se pudo crear la reserva.',
+    loginErrorInvalid: 'Correo o contraseña incorrectos.',
+    loginErrorNotConfirmed: 'Tu correo aún no está confirmado. Contacta al administrador.',
+    // Reportes en Excel: columnas, hojas y archivos
+    itemTypes: { asset: 'Unidad', stock: 'Stock', kit: 'Kit', space: 'Espacio' },
+    durationTypes: { menos_de_un_mes: 'Menos de un mes', durante_el_semestre: 'Durante el semestre' },
+    xlsxCode: 'Código',
+    xlsxUser: 'Usuario',
+    xlsxStudent: 'Estudiante',
+    xlsxEmail: 'Correo',
+    xlsxItem: 'Ítem',
+    xlsxItems: 'Ítems',
+    xlsxType: 'Tipo',
+    xlsxQuantity: 'Cantidad',
+    xlsxSchedule: 'Horario',
+    xlsxPickup: 'Retiro',
+    xlsxReturn: 'Devolución',
+    xlsxDuration: 'Duración',
+    xlsxStatus: 'Estado',
+    xlsxReason: 'Motivo',
+    xlsxReservations: 'Reservas',
+    xlsxTotalQuantity: 'Cantidad total',
+    xlsxNoData: 'Sin datos',
+    xlsxNoReservations: 'Sin reservas',
+    xlsxSheetReceipt: 'Comprobante',
+    xlsxSheetMostRented: 'Ítems más rentados',
+    xlsxSheetByUser: 'Rentado por usuario',
+    xlsxFileReceipt: 'Comprobante_{code}.xlsx',
+    xlsxFileMostRented: 'Items_Mas_Rentados_USFQ.xlsx',
+    xlsxFileByUser: 'Rentado_Por_Usuario_USFQ.xlsx',
   },
   en: {
     brandLogoAlt: 'USFQ - Bodega COCOA',
@@ -518,6 +573,61 @@ export const translations = {
     copyFailed: "Couldn't copy",
     holdConfirmReject: 'Reject request {code}? The requester will be notified.',
     holdConfirmRemove: 'Remove {name} from the Security contacts?',
+    // Strings that used to be written inside the components
+    mainNavLabel: 'Main navigation',
+    switchLangLabel: 'Switch language to Spanish',
+    reasonPrefix: 'Reason:',
+    roleUser: 'User',
+    makeUserBtn: '→ User',
+    makeAdminBtn: '→ Administrator',
+    addProfessorBtn: '+ Professor',
+    removeProfessorBtn: '− Professor',
+    blockedTag: 'Blocked',
+    blockedUntilTag: 'Blocked ({date})',
+    colName: 'Name',
+    colEmail: 'Email',
+    colRole: 'Role',
+    colNotes: 'Notes',
+    colActions: 'Actions',
+    // Errors
+    errorGeneric: 'Something went wrong. Please try again.',
+    errorNetwork: 'Can’t reach the server. Check your connection and try again.',
+    errorSession: 'Your session expired. Please sign in again.',
+    errorRateLimit: 'Too many attempts. Wait a moment and try again.',
+    errorLoadCatalog: 'The catalog could not be loaded.',
+    errorLoadReservations: 'Your reservations could not be loaded.',
+    errorLoadAdmin: 'The dashboard data could not be loaded.',
+    errorSaveChanges: 'The changes could not be saved.',
+    errorCreateReservation: 'The reservation could not be created.',
+    loginErrorInvalid: 'Incorrect email or password.',
+    loginErrorNotConfirmed: 'Your email is not confirmed yet. Contact the administrator.',
+    // Excel reports: columns, sheets and files
+    itemTypes: { asset: 'Unit', stock: 'Stock', kit: 'Kit', space: 'Space' },
+    durationTypes: { menos_de_un_mes: 'Less than a month', durante_el_semestre: 'During the semester' },
+    xlsxCode: 'Code',
+    xlsxUser: 'User',
+    xlsxStudent: 'Student',
+    xlsxEmail: 'Email',
+    xlsxItem: 'Item',
+    xlsxItems: 'Items',
+    xlsxType: 'Type',
+    xlsxQuantity: 'Quantity',
+    xlsxSchedule: 'Schedule',
+    xlsxPickup: 'Pickup',
+    xlsxReturn: 'Return',
+    xlsxDuration: 'Duration',
+    xlsxStatus: 'Status',
+    xlsxReason: 'Reason',
+    xlsxReservations: 'Reservations',
+    xlsxTotalQuantity: 'Total quantity',
+    xlsxNoData: 'No data',
+    xlsxNoReservations: 'No reservations',
+    xlsxSheetReceipt: 'Receipt',
+    xlsxSheetMostRented: 'Most rented items',
+    xlsxSheetByUser: 'Rentals by user',
+    xlsxFileReceipt: 'Receipt_{code}.xlsx',
+    xlsxFileMostRented: 'Most_Rented_Items_USFQ.xlsx',
+    xlsxFileByUser: 'Rentals_By_User_USFQ.xlsx',
   },
 } as const;
 
@@ -536,3 +646,153 @@ export function getPublicAvailabilityLabel(
   return status === 'disponible' ? 'disponible' : 'no_disponible';
 }
 
+
+// ---------------------------------------------------------------------------------------------------------
+// Categorías de la base de datos (v_catalogo.category): vienen en español y no están fijas.
+// ---------------------------------------------------------------------------------------------------------
+
+/** Clave de comparación: sin tildes, en minúsculas, sin signos y con un solo espacio entre palabras. */
+function claveCategoria(nombre: string): string {
+  return nombre
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' y ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/** Nombre en inglés de cada categoría conocida, por su clave normalizada. */
+const CATEGORIAS_EN: Record<string, string> = {
+  todos: 'All',
+  todas: 'All',
+  'accesorios de camara': 'Camera Accessories',
+  'accesorios de video': 'Video Accessories',
+  camaras: 'Cameras',
+  camara: 'Camera',
+  default: 'General',
+  general: 'General',
+  equipos: 'Equipment',
+  foto: 'Photography',
+  fotografia: 'Photography',
+  'grabadoras y mezcladoras': 'Recorders & Mixers',
+  grip: 'Grip',
+  interactividad: 'Interactivity',
+  'luces y accesorios': 'Lighting & Accessories',
+  mojo: 'MOJO',
+  'medios interactivos': 'Interactive Media',
+  'microfonos y accesorios': 'Microphones & Accessories',
+  'microfonia y accesorios': 'Microphones & Accessories',
+  'optica y grip': 'Optics & Grip',
+  optica: 'Optics',
+  sonido: 'Sound',
+  audio: 'Audio',
+  espacios: 'Spaces',
+  estudios: 'Studios',
+  kits: 'Kits',
+  tripodes: 'Tripods',
+  'salas de proyeccion': 'Projection Rooms',
+  maquina: 'Machine',
+  maquinas: 'Machines',
+};
+
+/** Prefijos con un nombre propio detrás («Sala MS-204» → «Room MS-204»). */
+const PREFIJOS_EN: [RegExp, string][] = [
+  [/^sala\s+/i, 'Room '],
+  [/^estudio\s+/i, 'Studio '],
+  [/^laboratorio\s+/i, 'Lab '],
+  [/^aula\s+/i, 'Classroom '],
+];
+
+/**
+ * Nombre visible de una categoría de la base de datos. El valor original sigue siendo la clave del filtro;
+ * esto solo cambia lo que se lee. Una categoría nueva que no esté en el diccionario se muestra tal cual,
+ * sin espacios de más, en los dos idiomas.
+ */
+export function traducirCategoria(nombreCategoria: string | null | undefined, lang: Language): string {
+  const limpio = (nombreCategoria ?? '').replace(/\s+/g, ' ').trim();
+  if (!limpio || lang === 'es') return limpio;
+  const directo = CATEGORIAS_EN[claveCategoria(limpio)];
+  if (directo) return directo;
+  for (const [patron, prefijo] of PREFIJOS_EN) {
+    if (patron.test(limpio)) return prefijo + limpio.replace(patron, '');
+  }
+  return limpio;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Motivo de bloqueo (profiles.block_reason): texto guardado en la base; el servidor lo escribe «es / en».
+// ---------------------------------------------------------------------------------------------------------
+
+/** Motivo del bloqueo manual que guarda el panel del admin (en los dos idiomas, como los del servidor). */
+export const MOTIVO_BLOQUEO_MANUAL =
+  'Bloqueo manual del administrador (14 días) / Manual administrator block (14 days)';
+
+const MOTIVOS_BLOQUEO_EN: Record<string, string> = {
+  // Bloqueos manuales guardados antes de que el motivo se escribiera en los dos idiomas
+  'bloqueo manual del administrador 14 dias': 'Manual administrator block (14 days)',
+};
+
+/** Muestra la mitad del motivo que corresponde al idioma; un motivo desconocido se muestra tal cual. */
+export function traducirMotivoBloqueo(motivo: string | null | undefined, lang: Language): string {
+  const texto = (motivo ?? '').trim();
+  if (!texto) return '';
+  const partes = texto.split(' / ');
+  if (partes.length === 2) return (lang === 'en' ? partes[1] : partes[0]).trim();
+  if (lang === 'en') return MOTIVOS_BLOQUEO_EN[claveCategoria(texto)] ?? texto;
+  return texto;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Mensajes de error: se guardan sin traducir y se traducen al mostrarlos, así cambian si cambia el idioma.
+// ---------------------------------------------------------------------------------------------------------
+
+type Textos = (typeof translations)['es'];
+/** Claves de translations cuyo valor es un texto simple (no listas ni diccionarios). */
+export type ClaveTexto = { [K in keyof Textos]: Textos[K] extends string ? K : never }[keyof Textos];
+
+/** Error de la propia app: lleva la clave del texto, no el texto, para mostrarse en el idioma activo. */
+export class ErrorTraducible extends Error {
+  constructor(
+    public clave: ClaveTexto,
+    public vars: Record<string, string | number> = {}
+  ) {
+    super(clave);
+    this.name = 'ErrorTraducible';
+  }
+}
+
+/** Mensajes en inglés de Supabase y del navegador que la app sabe traducir. */
+const ERRORES_CONOCIDOS: [RegExp, ClaveTexto][] = [
+  [/failed to fetch|networkerror|network request failed|load failed|fetch failed/i, 'errorNetwork'],
+  [/invalid login credentials/i, 'loginErrorInvalid'],
+  [/email not confirmed/i, 'loginErrorNotConfirmed'],
+  [/jwt expired|invalid jwt|refresh token|session.*(missing|expired|not found)/i, 'errorSession'],
+  [/rate limit|too many requests/i, 'errorRateLimit'],
+];
+
+/**
+ * Texto de un error en el idioma activo. `respaldo` es lo que se muestra si el error no se reconoce
+ * (por ejemplo, un error de la base de datos en inglés): mejor un mensaje claro que uno técnico en otro idioma.
+ */
+export function mensajeError(err: unknown, lang: Language, respaldo: ClaveTexto = 'errorGeneric'): string {
+  if (err === null || err === undefined || err === '') return '';
+  const t = translations[lang];
+  if (err instanceof ErrorTraducible) return formatT(t[err.clave], err.vars);
+
+  const posible = err as { name?: string; message?: unknown; messageEn?: unknown };
+  const mensaje = typeof err === 'string' ? err : typeof posible.message === 'string' ? posible.message : '';
+
+  const conocido = ERRORES_CONOCIDOS.find(([patron]) => patron.test(mensaje));
+  if (conocido) return t[conocido[1]];
+
+  // ApiError: el servidor responde en los dos idiomas (error / error_en)
+  if (posible.name === 'ApiError' && mensaje && !/^Error \d{3}$/.test(mensaje)) {
+    return lang === 'en' && typeof posible.messageEn === 'string' && posible.messageEn
+      ? posible.messageEn
+      : mensaje;
+  }
+
+  if (mensaje) console.warn('[i18n] Error sin traducción:', mensaje);
+  return t[respaldo];
+}

@@ -5,6 +5,9 @@
     --color-enlace: #c41b1e;
     --color-texto: #231f20;
     --color-texto-secundario: #5c5f62;
+    /* Texto de un BotonVidrio deshabilitado: un paso más oscuro que el secundario, porque el sombreado
+       del vidrio tintado oscurece el gris de fondo (≥ 5,3:1 en el píxel más oscuro medido) */
+    --texto-deshabilitado: #4a4c4f;
     /* Fondo de la página: el marfil del fondo fluido (se ve antes de que cargue el shader y sin WebGL) */
     --color-fondo: var(--fondo-marfil);
     --color-superficie: #ffffff;

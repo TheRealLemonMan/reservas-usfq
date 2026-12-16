@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { AlertCircle, Star } from 'lucide-react';
-import { translations } from '../i18n/translations';
+import { mensajeError, translations } from '../i18n/translations';
 import { api } from '../lib/api.js';
 import type { Language } from '../types';
+import { BotonVidrio } from './BotonVidrio';
 import { Dialogo } from './Dialogo';
 
 interface RatingModalProps {
@@ -28,11 +29,11 @@ export function RatingModal({
   const [score, setScore] = useState(5);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState<unknown>(null);
 
   async function handleSubmit(e: FormEvent, cerrar: (despues?: () => void) => void) {
     e.preventDefault();
-    setErrorMsg('');
+    setErrorMsg(null);
     setLoading(true);
     try {
       await api.post('/api/ratings', {
@@ -44,7 +45,7 @@ export function RatingModal({
       // Sale con su animación y luego avisa al padre
       cerrar(onSubmitted);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg(err);
     } finally {
       setLoading(false);
     }
@@ -62,10 +63,10 @@ export function RatingModal({
             {subjectLabel ? ` · ${subjectLabel}` : ''}
           </p>
 
-          {errorMsg && (
+          {Boolean(errorMsg) && (
             <div className="banner banner-error" role="alert">
               <AlertCircle size={18} aria-hidden="true" />
-              <span>{errorMsg}</span>
+              <span>{mensajeError(errorMsg, lang)}</span>
             </div>
           )}
 
@@ -74,17 +75,18 @@ export function RatingModal({
               <span className="field-label">{t.ratingScoreLabel}</span>
               <div className="row-wrap" role="radiogroup" aria-label={t.ratingScoreLabel}>
                 {[1, 2, 3, 4, 5].map((value) => (
-                  <button
+                  // La nota elegida lleva el anillo negro: el único primario del diálogo es «Enviar»
+                  <BotonVidrio
                     key={value}
-                    type="button"
+                    tamano="compacto"
                     role="radio"
                     aria-checked={score === value}
-                    className={`btn btn-sm ${score === value ? 'btn-primary' : 'btn-secondary'}`}
+                    activo={score === value}
+                    icono={<Star size={16} aria-hidden="true" fill={value <= score ? 'currentColor' : 'none'} />}
                     onClick={() => setScore(value)}
                   >
-                    <Star size={16} aria-hidden="true" fill={value <= score ? 'currentColor' : 'none'} />
-                    <span>{value}</span>
-                  </button>
+                    {value}
+                  </BotonVidrio>
                 ))}
               </div>
             </div>
@@ -103,12 +105,10 @@ export function RatingModal({
             </div>
 
             <div className="row-between">
-              <button type="button" className="btn btn-secondary" onClick={() => cerrar()}>
-                {t.cancel}
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={loading}>
+              <BotonVidrio onClick={() => cerrar()}>{t.cancel}</BotonVidrio>
+              <BotonVidrio type="submit" variante="primario" disabled={loading}>
                 {loading ? t.sending : t.ratingSubmit}
-              </button>
+              </BotonVidrio>
             </div>
           </form>
         </>

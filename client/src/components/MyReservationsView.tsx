@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { AlertCircle, Star } from 'lucide-react';
-import { formatT, translations } from '../i18n/translations';
+import { formatT, mensajeError, translations } from '../i18n/translations';
 import { api } from '../lib/api.js';
 import { formatRangeDisplay } from '../lib/dateFormat';
 import type { Language, RatingItem, Reservation, ReservationStatus } from '../types';
+import { BotonVidrio } from './BotonVidrio';
 import { BotonCopiar } from './CopyButton';
 import { BotonMantener } from './HoldButton';
 import { RatingModal } from './RatingModal';
@@ -32,14 +33,15 @@ export function MyReservationsView({
   onRefresh,
 }: MyReservationsViewProps) {
   const t = translations[lang];
-  const [actionError, setActionError] = useState('');
+  // Sin traducir: se traduce al mostrarlo, así sigue el cambio de idioma
+  const [actionError, setActionError] = useState<unknown>(null);
   // Estado confirmado por el servidor que la lista aún no trae: la tarjeta cambia sin esperar la recarga
   const [estadosLocales, setEstadosLocales] = useState<Record<string, ReservationStatus>>({});
   const [ratingTarget, setRatingTarget] = useState<Reservation | null>(null);
 
   /** Mantener para cancelar: el gesto mismo es la confirmación (sin diálogo). Devuelve si salió bien. */
   async function cancelar(res: Reservation) {
-    setActionError('');
+    setActionError(null);
     try {
       await api.patch(`/api/reservations/${res.id}/cancel`, {});
       // 200 OK: «✓ Cancelado» un instante y la tarjeta pasa a «Cancelada»; la lista se refresca por detrás
@@ -49,7 +51,7 @@ export function MyReservationsView({
       }, VER_CONFIRMACION_MS);
       return true;
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
+      setActionError(err);
       return false;
     }
   }
@@ -68,10 +70,10 @@ export function MyReservationsView({
     <div className="stack-md">
       <h2 className="sobre-fondo">{t.myReservationsTitle}</h2>
 
-      {(errorMsg || actionError) && (
+      {(errorMsg || Boolean(actionError)) && (
         <div className="banner banner-error" role="alert">
           <AlertCircle size={18} aria-hidden="true" />
-          <span>{errorMsg || actionError}</span>
+          <span>{errorMsg || mensajeError(actionError, lang)}</span>
         </div>
       )}
 
@@ -129,7 +131,7 @@ export function MyReservationsView({
                         ri.stock_items?.name ||
                         ri.kits?.name ||
                         ri.spaces?.name ||
-                        ri.item_type;
+                        t.itemTypes[ri.item_type];
                       return (
                         <li key={ri.id}>
                           {itemName} × {ri.quantity}
@@ -141,7 +143,7 @@ export function MyReservationsView({
 
                 {res.reason_note && (
                   <p className="helper-text">
-                    {lang === 'es' ? 'Motivo:' : 'Reason:'} {res.reason_note}
+                    {t.reasonPrefix} {res.reason_note}
                   </p>
                 )}
 
@@ -165,14 +167,14 @@ export function MyReservationsView({
                   )}
 
                   {canRate && (
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
+                    // Secundario: hay uno por reserva y la pantalla no puede tener varios primarios
+                    <BotonVidrio
+                      tamano="compacto"
+                      icono={<Star size={16} aria-hidden="true" />}
                       onClick={() => setRatingTarget(res)}
                     >
-                      <Star size={16} aria-hidden="true" />
-                      <span>{t.rateServiceBtn}</span>
-                    </button>
+                      {t.rateServiceBtn}
+                    </BotonVidrio>
                   )}
 
                   {myRating && (

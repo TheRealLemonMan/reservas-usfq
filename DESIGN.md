@@ -24,7 +24,7 @@ Reservar un equipo o un espacio debe sentirse como pedir algo en una tienda en l
 ## Principios
 
 1. **Explorar primero, horario en el carrito:** el usuario entra directo al catálogo y agrega lo que necesita; la fecha, la hora y la duración se eligen dentro del carrito, donde se valida la disponibilidad de todo junto. *(Reemplaza la regla «la fecha primero» de D2 por decisión del equipo, diciembre 2026.)*
-2. **Un solo botón primario por pantalla,** en rojo. Las acciones que se repiten en una lista (por ejemplo «Aprobar» en la bandeja) usan el botón oscuro.
+2. **Un solo botón primario por pantalla o diálogo,** en rojo. La excepción son las tarjetas de solicitud del administrador: cada una es una decisión aparte y lleva su «Aprobar», «Registrar retiro» o «Registrar devolución» en primario. Las acciones que se repiten en una lista del estudiante («Calificar servicio») van en secundario.
 3. **Cada estado tiene su mensaje y su icono:** nunca se comunica solo con color.
 4. **Cada error dice qué pasó y cómo arreglarlo,** sin culpar al usuario.
 5. **Menos pasos:** si algo puede asumirse (fecha ya elegida, nota opcional, unidad automática), no se pregunta. Elegir unidad y cantidad se hace en el detalle del ítem; no hay un segundo diálogo encima.
@@ -38,8 +38,9 @@ Usa solo estas variables. No escribas colores directamente en los componentes. E
 | `--color-primario` | `#E11B22` | Rojo USFQ | Barra superior, botón primario, borde de la selección activa de día y hora, paso actual del seguimiento, contador de la bandeja del admin |
 | `--color-primario-hover` | `#B3151B` | Rojo oscuro | Estado hover y presionado del botón primario |
 | `--color-enlace` | `#C41B1E` | Rojo enlace | Enlaces y texto rojo sobre blanco o gris claro |
-| `--color-texto` | `#231F20` | Negro USFQ | Texto principal, botón oscuro, chip de filtro activo, pasos ya cumplidos, base de las sombras |
+| `--color-texto` | `#231F20` | Negro USFQ | Texto principal, anillo del botón elegido, chip de filtro activo, pasos ya cumplidos, base de las sombras |
 | `--color-texto-secundario` | `#5C5F62` | Gris tinta | Segunda parte de los titulares en dos tonos, ayudas, fechas, etiquetas menores |
+| `--texto-deshabilitado` | `#4A4C4F` | Gris de botón deshabilitado | Texto de un `BotonVidrio` deshabilitado: el sombreado del vidrio oscurece el gris de fondo y `#5C5F62` bajaba a 4,19:1; con este, ≥ 5,6:1 |
 | `--color-fondo` | `var(--fondo-marfil)` (`#FFF5ED`) | Marfil cálido | Base de la página (la pinta el `html` mientras llega el fondo fluido) |
 | `--fondo-marfil` / `--fondo-rojo` / `--fondo-coral` | `#FFF5ED` / `#FF3526` / `#FF4D54` | Marfil y rojo coral | Solo los tres colores del fondo fluido (`FondoShaderUSFQ`); nunca en texto ni controles |
 | `--texto-sobre-fondo` / `--texto-sobre-fondo-secundario` | `var(--color-texto)` / `#3D393A` | Tinta sobre fondo | Texto suelto directamente sobre el fondo fluido, siempre con `--halo-texto-fondo`. El segundo tono es más oscuro que el Gris tinta porque `#5C5F62` no llega a 4,5:1 sobre una cresta roja |
@@ -119,7 +120,7 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 | Desenfoque del fondo | `--vidrio-desenfoque` | `blur(16px) saturate(180%)` |
 | Borde de luz | `--vidrio-borde` + `--vidrio-brillo` | Borde blanco al 72 % y una línea blanca de 1 px arriba (y una sombra negra de 1 px abajo) |
 | Sombra | `--sombra-vidrio` | `= --sombra-elevada`: Negro USFQ al 4 % y al 6 %, desplazada hacia abajo y difusa |
-| Vidrio sobre rojo | `--vidrio-hundido` | Negro USFQ al 16 %: botones de la barra superior |
+| Vidrio sobre rojo | `--vidrio-hundido` | Negro USFQ al 16 % (ya no lo usan los botones de la barra superior, que son `BotonVidrio`) |
 
 **Fondo: tres capas fijas detrás de toda la aplicación, login incluido** (`pointer-events: none`, `aria-hidden`):
 
@@ -187,7 +188,7 @@ Vidrio real dibujado en la GPU con la librería [`bilalgursen/liquid-glass`](htt
 |---|---|---|
 | Tarjeta de producto | `TarjetaVidrio` (`components/TarjetaVidrio.tsx`, sobre `GlassLayer`; `.tarjeta-vidrio`) | Tarjetas de la tienda (estanterías y rejilla), **en vivo** |
 | Tarjeta del login | `GlassCard live tint={0.88}` (al 85 % el enlace rojo quedaba en 4,48:1) | Login |
-| Botón principal | `GlassButton material="tinted"` (`.boton-vidrio-primario`) | «Iniciar sesión», «Enviar enlace de recuperación» y «Agregar al carrito». El vidrio toma el Rojo USFQ del botón como color |
+| Botones | `BotonVidrio` (`components/BotonVidrio.tsx`, sobre `GlassButton material="tinted"`; `.boton-vidrio`) | Todos los botones de la app (ver «Botones»). El vidrio toma como color el fondo CSS del botón: Rojo USFQ, blanco translúcido o rojo de error |
 | Buscador | `GlassInput tint={0.88}` (`.buscador-vidrio`) | Catálogo |
 | Deslizar para confirmar | `GlassSlideToConfirm` (`.deslizador-vidrio`) | Carrito: única acción principal |
 
@@ -231,6 +232,8 @@ Vidrio real dibujado en la GPU con la librería [`bilalgursen/liquid-glass`](htt
   | Celular con la CPU 4 veces más lenta, con scroll | 39 |
   | Movimiento reducido | 144; el fluido queda quieto |
 
+  Con todos los botones en `BotonVidrio` (diciembre 2026), medianas de 5 pasadas de scroll del catálogo frente al build anterior: 76 frente a 78 FPS en escritorio, 123 frente a 120 en el celular y 28 frente a 32 con la CPU 4 veces más lenta (variación entre pasadas de ±10). El inventario del administrador (~970 equipos) queda en 144 FPS en reposo y 143 con scroll; con la CPU 4 veces más lenta, 110 en reposo y 81 con scroll (antes 144 y 43), y abre en 330 ms (antes 630).
+
   2 contextos WebGL2 (motor del vidrio + three.js), 0 pérdidas, 0 errores de consola, ninguna petición externa del shader. El scroll con la CPU 4 veces más lenta ya estaba por debajo de 60 sin el fondo fluido (lo marcan las 150 tarjetas de vidrio).
 
 ## Tokens en CSS
@@ -245,6 +248,7 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --color-enlace: #c41b1e;
   --color-texto: #231f20;
   --color-texto-secundario: #5c5f62;
+  --texto-deshabilitado: #4a4c4f;
   --color-fondo: var(--fondo-marfil);
   --color-superficie: #ffffff;
   --color-borde: #d9dadb;
@@ -393,19 +397,29 @@ Todos usan solo variables. Toda lista, formulario o acción tiene los cuatro est
 
 ### Botones
 
-| Tipo | Aspecto | Uso |
-|---|---|---|
-| Primario | Fondo `--color-primario`, texto blanco, borde de luz arriba y sombra roja suave debajo | Una sola acción principal por pantalla: «Agregar al carrito» en el detalle, «Iniciar sesión». Es un `GlassButton` tintado (Liquid Glass): el vidrio toma el Rojo USFQ como color, con anillo de foco de 3 px. En el carrito la acción principal es el deslizador «Desliza para confirmar reserva» (`GlassSlideToConfirm`) |
-| Oscuro | Fondo `--color-texto`, texto blanco | La acción que se repite en cada fila de una lista: «Aprobar» en la bandeja del admin |
-| Secundario | Vidrio (`--vidrio-denso` con desenfoque y borde de luz), borde `--color-borde-campo` 1 px (`--color-texto` y blanco sólido al hover), texto `--color-texto` | «Agregar» en los mosaicos, «Modificar», «Descargar Excel», «Cambiar fecha» |
-| Peligro | Fondo `--estado-error`, texto blanco | Confirmar cancelar reserva, bloquear o dar de baja; siempre dentro de una confirmación |
-| Texto | Sin borde, texto `--color-enlace` subrayado en reposo (también en pantallas táctiles) | «Cambiar horario», «Quitar», «¿Olvidaste tu contraseña?». Las destructivas («Rechazar», «Cancelar») van en `--estado-error` |
+Todos los botones son **`<BotonVidrio />`** (`components/BotonVidrio.tsx`): el mismo `GlassButton` de Liquid Glass del botón «Iniciar sesión», con su bisel especular, su luz que sigue al puntero y sus resortes (se hincha al pasar, crece al presionar y, si se arrastra, lo sigue estirado como gel y vuelve). Todos comparten el único contexto WebGL2 del motor.
 
-- Forma de pastilla (`--radio-pastilla`), texto 16 px 600, altura mínima 44 px, relleno lateral 22 px (16 px en la versión pequeña, que mantiene los 44 px de alto).
-- Al presionar se reducen al 97 % en 120 ms.
-- Hover: primario pasa a `--color-primario-hover`. Foco: anillo de 3 px `--color-foco` con separación de 2 px.
-- **Cargando:** el botón queda deshabilitado, muestra un indicador y cambia el texto a «Enviando…». No cambia de tamaño.
-- **Deshabilitado:** fondo `--estado-neutro-fondo`, texto `--color-texto-secundario`, con la razón escrita al lado.
+| Variante | Prop | Aspecto | Uso |
+|---|---|---|---|
+| Primario | `variante="primario"` | Vidrio tintado en `--color-primario`, texto blanco (≥ 5,17:1 medido en el peor píxel) | La acción principal de la pantalla o del diálogo: «Iniciar sesión», «Agregar al carrito», «Tu reserva» (barra del carrito en el celular), «Nueva reserva», «Enviar calificación», «Crear usuario», «Ítems más rentados (.xlsx)»; en el administrador, «Aprobar», «Registrar retiro» y «Registrar devolución» en cada tarjeta. En el carrito la acción principal es el deslizador (`GlassSlideToConfirm`) |
+| Secundario | `variante="secundario"` (por defecto) | Vidrio tintado en blanco translúcido (`--vidrio-denso`), arista `--color-borde-campo`, texto `--color-texto` (≥ 12:1) | Todo lo demás: pestañas de la subnavegación, botones de la barra superior, «Cerrar», «Cancelar», «Volver», «Quitar», «Rechazar», «Modificar ítems», «Guardar cambios», «Mis reservas» del encabezado, − / + del stepper, flechas de los estantes, exportaciones secundarias |
+| Peligro | `variante="peligro"` | Vidrio tintado en `--estado-error`, texto blanco (6,5:1) | «Cancelar» del administrador sobre una reserva aprobada, «Bloquear 14 días» y su confirmación. Nunca el rojo de marca |
+
+| Modificador | Prop | Efecto |
+|---|---|---|
+| Compacto | `tamano="compacto"` | Texto de 14 px y 16 px de relleno lateral (22 px el normal); sigue midiendo 44 px de alto. Filas de tablas y tarjetas |
+| Solo ícono | `soloIcono` | Círculo de 44 × 44 px con el nombre en `aria-label`; la insignia numérica (notificaciones, bolsa) va en la esquina |
+| Ancho completo | `anchoCompleto` | Botones de formulario del login y «Agregar al carrito» |
+| Elegido | `activo` | Anillo interior de 2 px `--color-texto` y negrita: pestaña actual (con `aria-current="page"`) y nota elegida en la calificación (con `aria-checked`) |
+
+- **Por qué todos son tintados:** el vidrio transparente (`material="clear"`) refracta la página y para eso pinta el DOM que tiene detrás en cada cuadro en que se mueve; con decenas de botones el scroll cayó a 11–16 FPS. El tintado no copia la página: se ve igual de vidrio (bisel, luz y resortes) y no cuesta al desplazarse.
+- **Listas largas:** cada vidrio trae su `IntersectionObserver` y, con el fondo animado, el navegador los recalcula todos en cada cuadro (~970 en el inventario: 1 s de cada 2 con la CPU ×4). El inventario agrupa las filas en bloques de 20 (`BloqueVidrio`, `.bloque-vidrio` con `content-visibility: auto`): un bloque fuera de pantalla no se pinta y sus botones se dibujan planos con las mismas clases (nadie los ve); al entrar en pantalla montan el vidrio. Quedan unos 20–40 vidrios vivos.
+- Forma de pastilla (`--radio-pastilla`), texto 16 px 600 (14 px el compacto), altura mínima 44 px.
+- **Hover y presión:** los da el resorte del vidrio, no un cambio de color: el texto conserva su contraste en reposo y al pasar (medido ≥ 5,17:1). Con `prefers-reduced-motion` los resortes quedan quietos en su destino.
+- **Foco:** `outline` de 3 px `--color-foco` con separación de 2 px (blanco en la barra roja). Va en `outline` porque el vidrio borra la sombra del botón.
+- **Cargando:** el botón queda deshabilitado y el texto cambia a «Enviando…» letra por letra (`GlassSwap`). Una acción que devuelve una promesa deja el botón pendiente hasta que termina.
+- **Deshabilitado:** sin bajar la opacidad. El primario y el de peligro pasan a vidrio gris (`--estado-neutro-fondo`) con texto `--texto-deshabilitado` (≥ 5,6:1); el secundario conserva el blanco con ese mismo texto.
+- **No son `BotonVidrio`** (son controles con otra forma o gesto, no botones de acción): las tarjetas de la tienda y las cajas de categoría (abren o filtran), la «×» dentro del buscador, las filas de unidad del detalle (opciones de un grupo de radio), el control segmentado de la duración, los enlaces del pie, «Mantén para cancelar/rechazar/quitar» (`BotonMantener`), la píldora de copia (`BotonCopiar`) y el deslizador de confirmar.
 
 ### Píldora óptica (Optical Pill)
 
@@ -422,7 +436,7 @@ Cápsulas táctiles (`--radio-pastilla`) con profundidad de vidrio óptico, solo
 
 Las cinco microinteracciones:
 
-1. **Stepper de cantidad** (detalle del ítem, `.stepper-optico`): píldora oscura de tres cámaras `−` | `2 · 5 disp.` | `+`, botones de 44 px. Al pulsar, el botón da un micro-empujón de ±3 px en la dirección del cambio y vuelve con resorte (240 ms), y un «+1» / «−1» sube desde él y se desvanece en 380 ms. «Agregar al carrito» muestra **«✓ Agregado»** con micro-burbujas durante 220 ms y luego despega el vuelo parabólico hacia la bolsa.
+1. **Stepper de cantidad** (detalle del ítem, `.stepper-optico`): tres cámaras `−` | `2 · 5 disp.` | `+`; los extremos son `BotonVidrio` secundarios de solo ícono (44 px) y la cifra va en tinta sobre el diálogo. Al pulsar, el botón da un micro-empujón de ±3 px en la dirección del cambio y vuelve con resorte (240 ms), y un «+1» / «−1» sube desde él y se desvanece en 380 ms. «Agregar al carrito» muestra **«✓ Agregado»** con micro-burbujas durante 220 ms y luego despega el vuelo parabólico hacia la bolsa.
 2. **Buscador** (catálogo, `GlassInput` de Liquid Glass, 48 px): sin burbuja ni conteo flotante, el número de resultados vive en el titular de la rejilla. Solo cuando hay texto escrito (`busqueda.trim().length > 0`) aparece dentro del campo, a la derecha, una «×» en gris secundario con 44 px de área táctil que borra solo el texto y devuelve el foco al campo: la categoría elegida se mantiene. El anillo de foco de 3 px rodea todo el campo redondo.
 3. **Deslizar para confirmar** (`GlassSlideToConfirm` de Liquid Glass, carrito): sustituye al botón «Confirmar reserva» y es la única acción principal del carrito. Carril de 48 px con un tirador de vidrio que sigue al dedo o al ratón; al completar, se llena de Rojo USFQ (`RELLENO_DESLIZADOR` en `lib/clasesVidrio.ts`) mientras se envía («Enviando…») y termina con «Reserva enviada»; si el envío falla muestra «No se envió. Desliza para reintentar.» en `--estado-error`. Mientras no hay horario válido, se consulta la disponibilidad o hay conflictos, queda deshabilitado en su sitio: se atenúan el carril y el tirador, la instrucción sigue legible (6,1:1). Teclado: mantener Enter o Espacio, o pulsar Fin. Tras enviar, el carrito muestra solo el aviso de éxito.
 4. **Mantener presionado** (`BotonMantener`): para acciones destructivas: cancelar una reserva (Mis reservas, sin diálogo: el gesto es la confirmación), rechazar y cancelar en los diálogos del administrador y quitar un contacto de Seguridad. Una onda en Rojo USFQ avanza de izquierda a derecha durante 1,1 s en `linear` (representa tiempo) con el porcentaje escrito; es una copia del botón recortada con `clip-path`, así el texto blanco sobre rojo mantiene 4,8:1 en cualquier punto. En los últimos 300 ms tiembla ±1 px. Si se suelta antes, retrocede con resorte; al 100 % ejecuta la acción, muestra «✓ Cancelado», «✓ Rechazado» o «✓ Quitado» con micro-burbujas, y luego se actualiza la vista: en Mis reservas, tras 350 ms la tarjeta pasa a «Cancelada» sin recargar (la lista se refresca por detrás, sin esqueletos); en el administrador, el diálogo o la fila se cierran 0,7 s después. Si la acción falla, vuelve a reposo y el error se muestra en el banner. Teclado: mantener Enter o Espacio.
@@ -469,19 +483,19 @@ Tarjeta de **Liquid Glass en vivo** (`TarjetaVidrio`, `.tarjeta-vidrio`: lente W
 
 ### Detalle del ítem (diálogo)
 
-Diálogo de vidrio (`--vidrio-denso`, `blur(16px) saturate(180%)`), de 560 px de ancho y hoja que sube desde abajo en el celular. Se cierra con el botón redondo de 44 px arriba a la derecha, con Escape o tocando fuera.
+Diálogo de vidrio (`--vidrio-denso`, `blur(16px) saturate(180%)`), de 560 px de ancho y hoja que sube desde abajo en el celular. Se cierra con el botón de vidrio redondo de 44 px arriba a la derecha, con Escape o tocando fuera.
 
 - **Foto grande** en panel blanco 16:10 de borde a borde; debajo, categoría, nombre, pastilla de disponibilidad con «n de m disponibles», descripción técnica y, si aplica, la nota de mantenimiento en `--estado-aviso` (D15).
 - **Ítem numerado (D16): «Elige el número de dispositivo»**, una fila por unidad (nombre y S/N). La elegida lleva borde `--estado-ok`, fondo `--estado-ok-fondo` y un check; las ocupadas o en el carrito, deshabilitadas con «No disponible».
-- **Ítem con stock: «Cantidad»** con el stepper de la píldora óptica (− | cantidad · disponible | +, botones de 44 px), entre 1 y las unidades libres. La unidad se asigna automáticamente.
+- **Ítem con stock: «Cantidad»** con el stepper (− | cantidad · disponible | +, botones de vidrio de 44 px), entre 1 y las unidades libres. La unidad se asigna automáticamente.
 - **Kits:** la línea «Incluye: 2× …».
 - **Un solo botón primario rojo, «Agregar al carrito»**, pegado abajo del diálogo para que no se pierda al desplazarse. Al pulsarlo muestra «✓ Agregado» 220 ms y luego despega el vuelo a la bolsa. Si el usuario no puede reservar (espacio y no es profesor, o perfil bloqueado) el botón se reemplaza por la pastilla con el motivo.
 
 ### Barra superior y login
 
-- **Barra superior** en `--color-primario` sólido, con un borde de luz arriba y una sombra roja suave debajo, texto blanco. Sus botones (notificaciones, bolsa del carrito, idioma, cerrar sesión) son pastillas de vidrio hundido (`--vidrio-hundido`, borde blanco al 34 %), y su anillo de foco es blanco. Contenido: el **logotipo oficial** (ver «Logotipos»), la bolsa del carrito (solo estudiantes y profesores) junto a las notificaciones, con su insignia numérica, y el avatar con iniciales sobre negro. Sin subtítulo.
-- **Login** en una tarjeta de Liquid Glass (`GlassCard live`, porque las partículas se mueven detrás; `--radio-tienda`, 480 px de ancho) centrada sobre la luz ambiental: titular en dos tonos «**Reservas USFQ.** El equipo y espacios de COCOA para tus proyectos.» (`--texto-login`, 600), «Inicia sesión con tu cuenta institucional», campos de 44 px con anillo de foco de 3 px, botón primario de vidrio (`GlassButton` tintado) de ancho completo y el enlace «¿Olvidaste tu contraseña?». El acceso es con correo institucional y contraseña (no hay código de un solo uso). No hay registro abierto (D18).
-- **Subnavegación** (Catálogo, Mis reservas): franja de vidrio bajo la barra roja; la pestaña actual en `--color-enlace` con subrayado de 3 px `--color-primario`.
+- **Barra superior** en `--color-primario` sólido, con un borde de luz arriba y una sombra roja suave debajo, texto blanco. Sus botones (notificaciones, bolsa del carrito, idioma, cerrar sesión) son `BotonVidrio` secundarios: vidrio blanco con texto Negro USFQ, y su anillo de foco es blanco. En el celular (< 640 px) el logotipo ocupa la primera fila y las acciones caben en **una sola fila** debajo: notificaciones, bolsa, idioma («EN»/«ES») y salir son círculos de 44 px (salir conserva su nombre en `aria-label`) y el chip de rol toma el resto y recorta el nombre con puntos suspensivos. Contenido: el **logotipo oficial** (ver «Logotipos»), la bolsa del carrito (solo estudiantes y profesores) junto a las notificaciones, con su insignia numérica, y el avatar con iniciales sobre negro. Sin subtítulo.
+- **Login** en una tarjeta de Liquid Glass (`GlassCard live`, porque las partículas se mueven detrás; `--radio-tienda`, 480 px de ancho) centrada sobre la luz ambiental: titular en dos tonos «**Reservas USFQ.** El equipo y espacios de COCOA para tus proyectos.» (`--texto-login`, 600), «Inicia sesión con tu cuenta institucional», campos de 44 px con anillo de foco de 3 px, botón primario de vidrio (`BotonVidrio variante="primario"`) de ancho completo y, debajo, «¿Olvidaste tu contraseña?» como `BotonVidrio` secundario de ancho completo. El acceso es con correo institucional y contraseña (no hay código de un solo uso). No hay registro abierto (D18).
+- **Subnavegación** (Catálogo, Mis reservas; en el administrador sus cinco pestañas): franja de vidrio bajo la barra roja con una pastilla `BotonVidrio` secundaria por pestaña; la actual lleva el anillo Negro USFQ y negrita (`activo`, `aria-current="page"`). En el celular la franja se desplaza en horizontal.
 
 ### Logotipos
 
@@ -569,9 +583,9 @@ Pastilla con icono + texto, 14 px 600, fondo y texto de la tabla de estados. Nun
 ### Panel del administrador
 
 - Barra superior roja (sin bolsa de carrito). **Encabezado editorial en dos tonos**, el mismo de la tienda: «**Administración.** Gestión de inventario, solicitudes y préstamos.» y, a la derecha, «Solicitudes en revisión» con la cifra real y «3 solicitudes esperan tu revisión.».
-- Las pestañas de la subnavegación y todos los botones se reducen al 97 % en 120 ms al presionar (`--duracion-presion`, `--escala-presion`). Los diálogos de rechazar, confirmar cancelación, bloquear y calificar usan `Dialogo`: entran con su velo, salen en 160 ms (también al confirmar) y se cierran con Escape o tocando fuera. Rechazar y cancelar se confirman con «Mantén para rechazar» / «Mantén para cancelar», y quitar un contacto de Seguridad con «Mantén para quitar»; el correo de cada estudiante es una píldora de copia líquida.
+- Las pestañas de la subnavegación y todos los botones son `BotonVidrio`: responden con el resorte del vidrio al pasar y al presionar. Los diálogos de rechazar, confirmar cancelación, bloquear y calificar usan `Dialogo`: entran con su velo, salen en 160 ms (también al confirmar) y se cierran con Escape o tocando fuera. Rechazar y cancelar se confirman con «Mantén para rechazar» / «Mantén para cancelar», y quitar un contacto de Seguridad con «Mantén para quitar»; el correo de cada estudiante es una píldora de copia líquida.
 - **Pestañas segmentadas:** Bandeja (con contador rojo de solicitudes en revisión), Entregas, Inventario, Usuarios y Reportes.
-- **Bandeja:** cada solicitud es un mosaico en tres columnas: persona (avatar, nombre y correo), solicitud (código, estado, fechas, hace cuánto llegó, ítems con miniatura y cantidad «×3», motivo) y acciones: «Aprobar» (botón oscuro), «Modificar» (secundario) y «Rechazar» (enlace en `--estado-error`).
+- **Bandeja:** cada solicitud es un mosaico en tres columnas: persona (avatar, nombre y correo), solicitud (código, estado, fechas, hace cuánto llegó, ítems con miniatura y cantidad «×3», motivo) y acciones: «Aprobar» (primario de vidrio), «Rechazar» y «Modificar ítems» (secundarios); el rechazo se confirma en su diálogo manteniendo presionado.
 - **Modificar el carrito:** abre en el mismo mosaico, por cada ítem, un control − / + entre 1 y la cantidad pedida y el enlace «Quitar». Así se puede bajar 3 micrófonos a 2 sin quitar el ítem. «Guardar cambios» y «Descartar» cierran la edición.
 - **Entregas:** registrar retiro y devolución; al registrar la devolución, calificar al usuario en un diálogo (estrellas y comentario opcional). La calificación del servicio que dejó el estudiante se muestra en la misma fila.
 - **Inventario y Usuarios:** tablas blancas con miniatura y etiquetas de estado; los estados internos (mantenimiento, dañado, extraviado) solo aquí. **Reportes:** filas con «Descargar Excel».

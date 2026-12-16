@@ -189,11 +189,9 @@ h3 {
   .item-card:hover .item-media-fallback svg,
   .item-card:active,
   .btn:active:not(:disabled),
-  .topbar-btn:active,
   .seg-tab:active,
   .seg-control button:active,
-  .unidad-opcion:active:not(:disabled),
-  .detalle-cerrar:active {
+  .unidad-opcion:active:not(:disabled) {
     transform: none !important;
   }
 
@@ -210,28 +208,18 @@ h3 {
 
 /* Presión: respuesta inmediata al toque (120 ms al 97 %) y liberación con la misma curva de desaceleración */
 .btn,
-.topbar-btn,
 .seg-tab,
 .seg-control button,
 .unidad-opcion,
-.detalle-cerrar,
 .item-card {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
 
-.topbar-btn,
-.detalle-cerrar {
-  transition: transform var(--duracion-presion) var(--curva-entrada),
-    background-color var(--duracion-corta) var(--curva-entrada);
-}
-
 .btn:active:not(:disabled),
-.topbar-btn:active,
 .seg-tab:active,
 .seg-control button:active,
-.unidad-opcion:active:not(:disabled),
-.detalle-cerrar:active {
+.unidad-opcion:active:not(:disabled) {
   transform: scale(var(--escala-presion));
 }
 
@@ -301,27 +289,50 @@ h3 {
   flex-wrap: wrap;
 }
 
-.topbar-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--espacio-2);
-  min-height: var(--area-tactil);
-  padding: var(--espacio-2) var(--espacio-4);
-  border-radius: var(--radio-pastilla);
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  background-color: var(--vidrio-hundido);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  color: var(--color-superficie);
-  font-family: var(--fuente-base);
-  font-size: var(--texto-ayuda);
-  font-weight: 600;
-  cursor: pointer;
-  position: relative;
-}
+/* Celular: el logotipo ocupa la primera fila y las acciones caben en una sola fila debajo.
+   Idioma y salir quedan en círculos de 44 px (su nombre accesible sigue en aria-label);
+   el chip de rol toma el espacio que sobra y recorta el nombre con puntos suspensivos */
+@media (max-width: 639px) {
+  .topbar-actions {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
 
-.topbar-btn:hover {
-  background-color: rgba(35, 31, 32, 0.26);
+  .role-chip {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-right: auto;
+  }
+
+  .role-chip > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar-boton-texto.boton-vidrio {
+    width: var(--area-tactil);
+    padding: 0;
+  }
+
+  .topbar-boton-texto svg {
+    display: none;
+  }
+
+  .topbar-salir svg {
+    display: block;
+  }
+
+  .topbar-salir .topbar-etiqueta {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .topbar :focus-visible {
@@ -366,45 +377,17 @@ h3 {
 .subnav-inner {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 0 var(--espacio-4);
+  padding: var(--espacio-2) var(--espacio-4);
   display: flex;
-  gap: var(--espacio-2);
-  overflow-x: auto;
-}
-
-.nav-tab {
-  display: inline-flex;
   align-items: center;
   gap: var(--espacio-2);
-  min-height: var(--area-tactil);
-  padding: var(--espacio-3) var(--espacio-4);
-  border: none;
-  border-bottom: 3px solid transparent;
-  background: transparent;
-  transition: color var(--duracion-corta) var(--curva-entrada), border-color var(--duracion-corta) var(--curva-entrada),
-    transform var(--duracion-presion) var(--curva-entrada);
-  color: var(--color-texto-secundario);
-  font-family: var(--fuente-base);
-  font-size: var(--texto-base);
-  font-weight: 600;
-  cursor: pointer;
+  overflow-x: auto;
+  /* Deja aire para el anillo de foco y el resorte del vidrio al presionar */
+  overflow-y: visible;
+}
+
+.subnav-tab {
   white-space: nowrap;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-
-/* Las pestañas de la subnavegación (también las del administrador) responden al toque como los botones */
-.nav-tab:active {
-  transform: scale(var(--escala-presion));
-}
-
-.nav-tab:hover {
-  color: var(--color-texto);
-}
-
-.nav-tab.active {
-  color: var(--color-enlace);
-  border-bottom-color: var(--color-primario);
 }
 
 /* Main containers */
@@ -520,19 +503,113 @@ h3 {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(35, 31, 32, 0.2), 0 10px 26px rgba(225, 27, 34, 0.32);
 }
 
-/* Botón principal de vidrio (GlassButton tintado, Liquid Glass): el vidrio toma este fondo como su color.
-   Texto blanco sobre Rojo USFQ 4,6:1; ancho completo como el botón primario de antes; anillo de foco de la app */
-.boton-vidrio-primario {
+/* ───────────────────────── BotonVidrio (GlassButton, Liquid Glass WebGL2) ─────────────────────────
+   Un solo botón para toda la app, con el acabado del botón de ingreso. Estas reglas van fuera de capa:
+   ganan a las utilidades de Tailwind de la librería (alto, texto de 13 px, opacidad al 40 % al deshabilitar).
+   El tintado toma su color de `background-color`; al dibujar el vidrio, la librería vuelve transparentes
+   fondo, borde y sombra del anfitrión, así que el estado elegido y el foco van con `outline`. */
+.boton-vidrio {
+  /* Lo mismo que ponen las clases de la librería: así el botón plano de un bloque fuera de pantalla (BloqueVidrio) mide igual */
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  border-radius: var(--radio-pastilla);
+  cursor: pointer;
+  white-space: nowrap;
+  height: auto;
+  min-height: var(--area-tactil);
+  min-width: var(--area-tactil);
+  padding: var(--espacio-2) var(--espacio-5);
+  font-family: var(--fuente-base);
+  font-size: var(--texto-base);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.boton-vidrio-compacto {
+  padding: var(--espacio-2) var(--espacio-4);
+  font-size: var(--texto-ayuda);
+}
+
+.boton-vidrio-icono {
+  width: var(--area-tactil);
+  padding: 0;
+}
+
+.boton-vidrio-ancho {
   width: 100%;
+}
+
+/* Primario: Rojo USFQ con texto blanco (4,6:1) */
+.boton-vidrio-primario {
   background-color: var(--color-primario);
   color: var(--color-superficie);
-  font-family: var(--fuente-base);
   border: 0;
 }
 
-.boton-vidrio-primario:focus-visible {
+/* Peligro: rojo de error con texto blanco (6,5:1), nunca el rojo de marca */
+.boton-vidrio-peligro {
+  background-color: var(--estado-error);
+  color: var(--color-superficie);
+  border: 0;
+}
+
+/* Secundario: vidrio tintado en blanco translúcido; el motor toma el fondo como color y el borde como arista */
+.boton-vidrio-secundario {
+  background-color: var(--vidrio-denso);
+  border: 1px solid var(--color-borde-campo);
+  color: var(--color-texto);
+}
+
+/* Opción elegida de un grupo: anillo Negro USFQ por dentro y negrita (el vidrio borra la sombra, no el outline) */
+.boton-vidrio-activo {
+  outline: 2px solid var(--color-texto);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+
+.boton-vidrio:focus-visible {
   outline: 3px solid var(--color-foco);
   outline-offset: 2px;
+}
+
+.topbar .boton-vidrio:focus-visible {
+  outline-color: var(--color-superficie);
+}
+
+/* Deshabilitado sin bajar la opacidad: el texto sigue legible (≥ 4,5:1). El primario y el de peligro
+   pasan a gris neutro, que el vidrio tintado toma como su color al cambiar `disabled`. */
+.boton-vidrio:disabled,
+.boton-vidrio[aria-disabled='true'] {
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.boton-vidrio-primario:disabled,
+.boton-vidrio-peligro:disabled {
+  background-color: var(--estado-neutro-fondo);
+  color: var(--texto-deshabilitado);
+}
+
+.boton-vidrio-secundario:disabled {
+  color: var(--texto-deshabilitado);
+}
+
+/* Contador sobre un botón de solo ícono (campana, bolsa del carrito). Va dentro del span del ícono
+   (GlassSwap, 18 px centrado en el círculo de 44 px): se corre 17 px para quedar en la esquina del círculo */
+.boton-vidrio-icono > [data-glass-in] {
+  position: relative;
+}
+
+.boton-vidrio-icono .badge-count {
+  position: absolute;
+  top: -17px;
+  right: -17px;
 }
 
 .btn-secondary {
@@ -1574,10 +1651,6 @@ h3 {
   min-height: 1.55em;
 }
 
-.tienda-hero-enlace {
-  padding-inline: 0;
-}
-
 @media (min-width: 768px) {
   .tienda-hero {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1736,8 +1809,7 @@ h3 {
 /* Flechas circulares de vidrio: solo con ratón, al pasar sobre la estantería o con foco de teclado */
 .estante-flecha {
   position: absolute;
-  top: 50%;
-  translate: 0 -50%;
+  top: calc(50% - var(--area-tactil) / 2);
   z-index: 1;
   display: none;
   place-items: center;
@@ -1768,10 +1840,6 @@ h3 {
 .estante-flecha:disabled {
   opacity: 0 !important;
   pointer-events: none;
-}
-
-.estante-flecha:active {
-  transform: scale(var(--escala-presion));
 }
 
 /* Tarjeta de la tienda: blanco puro, radio de 28 px, texto arriba y la foto abajo con aire */
@@ -2120,7 +2188,6 @@ h3 {
   .tarjeta-tienda:hover .tarjeta-tienda-respaldo svg,
   .categoria-chip:hover .categoria-chip-caja,
   .categoria-chip:active .categoria-chip-caja,
-  .estante-flecha:active,
   .marca-logo:active {
     transform: none !important;
   }
@@ -2169,12 +2236,6 @@ h3 {
   to {
     transform: translateX(100%);
   }
-}
-
-/* Bolsa del carrito en la barra superior */
-.topbar-carrito {
-  padding-inline: var(--espacio-3);
-  transition: transform var(--duracion-presion) var(--curva-entrada), background-color var(--duracion-corta) var(--curva-entrada);
 }
 
 /* Destello de recepción: un anillo de luz que vuelo-carrito.ts enciende con transform y opacity */
@@ -2299,8 +2360,6 @@ h3 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-tab:active,
-  .topbar-carrito:active,
   .login-pasos .login-paso {
     transform: none !important;
   }
@@ -2365,37 +2424,7 @@ h3 {
 .stepper-optico {
   display: inline-flex;
   align-items: center;
-  padding: 3px;
-}
-
-.stepper-optico button {
-  width: var(--area-tactil);
-  height: var(--area-tactil);
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--color-superficie);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  transition: background-color var(--duracion-corta) var(--curva-entrada),
-    transform var(--duracion-presion) var(--curva-entrada);
-}
-
-.stepper-optico button:active:not(:disabled) {
-  transform: scale(0.92);
-}
-
-.stepper-optico button:disabled {
-  color: var(--pildora-borde-oscura);
-  cursor: not-allowed;
-}
-
-.stepper-optico button:focus-visible {
-  outline: 2px solid var(--color-superficie);
-  outline-offset: -4px;
+  gap: var(--espacio-2);
 }
 
 .stepper-optico-valor {
@@ -2405,7 +2434,6 @@ h3 {
   gap: var(--espacio-1);
   min-width: 7.5em;
   padding: 0 var(--espacio-2);
-  border-inline: 1px solid var(--pildora-borde-oscura);
   line-height: 1.2;
 }
 
@@ -2416,7 +2444,7 @@ h3 {
 
 .stepper-optico-disp {
   font-size: var(--texto-ayuda);
-  color: var(--pildora-texto-tenue);
+  color: var(--color-texto-secundario);
 }
 
 /* «✓ Agregado»: el botón confirma 220 ms antes de que la miniatura despegue hacia la bolsa */
@@ -2616,10 +2644,6 @@ h3 {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .stepper-optico button:hover:not(:disabled) {
-    background-color: var(--pildora-hover-oscura);
-  }
-
   .boton-copiar:hover {
     border-color: var(--color-borde-campo);
   }
@@ -2634,7 +2658,6 @@ h3 {
 
   .boton-mantener,
   .boton-mantener[data-fase="manteniendo"],
-  .stepper-optico button:active:not(:disabled),
   .boton-copiar:active {
     transform: none;
   }
@@ -2798,13 +2821,6 @@ h3 {
   }
 }
 
-/* El enlace del hero deja el rojo (no contrasta sobre las crestas rojas): Negro USFQ subrayado */
-.btn.btn-text.tienda-hero-enlace {
-  color: var(--texto-sobre-fondo);
-  text-shadow: var(--halo-texto-fondo);
-  text-decoration-color: currentColor;
-}
-
 /* Etiquetas de las categorías (fuera de su caja blanca): tinta oscura; la elegida en Negro USFQ y negrita */
 .categoria-chip,
 .categoria-chip[aria-pressed='true'] {
@@ -2824,8 +2840,19 @@ h3 {
   .categoria-chip:hover {
     color: var(--texto-sobre-fondo);
   }
+}
 
-  .btn.btn-text.tienda-hero-enlace:hover:not(:disabled) {
-    color: var(--texto-sobre-fondo);
+/* Inventario del administrador: ~970 filas, cada una con su BotonVidrio «Guardar cambios», en bloques de 20
+   (BloqueVidrio). Un bloque fuera de pantalla no se pinta ni se compone y sus botones no montan vidrio.
+   `auto` recuerda el alto real de cada bloque ya visto; el estimado (20 filas de 142 px en escritorio y
+   ~320 px en el celular, con 16 px entre filas) evita saltos de la barra de scroll */
+.bloque-vidrio {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 3144px;
+}
+
+@media (max-width: 639px) {
+  .bloque-vidrio {
+    contain-intrinsic-size: auto 6704px;
   }
 }
