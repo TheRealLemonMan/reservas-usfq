@@ -1152,8 +1152,8 @@ function CarritoHoja({
       }}
     >
       <div className="modal-panel carrito-panel stack-md" role="dialog" aria-modal="true" aria-label={title}>
-        {/* El título visible lo pone el propio carrito; aquí solo queda «Cerrar» */}
-        <div className="row-wrap" style={{ justifyContent: 'flex-end', marginBottom: 'calc(-1 * var(--espacio-4))' }}>
+        {/* El título visible lo pone el propio carrito; aquí solo queda «Cerrar», en su propia fila */}
+        <div className="row-wrap carrito-cerrar-fila">
           <BotonVidrio tamano="compacto" icono={<X size={16} aria-hidden="true" />} onClick={() => cerrar()}>
             {closeLabel}
           </BotonVidrio>

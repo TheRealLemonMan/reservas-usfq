@@ -1234,6 +1234,12 @@ h3 {
   letter-spacing: normal;
 }
 
+/* Fila de «Cerrar» en el panel del carrito: el gap de la pila (16 px) la separa del título y del contador.
+   Antes un margen negativo la montaba sobre esa fila y el botón quedaba pegado a la píldora del número. */
+.carrito-cerrar-fila {
+  justify-content: flex-end;
+}
+
 .cart-schedule legend {
   float: left;
   padding: 0;
