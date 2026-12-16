@@ -133,43 +133,49 @@ export function CartPanel({
         </div>
       )}
 
-      {items.length === 0 ? (
-        <p className="helper-text">{t.cartEmpty}</p>
-      ) : (
-        <div className="stack-sm">
-          {items.map((item) => {
-            const conflict = conflictKeys.has(item.cartKey);
-            return (
-              <div key={item.cartKey} className={`cart-item-row ${conflict ? 'en-conflicto' : ''}`}>
-                <div className="row-between">
-                  <div>
-                    <strong>{item.name}</strong>
-                    {item.subtitle && <div className="helper-text num">{item.subtitle}</div>}
-                    <div className="helper-text num">
-                      {t.quantityLabel}: {item.quantity}
-                    </div>
-                  </div>
-                  <BotonVidrio
-                    tamano="compacto"
-                    icono={<Trash2 size={16} aria-hidden="true" />}
-                    onClick={() => onRemoveItem(item.cartKey)}
-                  >
-                    {t.cartRemove}
-                  </BotonVidrio>
-                </div>
-                {(conflict || item.conflictError) && (
-                  <div className="field-error-msg" role="alert">
-                    <AlertCircle size={14} aria-hidden="true" />
-                    <span>{item.conflictError || t.itemUnavailableInSlot}</span>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
+      {/* Primero el horario: define la disponibilidad que luego se marca en cada ítem de la lista */}
       {schedule}
+
+      <section className="cart-items" aria-labelledby="cart-items-titulo">
+        <h3 id="cart-items-titulo" className="etiqueta-fuerte">
+          {t.cartItemsTitle}
+        </h3>
+        {items.length === 0 ? (
+          <p className="helper-text">{t.cartEmpty}</p>
+        ) : (
+          <div className="stack-sm">
+            {items.map((item) => {
+              const conflict = conflictKeys.has(item.cartKey);
+              return (
+                <div key={item.cartKey} className={`cart-item-row ${conflict ? 'en-conflicto' : ''}`}>
+                  <div className="row-between">
+                    <div>
+                      <strong>{item.name}</strong>
+                      {item.subtitle && <div className="helper-text num">{item.subtitle}</div>}
+                      <div className="helper-text num">
+                        {t.quantityLabel}: {item.quantity}
+                      </div>
+                    </div>
+                    <BotonVidrio
+                      tamano="compacto"
+                      icono={<Trash2 size={16} aria-hidden="true" />}
+                      onClick={() => onRemoveItem(item.cartKey)}
+                    >
+                      {t.cartRemove}
+                    </BotonVidrio>
+                  </div>
+                  {(conflict || item.conflictError) && (
+                    <div className="field-error-msg" role="alert">
+                      <AlertCircle size={14} aria-hidden="true" />
+                      <span>{item.conflictError || t.itemUnavailableInSlot}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Una sola ranura de estado con alto estable: elegir horario y consultar disponibilidad
           cambian el aviso sin mover el motivo ni el botón de confirmar */}

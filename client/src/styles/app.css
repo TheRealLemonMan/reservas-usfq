@@ -1060,6 +1060,8 @@ h3 {
   align-items: center;
   justify-content: center;
   padding: var(--espacio-6);
+  /* Arriba deja el alto del botón cerrar (16 + 44 px) y 8 px más: la foto nunca queda debajo del × */
+  padding-top: calc(var(--espacio-4) + var(--area-tactil) + var(--espacio-2));
 }
 
 .detalle-media img {
@@ -1081,10 +1083,12 @@ h3 {
   max-width: 65ch;
 }
 
-.detalle-cerrar {
+/* Selector con el panel delante: gana a `.boton-vidrio:not([data-glass-host])` (botón estático de la calidad
+   ahorro), que pone `position: relative` y dejaba el × en la esquina izquierda empujando la foto. */
+.modal-panel.detalle-panel > .detalle-cerrar {
   position: absolute;
-  top: var(--espacio-3);
-  right: var(--espacio-3);
+  top: var(--espacio-4);
+  right: var(--espacio-4);
   z-index: 1;
   width: 44px;
   height: 44px;
@@ -1212,6 +1216,22 @@ h3 {
   flex-direction: column;
   gap: var(--espacio-2);
   min-width: 0;
+}
+
+/* Lista del carrito, debajo de «Fecha y horario»: mismo divisor y mismo título que el horario */
+.cart-items {
+  padding-top: var(--espacio-4);
+  border-top: 1px solid var(--color-borde);
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  min-width: 0;
+}
+
+.cart-items > h3 {
+  /* Igual que la leyenda de «Fecha y horario» (.etiqueta-fuerte da tamaño y peso) */
+  line-height: 1.55;
+  letter-spacing: normal;
 }
 
 .cart-schedule legend {
