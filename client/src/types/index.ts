@@ -179,9 +179,20 @@ export interface RatingItem {
   rater_id: string;
   target_type: 'service' | 'user';
   score: number;
+  /** Observación del administrador. */
   comment: string | null;
+  /** Solo en notas de 1 a 4; ausentes si la migración de incidencias aún no está aplicada. */
+  items_afectados?: { id: number; nombre: string }[] | null;
+  motivo?: MotivoCalificacion | null;
   created_at: string;
 }
+
+export type MotivoCalificacion =
+  | 'entrega_tardia'
+  | 'equipo_sucio'
+  | 'accesorios_incompletos'
+  | 'dano_fisico'
+  | 'otro';
 
 export interface SecurityContact {
   id: number;

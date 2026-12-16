@@ -6,8 +6,8 @@ import { supabase } from '../lib/supabase.js';
 import type { Language } from '../types';
 import { Footer } from './Footer';
 import { BotonVidrio } from './BotonVidrio';
-import { GlassCard } from './liquid-glass/glass-card';
 import { TopBar } from './TopBar';
+import { VidrioLogin } from './VidrioLogin';
 
 interface LoginViewProps {
   lang: Language;
@@ -137,10 +137,10 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
       <main className="login-main">
         {/* Los dos modos comparten celda: la tarjeta no cambia de alto al pasar de ingresar a recuperar la
             contraseña, solo se cruzan con un fundido de 240 ms */}
-        {/* Tarjeta de vidrio (GlassCard, live): el canto dobla las partículas que pasan por detrás; la cara
-            lleva 88 % de blanco (con 85 % el enlace rojo quedaba en 4,48:1 sobre las crestas rojas) y 3 px de escarcha,
-            así el texto gris y el enlace mantienen ≥ 4,5:1 */}
-        <GlassCard live tint={0.88} className="login-card">
+        {/* Tarjeta de vidrio (VidrioLogin): en alta, en vivo copiando solo el fondo y las partículas, y quieta
+            mientras se escribe; en media y ahorro, vidrio estático en CSS. Cara de 88 % de blanco y 3 px de
+            escarcha: el texto gris y el enlace mantienen ≥ 4,5:1 */}
+        <VidrioLogin>
           <div className="login-pasos" data-modo={mode}>
             <section className="login-paso login-paso-ingreso" inert={mode !== 'login'}>
               <div className="stack-sm">
@@ -246,7 +246,7 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
               </form>
             </section>
           </div>
-        </GlassCard>
+        </VidrioLogin>
       </main>
 
       <Footer lang={lang} compacto />

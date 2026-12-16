@@ -17,7 +17,8 @@ import { colorToken, leerToken } from '../lib/tokens';
  *
  * La refracción de las superficies de vidrio la hace Liquid Glass (WebGL2, components/liquid-glass): su
  * dom-snapshot copia este canvas como textura, así el vidrio dobla las partículas reales que tiene detrás.
- * El bucle se detiene con la pestaña oculta y con un diálogo o el carrito abierto. Con movimiento reducido
+ * El bucle se detiene con la pestaña oculta, con un diálogo o el carrito abierto y mientras se escribe en el
+ * formulario del login (el teclado virtual del celular abre sin competir con las partículas). Con movimiento reducido
  * se dibuja una constelación estática en un solo fotograma.
  *
  * Calidad (lib/calidad.ts): `alta` como arriba; `media` con ~60 % de las partículas y 30 fps; `ahorro` como el
@@ -141,6 +142,11 @@ export function FondoDinamico() {
     // Se actualiza con el MutationObserver de abajo, no en cada fotograma
     let dialogoAbierto = buscarDialogo();
     const hayDialogo = () => dialogoAbierto;
+    /** Un campo del login con el foco: las partículas se quedan en su último fotograma */
+    const escribiendo = () => {
+      const activo = document.activeElement;
+      return activo instanceof HTMLElement && activo.matches('.login-card :is(input, textarea, select)');
+    };
 
     let ancho = 0;
     let alto = 0;
@@ -397,7 +403,8 @@ export function FondoDinamico() {
 
     function fotograma(ahora: number) {
       raf = 0;
-      if (document.hidden || hayDialogo()) return; // se reanuda con visibilitychange o al cerrar el diálogo
+      // Se reanuda con visibilitychange, al cerrar el diálogo o al salir del campo (focusout)
+      if (document.hidden || hayDialogo() || escribiendo()) return;
       // Calidad media: un cuadro de cada dos a 60 Hz (de cada cuatro o cinco a 120–144 Hz)
       if (calidad === 'media' && ultimo && ahora - ultimo < INTERVALO_MEDIA_MS) {
         raf = requestAnimationFrame(fotograma);
@@ -445,6 +452,8 @@ export function FondoDinamico() {
     const alCambiarVisibilidad = () => {
       if (!document.hidden) reanudar();
     };
+    // Al salir de un campo: el siguiente fotograma comprueba si el foco pasó a otro campo del login
+    const alSalirDeCampo = () => reanudar();
     const alRedimensionar = () => {
       medir();
       if (!raf) dibujar(performance.now());
@@ -456,6 +465,7 @@ export function FondoDinamico() {
     }
     window.addEventListener(EVENTO_PULSO_FONDO, alPulsar);
     document.addEventListener('visibilitychange', alCambiarVisibilidad);
+    document.addEventListener('focusout', alSalirDeCampo);
     window.addEventListener('resize', alRedimensionar);
     dibujar(performance.now());
     reanudar();
@@ -468,6 +478,7 @@ export function FondoDinamico() {
       document.removeEventListener('mouseout', alSalirPuntero);
       window.removeEventListener(EVENTO_PULSO_FONDO, alPulsar);
       document.removeEventListener('visibilitychange', alCambiarVisibilidad);
+      document.removeEventListener('focusout', alSalirDeCampo);
       window.removeEventListener('resize', alRedimensionar);
     };
   }, [calidad]);

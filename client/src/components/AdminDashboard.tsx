@@ -39,8 +39,9 @@ import { BloqueVidrio, FILAS_POR_BLOQUE } from './BloqueVidrio';
 import { BotonCopiar } from './CopyButton';
 import { Dialogo } from './Dialogo';
 import { BotonMantener } from './HoldButton';
+import { EstrellasSemaforo, PildoraCalificacion } from './EstrellasSemaforo';
+import { HistorialCalificaciones } from './HistorialCalificaciones';
 import { RatingModal } from './RatingModal';
-import { ReceivedRating } from './ReceivedRating';
 import { InventoryStatusPill, ReservationStatusPill } from './StatusPill';
 
 export type AdminTab = 'inbox' | 'deliveries' | 'inventory' | 'users' | 'reports';
@@ -127,6 +128,32 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
   // Security contacts form
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
+
+  // Registro de calificaciones del usuario cuyo semáforo se tocó
+  const [historialUsuario, setHistorialUsuario] = useState<{ id: string; nombre: string } | null>(null);
+
+  const reservasPorId = useMemo(
+    () => new Map(reservations.map((r) => [r.id, r])),
+    [reservations]
+  );
+
+  /** Calificaciones recibidas por usuario: la calificación apunta a la reserva y la reserva al usuario. */
+  const calificacionesPorUsuario = useMemo(() => {
+    const mapa = new Map<string, RatingItem[]>();
+    for (const c of ratings) {
+      if (c.target_type !== 'user') continue;
+      const userId = reservasPorId.get(c.reservation_id)?.user_id;
+      if (!userId) continue;
+      const lista = mapa.get(userId);
+      if (lista) lista.push(c);
+      else mapa.set(userId, [c]);
+    }
+    return mapa;
+  }, [ratings, reservasPorId]);
+
+  function abrirHistorial(id: string, nombre: string) {
+    setHistorialUsuario({ id, nombre });
+  }
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -607,6 +634,11 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                         <strong className="num">{res.code}</strong>
                         <ReservationStatusPill status={res.status} lang={lang} />
                         <span>{res.profiles?.full_name}</span>
+                        <PildoraCalificacion
+                          lang={lang}
+                          calificaciones={calificacionesPorUsuario.get(res.user_id) || []}
+                          onAbrir={() => abrirHistorial(res.user_id, res.profiles?.full_name || '')}
+                        />
                         {res.profiles?.email && (
                           <BotonCopiar
                             value={res.profiles.email}
@@ -739,9 +771,6 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                 const adminRating = ratings.find(
                   (rt) => rt.reservation_id === res.id && rt.target_type === 'user'
                 );
-                const serviceRating = ratings.find(
-                  (rt) => rt.reservation_id === res.id && rt.target_type === 'service'
-                );
 
                 return (
                   <article key={res.id} className="card stack-sm">
@@ -750,6 +779,11 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                         <strong className="num">{res.code}</strong>
                         <ReservationStatusPill status={res.status} lang={lang} />
                         <span>{res.profiles?.full_name}</span>
+                        <PildoraCalificacion
+                          lang={lang}
+                          calificaciones={calificacionesPorUsuario.get(res.user_id) || []}
+                          onAbrir={() => abrirHistorial(res.user_id, res.profiles?.full_name || '')}
+                        />
                         {res.profiles?.email && (
                           <BotonCopiar
                             value={res.profiles.email}
@@ -816,19 +850,15 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                       )}
 
                       {adminRating && (
-                        <span className="pill pill-ok">
-                          <Star size={14} aria-hidden="true" fill="currentColor" />
-                          {formatT(t.ratedBadge, { score: adminRating.score })}
+                        <span className="calificado">
+                          <span className="helper-text">{t.ratedBadge}</span>
+                          <EstrellasSemaforo
+                            puntaje={adminRating.score}
+                            etiqueta={formatT(t.ratingStarsAria, { score: adminRating.score })}
+                          />
                         </span>
                       )}
                     </div>
-
-                    {serviceRating && (
-                      <ReceivedRating
-                        label={formatT(t.receivedServiceRating, { score: serviceRating.score })}
-                        rating={serviceRating}
-                      />
-                    )}
                   </article>
                 );
               })}
@@ -1115,6 +1145,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                     <th>{t.colName}</th>
                     <th>{t.colEmail}</th>
                     <th>{t.colRole}</th>
+                    <th>{t.colRating}</th>
                     <th>{t.colNotes}</th>
                     <th>{t.colActions}</th>
                   </tr>
@@ -1138,6 +1169,13 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                           <span className={`pill ${u.role === 'admin' ? 'pill-info' : 'pill-neutro'}`}>
                             {u.role === 'admin' ? t.roleAdmin : t.roleUser}
                           </span>
+                        </td>
+                        <td>
+                          <PildoraCalificacion
+                            lang={lang}
+                            calificaciones={calificacionesPorUsuario.get(u.id) || []}
+                            onAbrir={() => abrirHistorial(u.id, u.full_name)}
+                          />
                         </td>
                         <td>
                           <div className="row-wrap">
@@ -1211,6 +1249,11 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                       {hasProf && <span className="pill pill-ok">{t.roleProfessor}</span>}
                       {blocked && <span className="pill pill-error">{t.blockedTag}</span>}
                     </div>
+                    <PildoraCalificacion
+                      lang={lang}
+                      calificaciones={calificacionesPorUsuario.get(u.id) || []}
+                      onAbrir={() => abrirHistorial(u.id, u.full_name)}
+                    />
                     <div className="row-wrap">
                       <BotonVidrio
                         tamano="compacto"
@@ -1441,15 +1484,23 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
       {ratingTarget && (
         <RatingModal
           lang={lang}
-          reservationId={ratingTarget.id}
-          reservationCode={ratingTarget.code}
-          targetType="user"
-          subjectLabel={ratingTarget.profiles?.full_name}
+          reservation={ratingTarget}
+          nombreItem={(ri) => getItemDisplayName(ri, lang)}
           onClose={() => setRatingTarget(null)}
           onSubmitted={async () => {
             setRatingTarget(null);
             await loadAll();
           }}
+        />
+      )}
+
+      {historialUsuario && (
+        <HistorialCalificaciones
+          lang={lang}
+          nombre={historialUsuario.nombre}
+          calificaciones={calificacionesPorUsuario.get(historialUsuario.id) || []}
+          reservasPorId={reservasPorId}
+          onClose={() => setHistorialUsuario(null)}
         />
       )}
     </div>

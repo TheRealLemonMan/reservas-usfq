@@ -24,7 +24,7 @@ Reservar un equipo o un espacio debe sentirse como pedir algo en una tienda en l
 ## Principios
 
 1. **Explorar primero, horario en el carrito:** el usuario entra directo al catálogo y agrega lo que necesita; la fecha, la hora y la duración se eligen dentro del carrito, donde se valida la disponibilidad de todo junto. *(Reemplaza la regla «la fecha primero» de D2 por decisión del equipo, diciembre 2026.)*
-2. **Un solo botón primario por pantalla o diálogo,** en rojo. La excepción son las tarjetas de solicitud del administrador: cada una es una decisión aparte y lleva su «Aprobar», «Registrar retiro» o «Registrar devolución» en primario. Las acciones que se repiten en una lista del estudiante («Calificar servicio») van en secundario.
+2. **Un solo botón primario por pantalla o diálogo,** en rojo. La excepción son las tarjetas de solicitud del administrador: cada una es una decisión aparte y lleva su «Aprobar», «Registrar retiro» o «Registrar devolución» en primario. Las acciones que se repiten en una lista («Califica al usuario» en Entregas) van en secundario.
 3. **Cada estado tiene su mensaje y su icono:** nunca se comunica solo con color.
 4. **Cada error dice qué pasó y cómo arreglarlo,** sin culpar al usuario.
 5. **Menos pasos:** si algo puede asumirse (fecha ya elegida, nota opcional, unidad automática), no se pregunta. Elegir unidad y cantidad se hace en el detalle del ítem; no hay un segundo diálogo encima.
@@ -60,6 +60,18 @@ El texto va siempre sobre su propio fondo; todas las combinaciones superan 4,5:1
 | `--estado-error` / `--estado-error-fondo` | `#B3261E` / `#FBECEA` | Rechazada, Dañado, errores |
 | `--estado-info` / `--estado-info-fondo` | `#1D4F91` / `#E6EEF8` | Retirada (en curso) |
 | `--estado-neutro` / `--estado-neutro-fondo` | `#3F4245` / `#ECEDEE` | Devuelta, Cancelada, Vencida, No disponible, Extraviado |
+
+### Semáforo de calificación
+
+Solo para la calificación que el administrador da al usuario (estrellas y promedio). Las estrellas llenas toman el color del tramo y las vacías van en gris; el número va siempre sobre blanco (`--semaforo-fondo`), donde todos superan 4,5:1. El tramo sale del promedio redondeado a un decimal (4,45 se lee 4,5 y es verde).
+
+| Variable | Valor | Tramo | Contraste sobre blanco |
+|---|---|---|---|
+| `--semaforo-alto` | `#15803D` | 4,5 a 5,0 | 5,02:1 |
+| `--semaforo-medio` | `#B45309` | 3,0 a 4,4 | 5,02:1 (`#D97706` solo llega a 3,19:1, por eso no se usa) |
+| `--semaforo-bajo` | `#B91C1C` | 1,0 a 2,9 | 6,47:1 (más que `#E11B22`, 4,79:1, y no es el rojo de marca) |
+| `--semaforo-vacio` | `#6B7280` | sin calificaciones | 4,83:1 |
+| `--semaforo-fondo` | `#FFFFFF` | fondo de la píldora y del valor «3/5» | — |
 
 Reglas de uso:
 - El rojo `#E11B22` solo es texto sobre blanco; sobre gris claro o negro usa `--color-enlace` o blanco, porque no llega a 4,5:1.
@@ -146,11 +158,11 @@ El vidrio es un material con función, no un adorno: separa lo que flota (navega
 | `--particula-color` | `var(--color-primario-hover)` (`#B3151B`) | Todas las partículas y el pulso (el blanco desaparecía sobre el marfil) |
 | `--particula-linea` | `rgba(179, 21, 27, 0.5)` | Filamentos hacia el puntero y constelación entre partículas próximas (nunca por encima del tope de la vista) |
 | `--particula-alfa-tienda` | `0.3` | Opacidad máxima en catálogo, mis reservas y administración |
-| `--particula-alfa-login` | `0.55` | Opacidad máxima en el login |
+| `--particula-alfa-login` | `0.3` | Opacidad máxima en el login (igual que la tienda; con 0,55 el login dibujaba más y pesaba en el celular) |
 
 - **Partículas:** 190 en pantallas de 768 px o más y 90 por debajo, en tres capas de profundidad (diámetro 1,6–2,4 px, 2,4–3,4 px y 3,4–4,4 px). Las capas cercanas son más grandes, más intensas, derivan más rápido y reaccionan más. La posición inicial sale de un generador con semilla fija, así el fondo es igual en cada visita.
 - **Alfa real:** cada partícula se pinta en rojo profundo con transparencia sobre el fluido. Las partículas respiran ±8 %.
-- **Opacidad por vista:** 0,55 en el login y 0,3 en el resto. Al entrar desde el login la opacidad baja de forma gradual, sin salto.
+- **Opacidad por vista:** 0,3 en el login y en el resto (los dos tokens se mantienen por si una vista necesita otra). Mientras un campo del login tiene el foco, el bucle de partículas se detiene en su último fotograma y vuelve al salir del campo.
 - **Constelación:** en reposo, las partículas a menos de 95 px se unen con hilos muy tenues (hasta el 45 % de `--particula-linea`), agrupados en 8 tonos, un trazo por tono, para que 190 partículas sigan por encima de 60 FPS.
 - **Puntero (solo ratón con `hover`):** las partículas a menos de 155 px se apartan con un resorte elástico (vuelven a su sitio sin rebote) y se unen al puntero con filamentos rojos. En pantallas táctiles no hay repulsión.
 - **Scroll:** paralaje por capa (0,05, 0,12 y 0,22 del desplazamiento), con las partículas envolviendo la pantalla.
@@ -187,7 +199,7 @@ Vidrio real dibujado en la GPU con la librería [`bilalgursen/liquid-glass`](htt
 | Pieza | Componente | Dónde |
 |---|---|---|
 | Tarjeta de producto | `TarjetaVidrio` (`components/TarjetaVidrio.tsx`, sobre `GlassLayer`; `.tarjeta-vidrio`) | Tarjetas de la tienda (estanterías y rejilla), **en vivo** |
-| Tarjeta del login | `GlassCard live tint={0.88}` (al 85 % el enlace rojo quedaba en 4,48:1) | Login |
+| Tarjeta del login | `VidrioLogin` (`components/VidrioLogin.tsx`, sobre `GlassLayer`, tinte 0,88 y 3 px de escarcha; al 85 % el enlace rojo quedaba en 4,48:1) | Login (ver «Login en el celular») |
 | Botones | `BotonVidrio` (`components/BotonVidrio.tsx`, sobre `GlassButton material="tinted"`; `.boton-vidrio`) | Todos los botones de la app (ver «Botones»). El vidrio toma como color el fondo CSS del botón: Rojo USFQ, blanco translúcido o rojo de error |
 | Buscador | `GlassInput tint={0.88}` (`.buscador-vidrio`) | Catálogo |
 | Deslizar para confirmar | `GlassSlideToConfirm` (`.deslizador-vidrio`) | Carrito: única acción principal |
@@ -234,13 +246,33 @@ Tres capas cuestan por fotograma: el fondo fluido (three.js), el canvas de part�
 - **Cómo se elige:**
   1. `?calidad=alta|media|ahorro` en la URL lo fija y lo guarda (`localStorage`, `reservas-calidad-forzada`); `?calidad=auto` vuelve a la detección.
   2. `prefers-reduced-motion: reduce` → ahorro (también si cambia con la página abierta).
-  3. Estimación: `saveData`, ≤ 2 núcleos o ≤ 2 GB de memoria → ahorro; ≤ 4 núcleos o < 4 GB → media; si no, alta.
-  4. Sonda: mediana del intervalo entre fotogramas de 1,5 a 3,5 s después de cargar. Bajo 50 FPS baja un nivel y vuelve a medir.
+  3. Estimación: `saveData`, ≤ 2 núcleos o ≤ 2 GB de memoria → ahorro; ≤ 4 núcleos o < 4 GB → media; un celular (`pointer: coarse` o < 768 px) con ≤ 6 núcleos o ≤ 4 GB (Safari no da la memoria y cuenta como 4) → media; si no, alta.
+  4. Sonda: mediana del intervalo entre fotogramas de 1,5 a 3,5 s después de cargar (en el celular, de 0,3 a 1,5 s, para no arrastrar el login a tirones). Bajo 50 FPS baja un nivel y vuelve a medir.
   5. Vigilancia (empieza después de la sonda, así los tirones de la carga no cuentan): ventanas de 1 s; si 3 de las últimas 4 quedan bajo 45 FPS en alta o bajo 54 en media, baja un nivel (un equipo que en media ronda 45–54 FPS va mejor en ahorro, que da 144 en reposo). En ahorro se apaga.
   6. El nivel medido se recuerda 3 días (`reservas-calidad-medida`) y nunca sube solo dentro de la sesión.
 - **Las ondas de ahorro no se animan:** una animación CSS de pantalla completa obliga a un fotograma nuevo en cada refresco (y con él a recalcular todos los `IntersectionObserver` del vidrio). Animadas, el reposo con la CPU 4 veces más lenta bajaba de 143 a 74 FPS.
-- **Carga diferida:** el panel del estudiante y el del administrador son `React.lazy` (el del estudiante se precarga en reposo desde el login); `xlsx` se importa al pulsar un botón de exportar; el fondo fluido ya era un chunk aparte y en ahorro no se descarga.
+- **Carga diferida:** el panel del estudiante y el del administrador son `React.lazy` (el del estudiante se precarga desde el login 2,5 s después de llegar y en un momento libre del hilo; si en ese momento se está escribiendo, espera a que se salga del campo); `xlsx` se importa al pulsar un botón de exportar; el fondo fluido ya era un chunk aparte y en ahorro no se descarga.
 - **Tokens leídos desde JavaScript:** el build minifica `tokens.css` y cambia el formato de los valores (`1100ms` → `1.1s`, `rgba(255, 245, 237, 0.5)` → `#fff5ed80`). Lee siempre con `client/src/lib/tokens.ts` (`duracionMs`, `colorToken`), nunca con `parseFloat` ni con una expresión regular para `rgba()`. Antes de esto, en producción el velo marfil no se pintaba (texto sobre el rojo puro, 2,9:1), «Mantén para cancelar» duraba 1,1 ms y las microinteracciones 0,2 ms.
+
+**Login en el celular.** El login iba a tirones en el teléfono aunque el catálogo ya iba fluido. Cambios:
+
+| Antes | Ahora |
+|---|---|
+| `GlassCard live`: el motor volvía a pintar el DOM completo de la página en cada fotograma (GlassCard no deja pasar `except`) | `VidrioLogin`: en alta, `GlassLayer` en vivo que copia solo el fondo y las partículas (`SOLO_PARTICULAS`, `lib/capturaVidrio.ts`), como las tarjetas del catálogo |
+| El vidrio seguía copiando mientras se escribía | Con un campo enfocado, `data-glass-pausa`: el vidrio se queda quieto y el teclado virtual abre sin competir con él |
+| Vidrio en vivo en todos los niveles | En media y ahorro, `.vidrio-login-estatico`: 88 % de blanco, 3 px de escarcha y el canto del vidrio estático, sin lienzo |
+| Partículas al 0,55 y siempre en marcha | Al 0,3, y quietas mientras se escribe |
+| Precarga del panel del estudiante en el primer momento libre | 2,5 s después y nunca mientras se escribe |
+| Celulares de gama media arrancaban en alta | Arrancan en media; la sonda mide de 0,3 a 1,5 s |
+
+Medido en Edge con un celular emulado (390 × 844, táctil, 8 núcleos y 4 GB), en automático. FPS en reposo / escribiendo en correo y contraseña; «tirón» es el peor fotograma del segundo después de tocar el campo:
+
+| CPU | Antes | Ahora |
+|---|---|---|
+| Normal | alta: 137 / 142–144, tirón 28 ms | media: 144 / 144, tirón 7 ms |
+| 4 veces más lenta | alta: 100 / 76–91, tirón 83 ms | ahorro (la sonda baja en ~1,5 s): 144 / 139–144, tirón 63 ms |
+
+Con alta forzada y la CPU 4 veces más lenta, escribir pasa de 81–86 a 128–139 FPS. El texto de la tarjeta queda en ≥ 5,9:1 en los tres niveles (medido píxel a píxel, 390 y 1280 px) y la consola sin errores.
 
 **Medición** (diciembre 2026; Edge, GPU integrada, pantalla de 144 Hz, build de producción, catálogo del estudiante con ~150 tarjetas; FPS promedio de 3 s en reposo y durante un scroll continuo; con CPU 4× = `Emulation.setCPUThrottlingRate(4)`). Entre pasadas varía ±15 FPS en scroll.
 
@@ -304,6 +336,13 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --estado-info-fondo: #e6eef8;
   --estado-neutro: #3f4245;
   --estado-neutro-fondo: #ecedee;
+
+  /* Semáforo de calificación de usuarios */
+  --semaforo-alto: #15803d;
+  --semaforo-medio: #b45309;
+  --semaforo-bajo: #b91c1c;
+  --semaforo-vacio: #6b7280;
+  --semaforo-fondo: #ffffff;
 
   /* Tipografía */
   --fuente-base: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -394,7 +433,7 @@ Estas variables van en `client/src/styles/tokens.css` y se importan una sola vez
   --particula-color: var(--color-primario-hover);
   --particula-linea: rgba(179, 21, 27, 0.5);
   --particula-alfa-tienda: 0.3;
-  --particula-alfa-login: 0.55;
+  --particula-alfa-login: 0.3;
 
   /* Bisel de superficies sólidas (cajas de categoría y canto del carrito). El vidrio de tarjetas,
      botones, buscador y deslizador lo dibuja Liquid Glass (WebGL2), sin tokens propios */
@@ -430,7 +469,7 @@ Todos los botones son **`<BotonVidrio />`** (`components/BotonVidrio.tsx`): el m
 
 | Variante | Prop | Aspecto | Uso |
 |---|---|---|---|
-| Primario | `variante="primario"` | Vidrio tintado en `--color-primario`, texto blanco (≥ 5,17:1 medido en el peor píxel) | La acción principal de la pantalla o del diálogo: «Iniciar sesión», «Agregar al carrito», «Tu reserva» (barra del carrito en el celular), «Nueva reserva», «Enviar calificación», «Crear usuario», «Ítems más rentados (.xlsx)»; en el administrador, «Aprobar», «Registrar retiro» y «Registrar devolución» en cada tarjeta. En el carrito la acción principal es el deslizador (`GlassSlideToConfirm`) |
+| Primario | `variante="primario"` | Vidrio tintado en `--color-primario`, texto blanco (≥ 5,17:1 medido en el peor píxel) | La acción principal de la pantalla o del diálogo: «Iniciar sesión», «Agregar al carrito», «Tu reserva» (barra del carrito en el celular), «Nueva reserva», «Guardar calificación», «Crear usuario», «Ítems más rentados (.xlsx)»; en el administrador, «Aprobar», «Registrar retiro» y «Registrar devolución» en cada tarjeta. En el carrito la acción principal es el deslizador (`GlassSlideToConfirm`) |
 | Secundario | `variante="secundario"` (por defecto) | Vidrio tintado en blanco translúcido (`--vidrio-denso`), arista `--color-borde-campo`, texto `--color-texto` (≥ 12:1) | Todo lo demás: pestañas de la subnavegación, botones de la barra superior, «Cerrar», «Cancelar», «Volver», «Quitar», «Rechazar», «Modificar ítems», «Guardar cambios», «Mis reservas» del encabezado, − / + del stepper, flechas de los estantes, exportaciones secundarias |
 | Peligro | `variante="peligro"` | Vidrio tintado en `--estado-error`, texto blanco (6,5:1) | «Cancelar» del administrador sobre una reserva aprobada, «Bloquear 14 días» y su confirmación. Nunca el rojo de marca |
 
@@ -439,7 +478,7 @@ Todos los botones son **`<BotonVidrio />`** (`components/BotonVidrio.tsx`): el m
 | Compacto | `tamano="compacto"` | Texto de 14 px y 16 px de relleno lateral (22 px el normal); sigue midiendo 44 px de alto. Filas de tablas y tarjetas |
 | Solo ícono | `soloIcono` | Círculo de 44 × 44 px con el nombre en `aria-label`; la insignia numérica (notificaciones, bolsa) va en la esquina |
 | Ancho completo | `anchoCompleto` | Botones de formulario del login y «Agregar al carrito» |
-| Elegido | `activo` | Anillo interior de 2 px `--color-texto` y negrita: pestaña actual (con `aria-current="page"`) y nota elegida en la calificación (con `aria-checked`) |
+| Elegido | `activo` | Anillo interior de 2 px `--color-texto` y negrita: pestaña actual (con `aria-current="page"`) |
 
 - **Por qué todos son tintados:** el vidrio transparente (`material="clear"`) refracta la página y para eso pinta el DOM que tiene detrás en cada cuadro en que se mueve; con decenas de botones el scroll cayó a 11–16 FPS. El tintado no copia la página: se ve igual de vidrio (bisel, luz y resortes) y no cuesta al desplazarse.
 - **Listas largas:** cada vidrio trae su `IntersectionObserver` y, con el fondo animado, el navegador los recalcula todos en cada cuadro (~970 en el inventario: 1 s de cada 2 con la CPU ×4). El inventario agrupa las filas en bloques de 20 (`BloqueVidrio`, `.bloque-vidrio` con `content-visibility: auto`): un bloque fuera de pantalla no se pinta y sus botones se dibujan planos con las mismas clases (nadie los ve); al entrar en pantalla montan el vidrio. Quedan unos 20–40 vidrios vivos.
@@ -523,7 +562,7 @@ Diálogo de vidrio (`--vidrio-denso`, `blur(16px) saturate(180%)`), de 560 px de
 ### Barra superior y login
 
 - **Barra superior** en `--color-primario` sólido, con un borde de luz arriba y una sombra roja suave debajo, texto blanco. Sus botones (notificaciones, bolsa del carrito, idioma, cerrar sesión) son `BotonVidrio` secundarios: vidrio blanco con texto Negro USFQ, y su anillo de foco es blanco. En el celular (< 640 px) el logotipo ocupa la primera fila y las acciones caben en **una sola fila** debajo: notificaciones, bolsa, idioma («EN»/«ES») y salir son círculos de 44 px (salir conserva su nombre en `aria-label`) y el chip de rol toma el resto y recorta el nombre con puntos suspensivos. Contenido: el **logotipo oficial** (ver «Logotipos»), la bolsa del carrito (solo estudiantes y profesores) junto a las notificaciones, con su insignia numérica, y el avatar con iniciales sobre negro. Sin subtítulo.
-- **Login** en una tarjeta de Liquid Glass (`GlassCard live`, porque las partículas se mueven detrás; `--radio-tienda`, 480 px de ancho) centrada sobre la luz ambiental: titular en dos tonos «**Reservas USFQ.** El equipo y espacios de COCOA para tus proyectos.» (`--texto-login`, 600), «Inicia sesión con tu cuenta institucional», campos de 44 px con anillo de foco de 3 px, botón primario de vidrio (`BotonVidrio variante="primario"`) de ancho completo y, debajo, «¿Olvidaste tu contraseña?» como `BotonVidrio` secundario de ancho completo. El acceso es con correo institucional y contraseña (no hay código de un solo uso). No hay registro abierto (D18).
+- **Login** en una tarjeta de Liquid Glass (`VidrioLogin`, ver «Login en el celular»; `--radio-tienda`, 480 px de ancho) centrada sobre la luz ambiental: titular en dos tonos «**Reservas USFQ.** El equipo y espacios de COCOA para tus proyectos.» (`--texto-login`, 600), «Inicia sesión con tu cuenta institucional», campos de 44 px con anillo de foco de 3 px, botón primario de vidrio (`BotonVidrio variante="primario"`) de ancho completo y, debajo, «¿Olvidaste tu contraseña?» como `BotonVidrio` secundario de ancho completo. El acceso es con correo institucional y contraseña (no hay código de un solo uso). No hay registro abierto (D18).
 - **Subnavegación** (Catálogo, Mis reservas; en el administrador sus cinco pestañas): franja de vidrio bajo la barra roja con una pastilla `BotonVidrio` secundaria por pestaña; la actual lleva el anillo Negro USFQ y negrita (`activo`, `aria-current="page"`). En el celular la franja se desplaza en horizontal.
 
 ### Logotipos
@@ -606,8 +645,8 @@ Pastilla con icono + texto, 14 px 600, fondo y texto de la tabla de estados. Nun
 - Cada reserva es una tarjeta de pedido: código, etiqueta de estado, rango de fechas, miniaturas de los ítems y una **línea de pasos** En revisión → Aprobada → Retirada → Devuelta. Los pasos cumplidos llevan un punto negro con check; el actual, un anillo `--color-primario` y la palabra «Ahora».
 - Sobre los pasos, una frase que dice qué sigue: «Retira el martes 8 de diciembre a las 10:00 en la bodega.» Rechazada, Cancelada y Vencida explican el motivo sin culpar.
 - **Cancelar** (hasta 1 h antes del inicio): botón «Mantén para cancelar» (ver «Píldora óptica»); el gesto es la confirmación, sin diálogo. El código de la reserva es una píldora de copia líquida.
-- **Calificar el servicio** (reserva devuelta): en línea, dentro de la tarjeta, con cinco estrellas de 44 px (`role="radio"`, `aria-checked`), comentario opcional y «Enviar». Sin modal.
-- **Calificación recibida:** en cuanto el administrador califica la devolución, la tarjeta muestra «Calificación que recibiste» con estrellas, puntuación `N/5` y el comentario. Después de calificar, se muestra también «Tu calificación del servicio».
+- **El estudiante no califica a la bodega.** No hay botón, estrellas ni diálogo para hacerlo, y el servidor rechaza con 403 cualquier calificación que no venga del administrador.
+- **Calificación recibida:** en cuanto el administrador califica la devolución, la tarjeta muestra «Calificación que recibiste» con la puntuación `N/5` y la observación.
 
 ### Panel del administrador
 
@@ -616,10 +655,21 @@ Pastilla con icono + texto, 14 px 600, fondo y texto de la tabla de estados. Nun
 - **Pestañas segmentadas:** Bandeja (con contador rojo de solicitudes en revisión), Entregas, Inventario, Usuarios y Reportes.
 - **Bandeja:** cada solicitud es un mosaico en tres columnas: persona (avatar, nombre y correo), solicitud (código, estado, fechas, hace cuánto llegó, ítems con miniatura y cantidad «×3», motivo) y acciones: «Aprobar» (primario de vidrio), «Rechazar» y «Modificar ítems» (secundarios); el rechazo se confirma en su diálogo manteniendo presionado.
 - **Modificar el carrito:** abre en el mismo mosaico, por cada ítem, un control − / + entre 1 y la cantidad pedida y el enlace «Quitar». Así se puede bajar 3 micrófonos a 2 sin quitar el ítem. «Guardar cambios» y «Descartar» cierran la edición.
-- **Entregas:** registrar retiro y devolución; al registrar la devolución, calificar al usuario en un diálogo (estrellas y comentario opcional). La calificación del servicio que dejó el estudiante se muestra en la misma fila.
+- **Entregas:** registrar retiro y devolución; al registrar la devolución se abre «Califica al usuario» (ver «Calificación de usuarios»). Una reserva ya calificada muestra «Calificado» con sus estrellas de semáforo.
+- **Semáforo junto al solicitante:** en Solicitudes, Entregas y Usuarios (columna «Calificación»; en el celular, dentro de la tarjeta), el nombre de cada usuario lleva su promedio como píldora de semáforo (ver «Calificación de usuarios»).
 - **Inventario y Usuarios:** tablas blancas con miniatura y etiquetas de estado; los estados internos (mantenimiento, dañado, extraviado) solo aquí. **Reportes:** filas con «Descargar Excel».
 - En pantallas menores a 640 px cada fila se vuelve una tarjeta y las acciones pasan debajo. Los botones de aprobar y rechazar no quedan a menos de 8 px entre sí.
 - **Vacío:** «No hay solicitudes pendientes.» **Éxito:** «Reserva aprobada. Se envió el comprobante a [número] destinatarios.»
+
+### Calificación de usuarios
+
+Solo el administrador califica, de 1 a 5 estrellas, al usuario que devuelve. Colores en «Semáforo de calificación».
+
+- **Diálogo «Califica al usuario»** (`RatingModal`, en `Dialogo`): cinco estrellas de 44 px (`role="radiogroup"` con `role="radio"`, `aria-checked`, flechas para cambiar la nota) que se pintan en el color del tramo de la nota elegida, y al lado el valor «3/5» en ese color sobre blanco. Parte en 5.
+- **Con 5 estrellas** se guarda directo. **Con 1 a 4** aparece «Registro de la incidencia» con dos campos obligatorios: «Ítems afectados» (casillas de 44 px con los ítems de esa reserva) y «Motivo» (píldoras de radio: Entrega tardía, Equipo sucio o desordenado, Accesorios incompletos, Daño físico / mal uso, Otro), más «Observación», que es opcional salvo con «Otro». Si falta algo, «Guardar calificación» no envía: el grupo se bordea en `--estado-error` y su mensaje aparece debajo. El servidor repite estas reglas.
+- **Píldora de semáforo** (`PildoraCalificacion`): botón de 44 px de alto con fondo blanco, borde del color del tramo al 45 %, cinco estrellas de 14 px y el promedio con un decimal («4,3»; «—» sin calificaciones). `title` y `aria-label`: «Ver registro de calificaciones». Responde al presionar con `scale(0.97)`.
+- **Registro de calificaciones** (`HistorialCalificaciones`, en `Dialogo`): cabecera con el nombre, las estrellas de 20 px y «Promedio 4,0 de 5 · 3 calificaciones»; debajo, «Calificaciones menores a 5», de la más reciente a la más antigua, cada una con fecha y hora exactas, estrellas, código de reserva, motivo, ítems afectados y observación. Las notas anteriores a este registro dicen «Sin detalle de ítems ni motivo». **Vacío:** franja `--estado-ok` con «Sin incidencias: todas sus calificaciones son de 5 estrellas.» o «Este usuario aún no tiene calificaciones.».
+- **Datos:** `ratings.items_afectados` (jsonb con id y nombre copiado de cada ítem) y `ratings.motivo`; la observación va en `ratings.comment`. Se crean con `supabase/migracion_calificaciones_incidencias.sql`. Sin esa migración, una nota de 5 se sigue guardando y una menor avisa que falta aplicarla.
 
 ### Mensajes y notificaciones
 
@@ -641,7 +691,7 @@ Pastilla con icono + texto, 14 px 600, fondo y texto de la tabla de estados. Nun
 | Cantidad | «N de M disponibles» | `3 de 5 disponibles` |
 | Unidad numerada | «Dispositivo N» | `Dispositivo 2` |
 | Disponibilidad en el horario | «N de M libres» | `8 de 13 libres` |
-| Calificación | «N/5» con estrellas | `4/5` |
+| Calificación | «N/5» o promedio con un decimal, con estrellas de semáforo | `4/5`, `4,3` |
 | Números | punto para miles y coma para decimales | `1.250`, `4,5` |
 | Identificador de reserva | `R-` y número de 5 cifras | `R-00482` |
 | Plazos | siempre con unidad y fecha exacta cuando existe | «Cancela hasta las 7:00 de hoy» |
@@ -681,7 +731,7 @@ Directo, amable y concreto. Se habla de «tú». Se dice qué pasó y qué sigue
 - No limitamos el número de ítems del carrito ni de reservas por usuario (regla del cliente).
 - No ofrecemos renovar reservas ni chatbot (fuera de alcance).
 - No ponemos texto dentro de imágenes ni mensajes que culpen al usuario.
-- No usamos modales para elegir unidad ni para que el estudiante califique: se hace en la página. El administrador sí califica al usuario en un diálogo al registrar la devolución.
+- No usamos modales para elegir unidad: se hace en la página. El estudiante no califica a la bodega; solo el administrador califica al usuario, en un diálogo al registrar la devolución.
 - No marcamos la unidad elegida en rojo: va en verde «ok» con «✓ Elegido».
 - No inventamos fotos, rankings («Lo más pedido» sin datos), testimonios ni cifras.
 - No ponemos vidrio dentro de vidrio, ni sobre la barra roja, ni debajo de fotos, ni texto sobre vidrio con menos del 68 % de blanco.

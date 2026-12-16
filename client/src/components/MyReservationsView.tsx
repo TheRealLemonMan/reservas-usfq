@@ -1,13 +1,11 @@
 import { useState } from 'react';
-import { AlertCircle, Star } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { formatT, mensajeError, translations } from '../i18n/translations';
 import { api } from '../lib/api.js';
 import { formatRangeDisplay } from '../lib/dateFormat';
 import type { Language, RatingItem, Reservation, ReservationStatus } from '../types';
-import { BotonVidrio } from './BotonVidrio';
 import { BotonCopiar } from './CopyButton';
 import { BotonMantener } from './HoldButton';
-import { RatingModal } from './RatingModal';
 import { ReceivedRating } from './ReceivedRating';
 import { ReservationStatusPill } from './StatusPill';
 
@@ -37,7 +35,6 @@ export function MyReservationsView({
   const [actionError, setActionError] = useState<unknown>(null);
   // Estado confirmado por el servidor que la lista aún no trae: la tarjeta cambia sin esperar la recarga
   const [estadosLocales, setEstadosLocales] = useState<Record<string, ReservationStatus>>({});
-  const [ratingTarget, setRatingTarget] = useState<Reservation | null>(null);
 
   /** Mantener para cancelar: el gesto mismo es la confirmación (sin diálogo). Devuelve si salió bien. */
   async function cancelar(res: Reservation) {
@@ -88,15 +85,10 @@ export function MyReservationsView({
             const canStatusCancel = status === 'en_revision' || status === 'aprobada';
             const msUntilPickup = new Date(res.pickup_at).getTime() - Date.now();
             const canCancelByTime = msUntilPickup >= ONE_HOUR_MS;
-            const myRating = ratings.find(
-              (r) => r.reservation_id === res.id && r.target_type === 'service'
-            );
+            // Solo la calificación que el administrador le dio (el estudiante ya no califica a la bodega)
             const receivedRating = ratings.find(
               (r) => r.reservation_id === res.id && r.target_type === 'user'
             );
-            const canRate =
-              (res.status === 'devuelta' || res.status === 'devolucion_tardia') &&
-              !myRating;
 
             return (
               <article key={res.id} className="card stack-sm">
@@ -147,8 +139,8 @@ export function MyReservationsView({
                   </p>
                 )}
 
-                <div className="row-wrap">
-                  {canStatusCancel && (
+                {canStatusCancel && (
+                  <div className="row-wrap">
                     <>
                       <BotonMantener
                         label={t.holdToCancel}
@@ -164,26 +156,8 @@ export function MyReservationsView({
                         <span className="helper-text">{t.cancelDisabledHint}</span>
                       )}
                     </>
-                  )}
-
-                  {canRate && (
-                    // Secundario: hay uno por reserva y la pantalla no puede tener varios primarios
-                    <BotonVidrio
-                      tamano="compacto"
-                      icono={<Star size={16} aria-hidden="true" />}
-                      onClick={() => setRatingTarget(res)}
-                    >
-                      {t.rateServiceBtn}
-                    </BotonVidrio>
-                  )}
-
-                  {myRating && (
-                    <span className="pill pill-ok">
-                      <Star size={14} aria-hidden="true" fill="currentColor" />
-                      {formatT(t.ratedBadge, { score: myRating.score })}
-                    </span>
-                  )}
-                </div>
+                  </div>
+                )}
 
                 {receivedRating && (
                   <ReceivedRating
@@ -195,20 +169,6 @@ export function MyReservationsView({
             );
           })}
         </div>
-      )}
-
-      {ratingTarget && (
-        <RatingModal
-          lang={lang}
-          reservationId={ratingTarget.id}
-          reservationCode={ratingTarget.code}
-          targetType="service"
-          onClose={() => setRatingTarget(null)}
-          onSubmitted={async () => {
-            setRatingTarget(null);
-            await onRefresh();
-          }}
-        />
       )}
     </div>
   );

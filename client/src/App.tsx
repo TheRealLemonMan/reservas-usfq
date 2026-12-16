@@ -103,18 +103,52 @@ export function App() {
     return () => subscription.unsubscribe();
   }, [loadMe]);
 
-  // En el login, con el hilo libre, se adelanta la descarga del panel del estudiante
+  // En el login se adelanta la descarga del panel del estudiante, pero sin competir con el formulario:
+  // 2,5 s después de llegar y en un momento libre del hilo. Si en ese momento se está escribiendo en el login,
+  // no se carga nada y se vuelve a programar al salir del campo.
   const enLogin = !authChecking && !me;
   useEffect(() => {
     if (!enLogin) return;
-    const adelantar = () => void cargarPanelEstudiante();
-    // Safari no tiene requestIdleCallback: un temporizador hace lo mismo
-    if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(adelantar, { timeout: 4000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = setTimeout(adelantar, 1500);
-    return () => clearTimeout(id);
+    const escribiendo = () => {
+      const activo = document.activeElement;
+      return activo instanceof HTMLElement && activo.matches('.login-card :is(input, textarea, select)');
+    };
+    let temporizador = 0;
+    let ocioso = 0;
+    let hecho = false;
+    const cancelar = () => {
+      clearTimeout(temporizador);
+      // Safari no tiene requestIdleCallback
+      if (ocioso && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(ocioso);
+      temporizador = ocioso = 0;
+    };
+    const adelantar = () => {
+      ocioso = 0;
+      if (hecho || escribiendo()) return; // lo reintenta el focusout
+      hecho = true;
+      void cargarPanelEstudiante();
+    };
+    const programar = () => {
+      if (hecho) return;
+      cancelar();
+      temporizador = setTimeout(() => {
+        temporizador = 0;
+        if (typeof window.requestIdleCallback === 'function') ocioso = window.requestIdleCallback(adelantar, { timeout: 2000 });
+        else adelantar();
+      }, 2500);
+    };
+    // Empezar a escribir cancela la espera; salir del campo la vuelve a programar
+    const alEntrar = () => {
+      if (escribiendo()) cancelar();
+    };
+    document.addEventListener('focusin', alEntrar);
+    document.addEventListener('focusout', programar);
+    programar();
+    return () => {
+      cancelar();
+      document.removeEventListener('focusin', alEntrar);
+      document.removeEventListener('focusout', programar);
+    };
   }, [enLogin]);
 
   // En el celular la tira de pestañas se desliza: la elegida queda centrada y entera (antes quedaba cortada

@@ -109,7 +109,25 @@ create table if not exists public.ratings (
   target_type    text not null check (target_type in ('service', 'user')),
   score          integer not null check (score between 1 and 5),
   comment        text,
-  created_at     timestamptz not null default now()
+  -- Trazabilidad de notas de 1 a 4 (ver supabase/migracion_calificaciones_incidencias.sql):
+  -- items_afectados = [{ "id": <reservation_items.id>, "nombre": "…" }]; comment = observación.
+  items_afectados jsonb check (items_afectados is null or jsonb_typeof(items_afectados) = 'array'),
+  motivo         text check (
+    motivo is null
+    or motivo in ('entrega_tardia', 'equipo_sucio', 'accesorios_incompletos', 'dano_fisico', 'otro')
+  ),
+  created_at     timestamptz not null default now(),
+  constraint ratings_incidencia_obligatoria_check check (
+    target_type <> 'user'
+    or score = 5
+    or (
+      motivo is not null
+      and case
+        when jsonb_typeof(items_afectados) = 'array' then jsonb_array_length(items_afectados) > 0
+        else false
+      end
+    )
+  )
 );
 
 -- Datos iniciales de Espacios (no vienen en el catálogo de bodega)
