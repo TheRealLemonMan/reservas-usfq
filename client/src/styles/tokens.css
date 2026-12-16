@@ -42,6 +42,13 @@
     --estado-neutro: #3f4245;
     --estado-neutro-fondo: #ecedee;
 
+    /* Semáforo de calificación de usuarios (estrellas y promedio; ≥ 4.5:1 sobre --semaforo-fondo) */
+    --semaforo-alto: #15803d;   /* 4.5 a 5.0 */
+    --semaforo-medio: #b45309;  /* 3.0 a 4.4 */
+    --semaforo-bajo: #b91c1c;   /* 1.0 a 2.9 */
+    --semaforo-vacio: #6b7280;  /* sin calificaciones */
+    --semaforo-fondo: #ffffff;
+
     /* Tipografía */
     --fuente-base: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
     --texto-pantalla: 2rem;

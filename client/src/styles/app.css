@@ -2978,3 +2978,288 @@ h3 {
     contain-intrinsic-size: auto 6704px;
   }
 }
+
+/* ===== Calificación de usuarios: estrellas de semáforo (DESIGN.md › Calificación de usuarios) ===== */
+[data-nivel='alto'] { --semaforo-color: var(--semaforo-alto); }
+[data-nivel='medio'] { --semaforo-color: var(--semaforo-medio); }
+[data-nivel='bajo'] { --semaforo-color: var(--semaforo-bajo); }
+[data-nivel='vacio'] { --semaforo-color: var(--semaforo-vacio); }
+
+.estrellas-semaforo {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--semaforo-color);
+  flex-shrink: 0;
+}
+
+/* Las vacías quedan en gris: el color solo cuenta cuántas se ganaron */
+.estrellas-semaforo .estrella-vacia,
+.selector-estrellas .estrella-vacia {
+  color: var(--semaforo-vacio);
+}
+
+.pildora-semaforo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--area-tactil);
+  padding: 0 var(--espacio-3);
+  border: 1px solid color-mix(in srgb, var(--semaforo-color) 45%, transparent);
+  border-radius: var(--radio-pastilla);
+  background-color: var(--semaforo-fondo);
+  color: var(--semaforo-color);
+  font-family: var(--fuente-base);
+  font-size: var(--texto-ayuda);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform var(--duracion-presion) var(--curva-entrada), border-color var(--duracion-corta) var(--curva-entrada);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pildora-semaforo:hover {
+    border-color: var(--semaforo-color);
+  }
+}
+
+.pildora-semaforo:active {
+  transform: scale(var(--escala-presion));
+}
+
+.pildora-semaforo:focus-visible,
+.selector-estrellas button:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.calificado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+/* Selector del diálogo «Califica al usuario»: cinco estrellas de 44 px en el color del tramo elegido */
+.selector-estrellas-fila {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  flex-wrap: wrap;
+}
+
+.selector-estrellas {
+  display: inline-flex;
+  gap: var(--espacio-1);
+  color: var(--semaforo-color);
+}
+
+.selector-estrellas button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--area-tactil);
+  height: var(--area-tactil);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-pastilla);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform var(--duracion-presion) var(--curva-entrada), color var(--duracion-corta) var(--curva-entrada);
+}
+
+.selector-estrellas button:active {
+  transform: scale(0.9);
+}
+
+/* Sobre blanco y no sobre el vidrio del diálogo: así el verde y el ámbar pasan de 4,5:1 (5,0:1) */
+.selector-estrellas-valor {
+  padding: var(--espacio-1) var(--espacio-3);
+  border-radius: var(--radio-pastilla);
+  background-color: var(--semaforo-fondo);
+  color: var(--semaforo-color);
+  font-size: var(--texto-destacado);
+  font-weight: 700;
+}
+
+.incidencia {
+  padding-top: var(--espacio-4);
+  border-top: 1px solid var(--color-borde);
+}
+
+.incidencia-titulo,
+.historial-subtitulo {
+  font-size: var(--texto-base);
+  font-weight: 700;
+  color: var(--color-texto);
+}
+
+.opciones-grupo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.opciones-grupo legend {
+  padding: 0;
+  margin-bottom: var(--espacio-2);
+}
+
+.opciones-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+}
+
+.opcion-check,
+.opcion-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-height: var(--area-tactil);
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-tarjeta);
+  background-color: var(--vidrio-denso);
+  color: var(--color-texto);
+  font-size: var(--texto-ayuda);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--duracion-presion) var(--curva-entrada), border-color var(--duracion-corta) var(--curva-entrada);
+}
+
+.opcion-check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--color-texto);
+}
+
+.opcion-check:has(input:checked),
+.opcion-chip:has(input:checked) {
+  outline: 2px solid var(--color-texto);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+
+.opcion-check:has(input:focus-visible),
+.opcion-chip:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--color-foco);
+}
+
+.opcion-check:active,
+.opcion-chip:active {
+  transform: scale(var(--escala-presion));
+}
+
+.opciones-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+}
+
+.opcion-chip {
+  border-radius: var(--radio-pastilla);
+}
+
+.opciones-grupo[aria-invalid='true'] .opcion-check,
+.opciones-grupo[aria-invalid='true'] .opcion-chip {
+  border-color: var(--estado-error);
+}
+
+/* Registro de calificaciones del usuario */
+.historial-cabecera {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+}
+
+.historial-nombre {
+  font-size: var(--texto-destacado);
+}
+
+.historial-lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: min(52vh, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.historial-entrada {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3) 0;
+  border-top: 1px solid var(--color-borde);
+}
+
+.historial-fecha {
+  font-size: var(--texto-ayuda);
+  font-weight: 600;
+}
+
+.historial-detalle {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--espacio-1) var(--espacio-3);
+  margin: 0;
+  font-size: var(--texto-ayuda);
+}
+
+.historial-detalle dt {
+  color: var(--color-texto-secundario);
+}
+
+.historial-detalle dd {
+  margin: 0;
+  color: var(--color-texto);
+  font-weight: 600;
+}
+
+.historial-vacio {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding: var(--espacio-4);
+  border-radius: var(--radio-tarjeta);
+  background-color: var(--estado-ok-fondo);
+  color: var(--estado-ok);
+  font-size: var(--texto-ayuda);
+  font-weight: 600;
+}
+
+.row-end {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--espacio-3);
+}
+
+@media (max-width: 639px) {
+  .historial-detalle {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .historial-detalle dd + dt {
+    margin-top: var(--espacio-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pildora-semaforo:active,
+  .selector-estrellas button:active,
+  .opcion-check:active,
+  .opcion-chip:active {
+    transform: none;
+  }
+}

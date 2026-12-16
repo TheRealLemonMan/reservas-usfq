@@ -1442,11 +1442,14 @@ app.patch('/api/notifications/:id/read', requireAuth, async (req, res) => {
 
 app.get('/api/ratings', requireAuth, async (req, res) => {
   try {
-    // Admin: todas. Usuario: las de sus reservas (las que dio y la que el admin le dio).
+    // Solo existen calificaciones del administrador al usuario (target_type = 'user'); las antiguas del
+    // estudiante a la bodega ('service') quedan en la tabla pero ya no se sirven.
+    // Admin: todas. Usuario: las que recibió en sus reservas.
     const isAdmin = req.profile.role === 'admin';
     let query = supabaseAdmin
       .from('ratings')
       .select(isAdmin ? '*' : '*, reservations!inner(user_id)')
+      .eq('target_type', 'user')
       .order('created_at', { ascending: false });
     if (!isAdmin) {
       query = query.eq('reservations.user_id', req.profile.id);
@@ -1459,15 +1462,46 @@ app.get('/api/ratings', requireAuth, async (req, res) => {
   }
 });
 
+// Motivos de una nota menor a 5 (mismas claves que el check de ratings.motivo y que translations.ts).
+const MOTIVOS_CALIFICACION = new Set([
+  'entrega_tardia',
+  'equipo_sucio',
+  'accesorios_incompletos',
+  'dano_fisico',
+  'otro',
+]);
+
+function nombreItemReserva(item) {
+  return (
+    item.assets?.name ||
+    item.products?.name ||
+    item.stock_items?.name ||
+    item.kits?.name ||
+    item.spaces?.name ||
+    item.item_type
+  );
+}
+
+// Solo el administrador califica al usuario tras la devolución. Una nota de 1 a 4 exige los ítems
+// afectados de esa reserva y un motivo; 5 se guarda directo. Las columnas items_afectados y motivo
+// vienen de supabase/migracion_calificaciones_incidencias.sql: una nota de 5 no las usa, así que
+// sigue funcionando aunque la migración aún no esté aplicada.
 app.post('/api/ratings', requireAuth, async (req, res) => {
   try {
-    const { reservation_id, target_type, score, comment } = req.body || {};
+    const { reservation_id, target_type, score, comment, motivo, items_afectados } = req.body || {};
     const numScore = Number(score);
+    const observacion = comment ? String(comment).trim() : '';
 
-    if (!reservation_id || !['service', 'user'].includes(target_type)) {
+    if (req.profile.role !== 'admin' || (target_type !== undefined && target_type !== 'user')) {
+      return res.status(403).json({
+        error: 'Solo el administrador puede registrar calificaciones, y solo de usuarios.',
+        error_en: 'Only administrators can submit ratings, and only for users.',
+      });
+    }
+    if (!reservation_id) {
       return res.status(400).json({
-        error: 'reservation_id y target_type (service | user) son obligatorios.',
-        error_en: 'reservation_id and target_type (service | user) are required.',
+        error: 'reservation_id es obligatorio.',
+        error_en: 'reservation_id is required.',
       });
     }
     if (!Number.isInteger(numScore) || numScore < 1 || numScore > 5) {
@@ -1476,54 +1510,86 @@ app.post('/api/ratings', requireAuth, async (req, res) => {
         error_en: 'Score must be an integer between 1 and 5.',
       });
     }
-    if (target_type === 'user' && req.profile.role !== 'admin') {
-      return res.status(403).json({
-        error: 'Solo el administrador puede calificar al usuario.',
-        error_en: 'Only administrators can rate users.',
-      });
-    }
 
     const { data: reservation, error: resErr } = await supabaseAdmin
       .from('reservations')
-      .select('id, user_id, status')
+      .select('id, user_id, status, reservation_items (*)')
       .eq('id', reservation_id)
       .maybeSingle();
 
     if (resErr) return res.status(500).json({ error: resErr.message });
-    if (!reservation) return res.status(404).json({ error: 'Reserva no encontrada.' });
-
-    if (target_type === 'service' && reservation.user_id !== req.profile.id) {
-      return res.status(403).json({ error: 'Solo puedes calificar tus propias reservas.' });
+    if (!reservation) {
+      return res.status(404).json({ error: 'Reserva no encontrada.', error_en: 'Reservation not found.' });
     }
 
-    const { data: existing } = await supabaseAdmin
+    const { data: existing, error: existErr } = await supabaseAdmin
       .from('ratings')
       .select('id')
       .eq('reservation_id', reservation_id)
-      .eq('rater_id', req.profile.id)
-      .eq('target_type', target_type)
-      .maybeSingle();
-
-    if (existing) {
+      .eq('target_type', 'user')
+      .limit(1);
+    if (existErr) return res.status(500).json({ error: existErr.message });
+    if (existing && existing.length > 0) {
       return res.status(409).json({
-        error: 'Ya registraste una calificación para esta reserva.',
-        error_en: 'You already submitted a rating for this reservation.',
+        error: 'Esta reserva ya tiene una calificación.',
+        error_en: 'This reservation already has a rating.',
       });
+    }
+
+    const fila = {
+      reservation_id,
+      rater_id: req.profile.id,
+      target_type: 'user',
+      score: numScore,
+      comment: observacion || null,
+    };
+
+    if (numScore < 5) {
+      if (!MOTIVOS_CALIFICACION.has(motivo)) {
+        return res.status(400).json({
+          error: 'Una calificación menor a 5 necesita un motivo.',
+          error_en: 'A rating below 5 needs a reason.',
+        });
+      }
+      if (motivo === 'otro' && !observacion) {
+        return res.status(400).json({
+          error: 'Con el motivo «Otro», describe lo ocurrido en la observación.',
+          error_en: 'With the reason "Other", describe what happened in the note.',
+        });
+      }
+      const ids = Array.isArray(items_afectados) ? [...new Set(items_afectados.map(Number))] : [];
+      const [conNombres] = await adjuntarNombresItems([reservation]);
+      const porId = new Map((conNombres.reservation_items || []).map((i) => [i.id, i]));
+      if (ids.length === 0 || ids.some((id) => !porId.has(id))) {
+        return res.status(400).json({
+          error: 'Una calificación menor a 5 necesita al menos un ítem afectado de esta reserva.',
+          error_en: 'A rating below 5 needs at least one affected item from this reservation.',
+        });
+      }
+      fila.motivo = motivo;
+      // El nombre se copia: el registro no cambia si el catálogo se recarga después.
+      fila.items_afectados = ids.map((id) => ({ id, nombre: nombreItemReserva(porId.get(id)) }));
     }
 
     const { data: rating, error: insErr } = await supabaseAdmin
       .from('ratings')
-      .insert({
-        reservation_id,
-        rater_id: req.profile.id,
-        target_type,
-        score: numScore,
-        comment: comment ? String(comment).trim() : null,
-      })
+      .insert(fila)
       .select('*')
       .single();
 
-    if (insErr) return res.status(400).json({ error: insErr.message });
+    if (insErr) {
+      const faltaMigracion =
+        insErr.code === 'PGRST204' || /items_afectados|motivo/.test(insErr.message || '');
+      if (faltaMigracion) {
+        return res.status(503).json({
+          error:
+            'Falta aplicar supabase/migracion_calificaciones_incidencias.sql para guardar notas menores a 5.',
+          error_en:
+            'Apply supabase/migracion_calificaciones_incidencias.sql to save ratings below 5.',
+        });
+      }
+      return res.status(400).json({ error: insErr.message });
+    }
     return res.status(201).json({ rating });
   } catch (err) {
     return res.status(500).json({ error: err.message });
