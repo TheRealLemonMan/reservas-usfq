@@ -3,6 +3,7 @@ import { Bell, CheckCheck, Globe, LogOut, Mail, ShieldCheck, ShoppingBag, User }
 import { formatT, translations } from '../i18n/translations';
 import { formatTimestamp } from '../lib/dateFormat';
 import type { Language, NotificationItem, Profile } from '../types';
+import { BotonVidrio } from './BotonVidrio';
 
 interface TopBarProps {
   lang: Language;
@@ -74,16 +75,15 @@ export function TopBar({
 
           {profile && (
             <div className="notif-wrapper">
-              <button
-                type="button"
-                className="topbar-btn"
+              <BotonVidrio
+                soloIcono
+                icono={<Bell size={18} aria-hidden="true" />}
                 aria-label={t.notificationsTitle}
                 aria-expanded={bellOpen}
                 onClick={() => setBellOpen((prev) => !prev)}
               >
-                <Bell size={18} aria-hidden="true" />
                 {unreadCount > 0 && <span className="badge-count">{unreadCount}</span>}
-              </button>
+              </BotonVidrio>
 
               {bellOpen && (
                 <div
@@ -95,22 +95,17 @@ export function TopBar({
                     <h3>{t.notificationsTitle}</h3>
                     <div className="row-wrap">
                       {unreadCount > 0 && onMarkAllRead && (
-                        <button
-                          type="button"
-                          className="btn btn-text btn-sm"
+                        <BotonVidrio
+                          tamano="compacto"
+                          icono={<CheckCheck size={16} aria-hidden="true" />}
                           onClick={onMarkAllRead}
                         >
-                          <CheckCheck size={16} aria-hidden="true" />
                           {t.markAllRead}
-                        </button>
+                        </BotonVidrio>
                       )}
-                      <button
-                        type="button"
-                        className="btn btn-text btn-sm"
-                        onClick={() => setBellOpen(false)}
-                      >
+                      <BotonVidrio tamano="compacto" onClick={() => setBellOpen(false)}>
                         {t.close}
-                      </button>
+                      </BotonVidrio>
                     </div>
                   </div>
 
@@ -143,33 +138,38 @@ export function TopBar({
 
           {/* Bolsa del carrito: abre el panel lateral (hoja en el celular) y recibe el vuelo al agregar */}
           {profile && onOpenCart && (
-            <button
-              type="button"
-              className="topbar-btn topbar-carrito"
+            <BotonVidrio
+              soloIcono
+              icono={<ShoppingBag size={18} aria-hidden="true" />}
               data-carrito-destino
               aria-label={formatT(t.cartButtonLabel, { n: cartCount })}
               onClick={onOpenCart}
             >
-              <ShoppingBag size={18} aria-hidden="true" />
               {cartCount > 0 && <span className="badge-count">{cartCount}</span>}
-            </button>
+            </BotonVidrio>
           )}
 
-          <button
-            type="button"
-            className="topbar-btn"
+          {/* En el celular solo queda «EN»/«ES» en un círculo de 44 px: la barra cabe en una fila */}
+          <BotonVidrio
+            tamano="compacto"
+            className="topbar-boton-texto"
+            icono={<Globe size={16} aria-hidden="true" />}
             onClick={onToggleLang}
             aria-label={`Switch language to ${t.langLabel}`}
           >
-            <Globe size={16} aria-hidden="true" />
-            <span>{t.langLabel}</span>
-          </button>
+            {t.langLabel}
+          </BotonVidrio>
 
           {profile && onLogout && (
-            <button type="button" className="topbar-btn" onClick={onLogout}>
-              <LogOut size={16} aria-hidden="true" />
-              <span>{t.logout}</span>
-            </button>
+            <BotonVidrio
+              tamano="compacto"
+              className="topbar-boton-texto topbar-salir"
+              icono={<LogOut size={16} aria-hidden="true" />}
+              aria-label={t.logout}
+              onClick={onLogout}
+            >
+              <span className="topbar-etiqueta">{t.logout}</span>
+            </BotonVidrio>
           )}
         </div>
       </div>

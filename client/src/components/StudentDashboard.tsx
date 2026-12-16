@@ -69,6 +69,7 @@ import type {
   SpaceItem,
   StockItem,
 } from '../types';
+import { BotonVidrio } from './BotonVidrio';
 import { CartPanel } from './CartPanel';
 import { MyReservationsView } from './MyReservationsView';
 import { InventoryStatusPill } from './StatusPill';
@@ -911,14 +912,14 @@ export function StudentDashboard({
               </span>
               <strong className="num">{t.heroHours}</strong>
               <span className="helper-text tienda-hero-estado">{loadingReservations ? '' : textoActivas}</span>
-              <button
-                type="button"
-                className="btn btn-text btn-sm tienda-hero-enlace"
+              <BotonVidrio
+                tamano="compacto"
+                icono={<ArrowRight size={16} aria-hidden="true" />}
+                iconoAlFinal
                 onClick={() => onChangeTab('reservations')}
               >
                 {t.navMyReservations}
-                <ArrowRight size={16} aria-hidden="true" />
-              </button>
+              </BotonVidrio>
             </div>
           </header>
 
@@ -1034,9 +1035,9 @@ export function StudentDashboard({
                       <div className="card stack-sm">
                         <p className="helper-text">{t.noItemsMatch}</p>
                         <div>
-                          <button type="button" className="btn btn-secondary btn-sm" onClick={limpiarFiltros}>
+                          <BotonVidrio tamano="compacto" onClick={limpiarFiltros}>
                             {t.clearFilters}
-                          </button>
+                          </BotonVidrio>
                         </div>
                       </div>
                     ) : (
@@ -1059,14 +1060,14 @@ export function StudentDashboard({
             <ShoppingCart size={20} aria-hidden="true" />
             <strong>{formatT(t.cartItemsCount, { n: cart.length })}</strong>
           </div>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
+          <BotonVidrio
+            variante="primario"
+            tamano="compacto"
             data-carrito-destino
             onClick={() => onCartOpenChange(true)}
           >
             {t.cartTitle}
-          </button>
+          </BotonVidrio>
         </div>
       )}
 
@@ -1141,9 +1142,9 @@ function CarritoHoja({
       <div className="modal-panel carrito-panel stack-md" role="dialog" aria-modal="true" aria-label={title}>
         {/* El título visible lo pone el propio carrito; aquí solo queda «Cerrar» */}
         <div className="row-wrap" style={{ justifyContent: 'flex-end', marginBottom: 'calc(-1 * var(--espacio-4))' }}>
-          <button type="button" className="btn btn-text btn-sm" onClick={() => cerrar()}>
+          <BotonVidrio tamano="compacto" icono={<X size={16} aria-hidden="true" />} onClick={() => cerrar()}>
             {closeLabel}
-          </button>
+          </BotonVidrio>
         </div>
         {children}
       </div>
@@ -1205,24 +1206,22 @@ function Estante({
         <div ref={pistaRef} className="estante-pista" onScroll={medir}>
           {children}
         </div>
-        <button
-          type="button"
+        <BotonVidrio
+          soloIcono
           className="estante-flecha estante-flecha-prev"
+          icono={<ChevronLeft size={22} aria-hidden="true" />}
           aria-label={prevLabel}
           disabled={bordes.inicio}
           onClick={() => desplazar(-1)}
-        >
-          <ChevronLeft size={22} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
+        />
+        <BotonVidrio
+          soloIcono
           className="estante-flecha estante-flecha-next"
+          icono={<ChevronRight size={22} aria-hidden="true" />}
           aria-label={nextLabel}
           disabled={bordes.fin}
           onClick={() => desplazar(1)}
-        >
-          <ChevronRight size={22} aria-hidden="true" />
-        </button>
+        />
       </div>
     </section>
   );

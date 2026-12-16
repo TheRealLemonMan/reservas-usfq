@@ -4,7 +4,7 @@ import { formatT, translations } from '../i18n/translations';
 import { duracionToken, emitirBurbujas, emitirFlotante, empujar, movimientoReducido } from '../lib/microinteracciones';
 import { useCierreAnimado } from '../lib/useCierreAnimado';
 import { recibirEnCarrito, volarAlCarrito } from '../lib/vueloCarrito';
-import { GlassButton } from './liquid-glass/glass-button';
+import { BotonVidrio } from './BotonVidrio';
 import type { AssetUnit, Language } from '../types';
 import { InventoryStatusPill } from './StatusPill';
 
@@ -65,7 +65,7 @@ export function ItemDetailModal({
   const agregando = useRef(false);
 
   /** Stepper: micro-empujón en la dirección del cambio y un «+1» / «−1» que sube y se desvanece */
-  function cambiarCantidad(boton: HTMLButtonElement, delta: 1 | -1) {
+  function cambiarCantidad(boton: HTMLElement, delta: 1 | -1) {
     setQuantity(qty + delta);
     empujar(boton, delta);
     emitirFlotante(boton, delta > 0 ? '+1' : '−1');
@@ -106,9 +106,13 @@ export function ItemDetailModal({
         aria-modal="true"
         aria-labelledby="detalle-titulo"
       >
-        <button type="button" className="detalle-cerrar" aria-label={t.close} onClick={() => cerrar()}>
-          <X size={18} aria-hidden="true" />
-        </button>
+        <BotonVidrio
+          soloIcono
+          className="detalle-cerrar"
+          icono={<X size={18} aria-hidden="true" />}
+          aria-label={t.close}
+          onClick={() => cerrar()}
+        />
 
         <div className="detalle-media" ref={mediaRef}>
           {imgBroken ? (
@@ -188,16 +192,15 @@ export function ItemDetailModal({
           {maxQuantity !== undefined && availableNow > 1 && !lockedReason && (
             <div className="row-between">
               <span className="etiqueta-fuerte">{t.quantityLabel}</span>
-              {/* Píldora óptica de tres cámaras: − | cantidad · disponible | + */}
-              <div className="stepper-optico optical-pill-dark" role="group" aria-label={t.quantityLabel}>
-                <button
-                  type="button"
+              {/* Stepper de tres cámaras: − | cantidad · disponible | +, con los dos botones de vidrio */}
+              <div className="stepper-optico" role="group" aria-label={t.quantityLabel}>
+                <BotonVidrio
+                  soloIcono
+                  icono={<Minus size={18} aria-hidden="true" />}
                   aria-label={`${t.quantityLabel} −1`}
                   disabled={qty <= 1}
                   onClick={(e) => cambiarCantidad(e.currentTarget, -1)}
-                >
-                  <Minus size={18} aria-hidden="true" />
-                </button>
+                />
                 <span className="stepper-optico-valor num">
                   <output aria-live="polite">{qty}</output>
                   <span className="stepper-optico-disp">
@@ -205,14 +208,13 @@ export function ItemDetailModal({
                     {formatT(t.stepperAvailable, { n: qtyMax })}
                   </span>
                 </span>
-                <button
-                  type="button"
+                <BotonVidrio
+                  soloIcono
+                  icono={<Plus size={18} aria-hidden="true" />}
                   aria-label={`${t.quantityLabel} +1`}
                   disabled={qty >= qtyMax}
                   onClick={(e) => cambiarCantidad(e.currentTarget, 1)}
-                >
-                  <Plus size={18} aria-hidden="true" />
-                </button>
+                />
               </div>
             </div>
           )}
@@ -223,12 +225,10 @@ export function ItemDetailModal({
               {lockedReason}
             </span>
           ) : (
-            <GlassButton
+            <BotonVidrio
               ref={agregarRef}
-              type="button"
-              material="tinted"
-              size="lg"
-              className="boton-vidrio-primario"
+              variante="primario"
+              anchoCompleto
               disabled={!canAdd}
               aria-live="polite"
               onClick={() => {
@@ -259,7 +259,7 @@ export function ItemDetailModal({
               ) : (
                 t.addToCart
               )}
-            </GlassButton>
+            </BotonVidrio>
           )}
         </div>
       </div>

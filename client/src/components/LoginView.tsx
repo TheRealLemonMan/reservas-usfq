@@ -5,7 +5,7 @@ import { pulsarFondo } from '../lib/pulsoFondo';
 import { supabase } from '../lib/supabase.js';
 import type { Language } from '../types';
 import { Footer } from './Footer';
-import { GlassButton } from './liquid-glass/glass-button';
+import { BotonVidrio } from './BotonVidrio';
 import { GlassCard } from './liquid-glass/glass-card';
 import { TopBar } from './TopBar';
 
@@ -187,21 +187,19 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
                 </div>
 
                 {/* Un solo botón primario por pantalla (DESIGN.md) */}
-                <GlassButton
+                <BotonVidrio
                   type="submit"
-                  material="tinted"
-                  size="lg"
-                  className="boton-vidrio-primario"
+                  variante="primario"
+                  anchoCompleto
                   disabled={loading}
-                  icon={<LogIn aria-hidden="true" />}
-                  iconPosition="start"
+                  icono={<LogIn aria-hidden="true" />}
                 >
                   {loading ? t.sending : t.loginButton}
-                </GlassButton>
+                </BotonVidrio>
 
-                <button type="button" className="btn btn-text" onClick={() => cambiarModo('reset')}>
+                <BotonVidrio anchoCompleto onClick={() => cambiarModo('reset')}>
                   {t.forgotPasswordLink}
-                </button>
+                </BotonVidrio>
               </form>
             </section>
 
@@ -231,21 +229,19 @@ export function LoginView({ lang, onToggleLang, onSignedIn }: LoginViewProps) {
                   />
                 </div>
 
-                <GlassButton
+                <BotonVidrio
                   type="submit"
-                  material="tinted"
-                  size="lg"
-                  className="boton-vidrio-primario"
+                  variante="primario"
+                  anchoCompleto
                   disabled={loading}
-                  icon={<KeyRound aria-hidden="true" />}
-                  iconPosition="start"
+                  icono={<KeyRound aria-hidden="true" />}
                 >
                   {loading ? t.sending : t.resetButton}
-                </GlassButton>
+                </BotonVidrio>
 
-                <button type="button" className="btn btn-text" onClick={() => cambiarModo('login')}>
+                <BotonVidrio anchoCompleto onClick={() => cambiarModo('login')}>
                   {t.back}
-                </button>
+                </BotonVidrio>
               </form>
             </section>
           </div>

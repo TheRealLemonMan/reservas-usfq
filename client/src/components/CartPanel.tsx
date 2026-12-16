@@ -3,6 +3,7 @@ import { AlertCircle, CalendarClock, CheckCircle2, Clock, Loader2, ShoppingCart,
 import { formatT, translations } from '../i18n/translations';
 import { formatRangeDisplay } from '../lib/dateFormat';
 import type { CartItem, Language } from '../types';
+import { BotonVidrio } from './BotonVidrio';
 import { BotonCopiar } from './CopyButton';
 import { GlassSlideToConfirm } from './liquid-glass/glass-slide-to-confirm';
 import { RELLENO_DESLIZADOR } from '../lib/clasesVidrio';
@@ -72,9 +73,10 @@ export function CartPanel({
             </p>
           </div>
         </div>
-        <button type="button" className="btn btn-secondary" onClick={onNewReservation}>
+        {/* Única acción de la pantalla de éxito: primario */}
+        <BotonVidrio variante="primario" onClick={onNewReservation}>
           {t.newReservationBtn}
-        </button>
+        </BotonVidrio>
       </div>
     );
   }
@@ -147,14 +149,13 @@ export function CartPanel({
                       {t.quantityLabel}: {item.quantity}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-text btn-sm"
+                  <BotonVidrio
+                    tamano="compacto"
+                    icono={<Trash2 size={16} aria-hidden="true" />}
                     onClick={() => onRemoveItem(item.cartKey)}
                   >
-                    <Trash2 size={16} aria-hidden="true" />
-                    <span>{t.cartRemove}</span>
-                  </button>
+                    {t.cartRemove}
+                  </BotonVidrio>
                 </div>
                 {(conflict || item.conflictError) && (
                   <div className="field-error-msg" role="alert">

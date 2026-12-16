@@ -29,6 +29,8 @@ import type {
   SecurityContact,
   SpaceItem,
 } from '../types';
+import { BotonVidrio } from './BotonVidrio';
+import { BloqueVidrio, FILAS_POR_BLOQUE } from './BloqueVidrio';
 import { BotonCopiar } from './CopyButton';
 import { Dialogo } from './Dialogo';
 import { BotonMantener } from './HoldButton';
@@ -187,6 +189,12 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
         a.status.toLowerCase().includes(q)
     );
   }, [assets, invSearch]);
+
+  const bloquesDeEquipos = useMemo(() => {
+    const bloques: (typeof filteredAssets)[] = [];
+    for (let i = 0; i < filteredAssets.length; i += FILAS_POR_BLOQUE) bloques.push(filteredAssets.slice(i, i + FILAS_POR_BLOQUE));
+    return bloques;
+  }, [filteredAssets]);
 
   // Actions: Inbox decision
   async function handleApprove(res: Reservation) {
@@ -623,9 +631,8 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                             </span>
                           )}
                           {isEditing && activeItems.length > 1 && (
-                            <button
-                              type="button"
-                              className="btn btn-text btn-sm"
+                            <BotonVidrio
+                              tamano="compacto"
                               onClick={() =>
                                 setEditedQty((prev) => {
                                   const next = { ...prev };
@@ -636,40 +643,38 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                             >
                               <Trash2 size={14} aria-hidden="true" />
                               {t.cartRemove}
-                            </button>
+                            </BotonVidrio>
                           )}
                         </div>
                       ))}
                     </div>
 
                     <div className="row-wrap" style={{ gap: 'var(--espacio-3)' }}>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
+                      <BotonVidrio
+                        variante="primario"
+                        tamano="compacto"
+                        icono={<Check size={16} aria-hidden="true" />}
                         disabled={busyId === res.id}
                         onClick={() => handleApprove(res)}
                       >
-                        <Check size={16} aria-hidden="true" />
-                        <span>{busyId === res.id ? t.sending : t.approveBtn}</span>
-                      </button>
+                        {busyId === res.id ? t.sending : t.approveBtn}
+                      </BotonVidrio>
 
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
+                      <BotonVidrio
+                        tamano="compacto"
+                        icono={<X size={16} aria-hidden="true" />}
                         disabled={busyId === res.id}
                         onClick={() => {
                           setRejectModalRes(res);
                           setRejectReason('');
                         }}
                       >
-                        <X size={16} aria-hidden="true" />
-                        <span>{t.rejectBtn}</span>
-                      </button>
+                        {t.rejectBtn}
+                      </BotonVidrio>
 
                       {canEdit && (
-                        <button
-                          type="button"
-                          className="btn btn-text btn-sm"
+                        <BotonVidrio
+                          tamano="compacto"
                           onClick={() => {
                             if (isEditing) {
                               setEditingResId(null);
@@ -682,7 +687,7 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                           }}
                         >
                           {isEditing ? t.cancel : t.editCartToggle}
-                        </button>
+                        </BotonVidrio>
                       )}
                     </div>
                   </article>
@@ -741,47 +746,46 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                     <div className="row-wrap" style={{ gap: 'var(--espacio-3)' }}>
                       {res.status === 'aprobada' && (
                         <>
-                          <button
-                            type="button"
-                            className="btn btn-primary btn-sm"
+                          <BotonVidrio
+                            variante="primario"
+                            tamano="compacto"
+                            icono={<PackageCheck size={16} aria-hidden="true" />}
                             disabled={busyId === res.id}
                             onClick={() => handleStatusChange(res, 'retirada')}
                           >
-                            <PackageCheck size={16} aria-hidden="true" />
-                            <span>{t.markPickedUp}</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-danger btn-sm"
+                            {t.markPickedUp}
+                          </BotonVidrio>
+                          <BotonVidrio
+                            variante="peligro"
+                            tamano="compacto"
                             disabled={busyId === res.id}
                             onClick={() => setCancelConfirmRes(res)}
                           >
                             {t.cancelByAdmin}
-                          </button>
+                          </BotonVidrio>
                         </>
                       )}
 
                       {(res.status === 'retirada' || res.status === 'devolucion_tardia') && (
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
+                        <BotonVidrio
+                          variante="primario"
+                          tamano="compacto"
+                          icono={<Check size={16} aria-hidden="true" />}
                           disabled={busyId === res.id}
                           onClick={() => handleStatusChange(res, 'devuelta')}
                         >
-                          <Check size={16} aria-hidden="true" />
-                          <span>{t.markReturned}</span>
-                        </button>
+                          {t.markReturned}
+                        </BotonVidrio>
                       )}
 
                       {res.status === 'devuelta' && !adminRating && (
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
+                        <BotonVidrio
+                          tamano="compacto"
+                          icono={<Star size={16} aria-hidden="true" />}
                           onClick={() => setRatingTarget(res)}
                         >
-                          <Star size={16} aria-hidden="true" />
-                          <span>{t.ratingModalUserTitle}</span>
-                        </button>
+                          {t.ratingModalUserTitle}
+                        </BotonVidrio>
                       )}
 
                       {adminRating && (
@@ -890,15 +894,14 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                         }
                       />
                     </div>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
+                    <BotonVidrio
+                      tamano="compacto"
                       style={{ alignSelf: 'flex-end' }}
                       disabled={busyId === `space-${space.id}`}
                       onClick={() => saveSpace(space.id)}
                     >
                       {t.saveChanges}
-                    </button>
+                    </BotonVidrio>
                   </div>
                 </div>
               );
@@ -909,78 +912,82 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
             <h3 className="sobre-fondo">
               {t.inventoryAssetsTitle} ({filteredAssets.length})
             </h3>
-            {filteredAssets.map((asset) => {
-              const draft = assetDrafts[asset.id] || {
-                status: asset.status,
-                maintenance_note: asset.maintenance_note || '',
-              };
-              return (
-                <div key={asset.id} className="card-compact stack-sm">
-                  <div className="row-between">
-                    <div>
-                      <strong>{asset.name}</strong>
-                      {asset.serial_number && (
-                        <span className="helper-text"> · S/N: {asset.serial_number}</span>
-                      )}
+            {/* ~970 equipos: bloques de FILAS_POR_BLOQUE filas que no se pintan fuera de pantalla (BloqueVidrio) */}
+            {bloquesDeEquipos.map((bloque) => (
+              <BloqueVidrio key={bloque[0].id} className="stack-md">
+                {bloque.map((asset) => {
+                  const draft = assetDrafts[asset.id] || {
+                    status: asset.status,
+                    maintenance_note: asset.maintenance_note || '',
+                  };
+                  return (
+                    <div key={asset.id} className="card-compact stack-sm">
+                      <div className="row-between">
+                        <div>
+                          <strong>{asset.name}</strong>
+                          {asset.serial_number && (
+                            <span className="helper-text"> · S/N: {asset.serial_number}</span>
+                          )}
+                        </div>
+                        <InventoryStatusPill status={asset.status} lang={lang} isAdmin />
+                      </div>
+                      <div className="row-wrap">
+                        <div className="field" style={{ minWidth: '180px' }}>
+                          <label className="field-label" htmlFor={`asset-status-${asset.id}`}>
+                            {t.statusLabel}
+                          </label>
+                          <select
+                            id={`asset-status-${asset.id}`}
+                            className="select"
+                            value={draft.status}
+                            onChange={(e) =>
+                              setAssetDrafts((prev) => ({
+                                ...prev,
+                                [asset.id]: {
+                                  ...draft,
+                                  status: e.target.value as InventoryStatus,
+                                },
+                              }))
+                            }
+                          >
+                            {INVENTORY_STATUS_OPTIONS.map((st) => (
+                              <option key={st} value={st}>
+                                {t.inventoryStatuses[st]}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="field" style={{ flex: '1 1 240px' }}>
+                          <label className="field-label" htmlFor={`asset-note-${asset.id}`}>
+                            {t.maintenanceNoteLabel}
+                          </label>
+                          <input
+                            id={`asset-note-${asset.id}`}
+                            type="text"
+                            className="input"
+                            value={draft.maintenance_note}
+                            onChange={(e) =>
+                              setAssetDrafts((prev) => ({
+                                ...prev,
+                                [asset.id]: { ...draft, maintenance_note: e.target.value },
+                              }))
+                            }
+                          />
+                        </div>
+                        <BotonVidrio
+                          tamano="compacto"
+                          style={{ alignSelf: 'flex-end' }}
+                          disabled={busyId === `asset-${asset.id}`}
+                          onClick={() => saveAsset(asset.id)}
+                        >
+                          {t.saveChanges}
+                        </BotonVidrio>
+                      </div>
                     </div>
-                    <InventoryStatusPill status={asset.status} lang={lang} isAdmin />
-                  </div>
-                  <div className="row-wrap">
-                    <div className="field" style={{ minWidth: '180px' }}>
-                      <label className="field-label" htmlFor={`asset-status-${asset.id}`}>
-                        {t.statusLabel}
-                      </label>
-                      <select
-                        id={`asset-status-${asset.id}`}
-                        className="select"
-                        value={draft.status}
-                        onChange={(e) =>
-                          setAssetDrafts((prev) => ({
-                            ...prev,
-                            [asset.id]: {
-                              ...draft,
-                              status: e.target.value as InventoryStatus,
-                            },
-                          }))
-                        }
-                      >
-                        {INVENTORY_STATUS_OPTIONS.map((st) => (
-                          <option key={st} value={st}>
-                            {t.inventoryStatuses[st]}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="field" style={{ flex: '1 1 240px' }}>
-                      <label className="field-label" htmlFor={`asset-note-${asset.id}`}>
-                        {t.maintenanceNoteLabel}
-                      </label>
-                      <input
-                        id={`asset-note-${asset.id}`}
-                        type="text"
-                        className="input"
-                        value={draft.maintenance_note}
-                        onChange={(e) =>
-                          setAssetDrafts((prev) => ({
-                            ...prev,
-                            [asset.id]: { ...draft, maintenance_note: e.target.value },
-                          }))
-                        }
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      style={{ alignSelf: 'flex-end' }}
-                      disabled={busyId === `asset-${asset.id}`}
-                      onClick={() => saveAsset(asset.id)}
-                    >
-                      {t.saveChanges}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                  );
+                })}
+              </BloqueVidrio>
+            ))}
           </div>
         </section>
       )}
@@ -1065,9 +1072,9 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
             </label>
 
             <div>
-              <button type="submit" className="btn btn-primary" disabled={creatingUser}>
+              <BotonVidrio variante="primario" type="submit" disabled={creatingUser}>
                 {creatingUser ? t.sending : t.createUserBtn}
-              </button>
+              </BotonVidrio>
             </div>
           </form>
 
@@ -1117,40 +1124,37 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                         </td>
                         <td>
                           <div className="row-wrap">
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
+                            <BotonVidrio
+                              tamano="compacto"
                               disabled={busyId === u.id}
                               onClick={() => toggleProfessorNote(u)}
                             >
                               {hasProf ? '− Profesor' : '+ Profesor'}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
+                            </BotonVidrio>
+                            <BotonVidrio
+                              tamano="compacto"
                               disabled={busyId === u.id}
                               onClick={() => toggleRole(u)}
                             >
                               {u.role === 'admin' ? '→ Usuario' : '→ Admin'}
-                            </button>
+                            </BotonVidrio>
                             {blocked ? (
-                              <button
-                                type="button"
-                                className="btn btn-secondary btn-sm"
+                              <BotonVidrio
+                                tamano="compacto"
                                 disabled={busyId === u.id}
                                 onClick={() => toggleUserBlock(u, false)}
                               >
                                 {t.unblockUser}
-                              </button>
+                              </BotonVidrio>
                             ) : (
-                              <button
-                                type="button"
-                                className="btn btn-danger btn-sm"
+                              <BotonVidrio
+                                variante="peligro"
+                                tamano="compacto"
                                 disabled={busyId === u.id}
                                 onClick={() => setBlockConfirmUser(u)}
                               >
                                 {t.block14Days}
-                              </button>
+                              </BotonVidrio>
                             )}
                           </div>
                         </td>
@@ -1181,29 +1185,27 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                       {blocked && <span className="pill pill-error">Bloqueado</span>}
                     </div>
                     <div className="row-wrap">
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
+                      <BotonVidrio
+                        tamano="compacto"
                         onClick={() => toggleProfessorNote(u)}
                       >
                         {t.toggleProfessor}
-                      </button>
+                      </BotonVidrio>
                       {blocked ? (
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
+                        <BotonVidrio
+                          tamano="compacto"
                           onClick={() => toggleUserBlock(u, false)}
                         >
                           {t.unblockUser}
-                        </button>
+                        </BotonVidrio>
                       ) : (
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm"
+                        <BotonVidrio
+                          variante="peligro"
+                          tamano="compacto"
                           onClick={() => setBlockConfirmUser(u)}
                         >
                           {t.block14Days}
-                        </button>
+                        </BotonVidrio>
                       )}
                     </div>
                   </div>
@@ -1221,14 +1223,12 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
 
           <div className="card stack-md">
             <div className="row-wrap">
-              <button type="button" className="btn btn-primary" onClick={exportMostRented}>
-                <Download size={18} aria-hidden="true" />
-                <span>{t.exportMostRentedBtn}</span>
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={exportByUser}>
-                <Download size={18} aria-hidden="true" />
-                <span>{t.exportByUserBtn}</span>
-              </button>
+              <BotonVidrio variante="primario" icono={<Download size={18} aria-hidden="true" />} onClick={exportMostRented}>
+                {t.exportMostRentedBtn}
+              </BotonVidrio>
+              <BotonVidrio icono={<Download size={18} aria-hidden="true" />} onClick={exportByUser}>
+                {t.exportByUserBtn}
+              </BotonVidrio>
             </div>
 
             <div className="stack-sm">
@@ -1239,14 +1239,13 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                     <ReservationStatusPill status={r.status} lang={lang} />
                     <span className="helper-text">{r.profiles?.full_name}</span>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
+                  <BotonVidrio
+                    tamano="compacto"
+                    icono={<Download size={14} aria-hidden="true" />}
                     onClick={() => exportReceipt(r)}
                   >
-                    <Download size={14} aria-hidden="true" />
-                    <span>{t.exportReceiptBtn}</span>
-                  </button>
+                    {t.exportReceiptBtn}
+                  </BotonVidrio>
                 </div>
               ))}
             </div>
@@ -1285,14 +1284,13 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                   required
                 />
               </div>
-              <button
+              <BotonVidrio
+                icono={<Plus size={16} aria-hidden="true" />}
                 type="submit"
-                className="btn btn-secondary"
                 style={{ alignSelf: 'flex-end' }}
               >
-                <Plus size={16} aria-hidden="true" />
-                <span>{t.addContactBtn}</span>
-              </button>
+                {t.addContactBtn}
+              </BotonVidrio>
             </form>
 
             <div className="stack-sm">
@@ -1341,9 +1339,9 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                 />
               </div>
               <div className="row-between">
-                <button type="button" className="btn btn-secondary" onClick={() => cerrar()}>
+                <BotonVidrio onClick={() => cerrar()}>
                   {t.back}
-                </button>
+                </BotonVidrio>
                 <BotonMantener
                   label={t.holdToReject}
                   doneLabel={t.holdRejected}
@@ -1366,9 +1364,9 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                 {cancelConfirmRes.code} — {t.cancelConfirmBody}
               </p>
               <div className="row-between">
-                <button type="button" className="btn btn-secondary" onClick={() => cerrar()}>
+                <BotonVidrio onClick={() => cerrar()}>
                   {t.back}
-                </button>
+                </BotonVidrio>
                 <BotonMantener
                   label={t.holdToCancel}
                   doneLabel={t.holdCancelled}
@@ -1396,17 +1394,16 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
                 {blockConfirmUser.full_name} ({blockConfirmUser.email})
               </p>
               <div className="row-between">
-                <button type="button" className="btn btn-secondary" onClick={() => cerrar()}>
+                <BotonVidrio onClick={() => cerrar()}>
                   {t.back}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger"
+                </BotonVidrio>
+                <BotonVidrio
+                  variante="peligro"
                   disabled={busyId === blockConfirmUser.id}
                   onClick={() => toggleUserBlock(blockConfirmUser, true, cerrar)}
                 >
                   {t.confirm}
-                </button>
+                </BotonVidrio>
               </div>
             </>
           )}

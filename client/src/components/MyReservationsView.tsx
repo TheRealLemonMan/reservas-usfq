@@ -4,6 +4,7 @@ import { formatT, translations } from '../i18n/translations';
 import { api } from '../lib/api.js';
 import { formatRangeDisplay } from '../lib/dateFormat';
 import type { Language, RatingItem, Reservation, ReservationStatus } from '../types';
+import { BotonVidrio } from './BotonVidrio';
 import { BotonCopiar } from './CopyButton';
 import { BotonMantener } from './HoldButton';
 import { RatingModal } from './RatingModal';
@@ -165,14 +166,14 @@ export function MyReservationsView({
                   )}
 
                   {canRate && (
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
+                    // Secundario: hay uno por reserva y la pantalla no puede tener varios primarios
+                    <BotonVidrio
+                      tamano="compacto"
+                      icono={<Star size={16} aria-hidden="true" />}
                       onClick={() => setRatingTarget(res)}
                     >
-                      <Star size={16} aria-hidden="true" />
-                      <span>{t.rateServiceBtn}</span>
-                    </button>
+                      {t.rateServiceBtn}
+                    </BotonVidrio>
                   )}
 
                   {myRating && (

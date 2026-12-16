@@ -1,0 +1,92 @@
+import { useContext, type ReactNode } from 'react';
+import { VidrioActivo } from '../lib/vidrioActivo';
+import { GlassButton, type GlassButtonProps } from './liquid-glass/glass-button';
+
+/**
+ * Botón único de la app: el mismo GlassButton (Liquid Glass WebGL2, resortes al pasar y al presionar)
+ * que el botón de ingreso del login, con la jerarquía de DESIGN.md.
+ *
+ * - `primario`: vidrio tintado en Rojo USFQ con texto blanco (4,6:1). Uno solo por pantalla o diálogo.
+ * - `secundario`: vidrio tintado en blanco translúcido (`--vidrio-denso`) con el borde de campo como arista y texto
+ *   Negro USFQ (≥ 12:1). Tintado y no transparente: el vidrio transparente refracta la página y para eso pinta
+ *   el DOM que tiene detrás en cada cuadro en que se mueve; con decenas de botones el scroll caía a 11–16 fps.
+ * - `peligro`: vidrio tintado en `--estado-error` con texto blanco (6,5:1): bloquear, cancelar como admin.
+ *
+ * Los tres usan el mismo material que el botón de ingreso (`tinted`) y el único contexto WebGL2 del motor
+ * (`getGlassEngine`): un botón más no crea otro contexto ni fotografía la página.
+ * Los estilos (alto táctil de 44 px, texto ≥ 14 px, foco, deshabilitado legible) viven en app.css (`.boton-vidrio`).
+ */
+export type VarianteBoton = 'primario' | 'secundario' | 'peligro';
+
+export type BotonVidrioProps = Omit<GlassButtonProps, 'material' | 'size' | 'tint' | 'icon' | 'iconPosition' | 'asChild'> & {
+  variante?: VarianteBoton;
+  /** `compacto`: texto de 14 px y menos relleno, para filas de tablas y tarjetas. Sigue midiendo 44 px de alto. */
+  tamano?: 'normal' | 'compacto';
+  icono?: ReactNode;
+  iconoAlFinal?: boolean;
+  /** Solo ícono: un círculo de 44 × 44 px. El texto accesible va en `aria-label`. */
+  soloIcono?: boolean;
+  /** Ocupa todo el ancho de su contenedor (botón principal de formularios y diálogos). */
+  anchoCompleto?: boolean;
+  /** Opción elegida de un grupo (pestaña actual, filtro o calificación): anillo Negro USFQ y texto en negrita. */
+  activo?: boolean;
+};
+
+export function BotonVidrio({
+  variante = 'secundario',
+  tamano = 'normal',
+  icono,
+  iconoAlFinal = false,
+  soloIcono = false,
+  anchoCompleto = false,
+  activo = false,
+  className = '',
+  children,
+  ...rest
+}: BotonVidrioProps) {
+  const clases = [
+    'boton-vidrio',
+    `boton-vidrio-${variante}`,
+    tamano === 'compacto' && 'boton-vidrio-compacto',
+    soloIcono && 'boton-vidrio-icono',
+    anchoCompleto && 'boton-vidrio-ancho',
+    activo && 'boton-vidrio-activo',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  // Bloque de una lista larga fuera de pantalla (BloqueVidrio): botón plano con las mismas clases, sin vidrio
+  const conVidrio = useContext(VidrioActivo);
+  if (!conVidrio) {
+    const { type = 'button', ...propsBoton } = rest as typeof rest & { type?: 'button' | 'submit' | 'reset' };
+    return (
+      <button type={type} className={clases} {...(propsBoton as Record<string, unknown>)}>
+        {icono}
+        {children}
+      </button>
+    );
+  }
+
+  return (
+    <GlassButton
+      material="tinted"
+      size={tamano === 'compacto' ? 'md' : 'lg'}
+      icon={soloIcono ? undefined : icono}
+      iconPosition={iconoAlFinal ? 'end' : 'start'}
+      className={clases}
+      {...rest}
+    >
+      {soloIcono ? (
+        <>
+          {icono}
+          {children}
+        </>
+      ) : (
+        children
+      )}
+    </GlassButton>
+  );
+}
+
+export default BotonVidrio;

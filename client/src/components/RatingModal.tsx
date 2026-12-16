@@ -3,6 +3,7 @@ import { AlertCircle, Star } from 'lucide-react';
 import { translations } from '../i18n/translations';
 import { api } from '../lib/api.js';
 import type { Language } from '../types';
+import { BotonVidrio } from './BotonVidrio';
 import { Dialogo } from './Dialogo';
 
 interface RatingModalProps {
@@ -74,17 +75,18 @@ export function RatingModal({
               <span className="field-label">{t.ratingScoreLabel}</span>
               <div className="row-wrap" role="radiogroup" aria-label={t.ratingScoreLabel}>
                 {[1, 2, 3, 4, 5].map((value) => (
-                  <button
+                  // La nota elegida lleva el anillo negro: el único primario del diálogo es «Enviar»
+                  <BotonVidrio
                     key={value}
-                    type="button"
+                    tamano="compacto"
                     role="radio"
                     aria-checked={score === value}
-                    className={`btn btn-sm ${score === value ? 'btn-primary' : 'btn-secondary'}`}
+                    activo={score === value}
+                    icono={<Star size={16} aria-hidden="true" fill={value <= score ? 'currentColor' : 'none'} />}
                     onClick={() => setScore(value)}
                   >
-                    <Star size={16} aria-hidden="true" fill={value <= score ? 'currentColor' : 'none'} />
-                    <span>{value}</span>
-                  </button>
+                    {value}
+                  </BotonVidrio>
                 ))}
               </div>
             </div>
@@ -103,12 +105,10 @@ export function RatingModal({
             </div>
 
             <div className="row-between">
-              <button type="button" className="btn btn-secondary" onClick={() => cerrar()}>
-                {t.cancel}
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={loading}>
+              <BotonVidrio onClick={() => cerrar()}>{t.cancel}</BotonVidrio>
+              <BotonVidrio type="submit" variante="primario" disabled={loading}>
                 {loading ? t.sending : t.ratingSubmit}
-              </button>
+              </BotonVidrio>
             </div>
           </form>
         </>
