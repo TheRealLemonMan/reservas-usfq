@@ -541,7 +541,7 @@ Los dos logotipos oficiales de Bodega COCOA viven en `client/public/` como PNG c
 
 ### Favicon
 
-El favicon es el **dragón rojo USFQ** solo, sin texto (a 16 px las siglas no se leen). Se genera desde el original de 1254 × 1254 px con fondo transparente, que vive en `docs/marca/originales/favicon-dragon.png` (fuera del repositorio). El dibujo se recorta a su contorno y se centra con un **10 % de margen** por lado, para que no se corte en las pestañas con esquinas redondeadas ni en la máscara de iOS.
+El favicon es el **dragón rojo USFQ** solo, sin texto (a 16 px las siglas no se leen). Se genera desde el original de 1254 × 1254 px con fondo transparente, que vive en `docs/marca/originales/favicon-dragon.png` (fuera del repositorio). El dibujo se recorta a su contorno (alfa ≥ 16; el dragón ya llena el original, recuadro 1247 × 1248 px) y se escala de forma uniforme (`min(caja / ancho, caja / alto)`, sin estirar). En la pestaña lleva solo un **2 % de margen** por lado para verse lo más grande posible; el ícono de inicio conserva un **10 %** para la máscara redondeada de iOS. Se compone a 8× con el margen exacto y se reduce todo el lienzo con Lanczos, así queda centrado sin el píxel de desvío que daba redondear a 16 o 32 px.
 
 | Archivo (`client/public/`) | Medidas | Fondo | Uso |
 |---|---|---|---|
@@ -549,7 +549,7 @@ El favicon es el **dragón rojo USFQ** solo, sin texto (a 16 px las siglas no se
 | `favicon-32x32.png` | 32 × 32 | Transparente | Pestañas en pantallas de alta densidad |
 | `apple-touch-icon.png` | 180 × 180 | Blanco `--color-superficie` | Pantalla de inicio en iOS y Android |
 
-Los tres van enlazados en el `<head>` de `client/index.html`. El dragón no se recolorea ni se pone sobre rojo: en la pestaña se ve sobre el gris o el blanco del navegador, y en la pantalla de inicio sobre blanco.
+Los tres van enlazados en el `<head>` de `client/index.html` con `?v=2` para que los navegadores no sigan mostrando el favicon anterior guardado en caché (subir el número si se vuelve a cambiar). El dragón no se recolorea ni se pone sobre rojo: en la pestaña se ve sobre el gris o el blanco del navegador, y en la pantalla de inicio sobre blanco.
 
 ### Pie de página
 
@@ -594,7 +594,7 @@ Pastilla con icono + texto, 14 px 600, fondo y texto de la tabla de estados. Nun
 ### Carrito
 
 - Es una página de revisión, **«Revisa tu carrito.»**: filas grandes con foto, nombre, unidad («Dispositivo 3») o control de cantidad, y el enlace «Quitar». Sin límite de ítems.
-- **Carrito aparte:** el catálogo no tiene columna de carrito. La bolsa de la barra superior lleva una insignia blanca con el número de ítems y abre el panel lateral (hoja en el celular), un panel blanco con `--cristal-bisel` en su canto; por dentro es el mismo `CartPanel` con «Fecha y horario» y «Desliza para confirmar reserva». En el celular, mientras hay ítems, una barra de vidrio flotante (`--vidrio-denso`, radio `--radio-mosaico`, separada 12 px de los bordes y respetando el área segura) muestra solo el conteo («1 ítem» / «3 ítems»; «1 item» / «3 items» en inglés) y el botón primario «Tu reserva». Antes llevaba una frase larga que en inglés se partía en dos líneas.
+- **Carrito aparte:** el catálogo no tiene columna de carrito. La bolsa de la barra superior lleva una insignia blanca con el número de ítems y abre el panel lateral (hoja en el celular), un panel blanco con `--cristal-bisel` en su canto; arriba, «Cerrar» va en su propia fila (`.carrito-cerrar-fila`), separada 16 px del título «Tu reserva» y de la píldora con el número de ítems; por dentro es el mismo `CartPanel` con «Fecha y horario» y «Desliza para confirmar reserva». En el celular, mientras hay ítems, una barra de vidrio flotante (`--vidrio-denso`, radio `--radio-mosaico`, separada 12 px de los bordes y respetando el área segura) muestra solo el conteo («1 ítem» / «3 ítems»; «1 item» / «3 items» en inglés) y el botón primario «Tu reserva». Antes llevaba una frase larga que en inglés se partía en dos líneas.
 - **Caducidad (D11):** cada fila dice cuándo se libera («Se libera en 52 min»); en los últimos 10 minutos se vuelve una pastilla de aviso.
 - **Orden del panel:** «Tu reserva», aviso de caducidad, **«Fecha y horario»** (ver «Horario dentro del carrito»), **«Ítems seleccionados» / «Selected items»** (mismo divisor y mismo título en `.etiqueta-fuerte` que el horario; `.cart-items`), el aviso de disponibilidad, el motivo «(opcional)» y **«Desliza para confirmar reserva»** (ver «Píldora óptica»), que sustituye al botón primario.
 - **Vacío:** «Tu carrito está vacío. Abre un equipo del catálogo para agregarlo.» (el bloque de horario sigue visible para elegirlo antes). **Conflicto:** si un ítem no está libre en el horario elegido, su fila se marca con «No disponible en ese horario.» y se ofrece quitarlo o cambiar la hora.
