@@ -13,21 +13,31 @@ Cada ítem indica su origen (`D#` del PRD o hallazgo técnico) y cómo mitigarlo
 
 | ID | Deuda | Prioridad | Origen | Estado |
 |---|---|---|---|---|
-| DT-01 | 7 errores de lint previos (reglas de React Hooks) | Media | ESLint | Abierta |
+| DT-01 | 7 errores de lint previos (reglas de React Hooks) | Media | ESLint | **Resuelto** |
 | DT-02 | Carga completa del catálogo real y alta de productos desde la app | Alta | D18, P5 | Abierta |
-| DT-03 | Sin envío real de correos (comprobante, avisos, recordatorios) | Alta | D4, D15, D21, P2 | Abierta |
+| DT-03 | Sin envío real de correos (comprobante, avisos, recordatorios) | Alta | D4, D15, D21, P2 | **Resuelto** (en producción requiere `SMTP_*` en Render) |
 | DT-04 | Migración de calificaciones aplicada a mano | Media | `migracion_calificaciones_incidencias.sql` | Mitigada |
 | DT-05 | `xlsx@0.18.5` con vulnerabilidades conocidas | Media | `npm audit` | Abierta |
 | DT-06 | Sin pantalla para las excepciones de horario por equipo | Media | D6, P3 | Abierta |
 | DT-07 | El seed anterior sigue en el historial de git | Alta | Revisión del repositorio | Mitigada en parte |
-| DT-08 | Sin pruebas automatizadas | Media | Revisión del repositorio | Abierta |
+| DT-08 | Sin pruebas automatizadas en el cliente | Media | Revisión del repositorio | Mitigada en parte |
 | DT-09 | Las fotos de `propuesta-tienda` solo funcionan en copias locales | Baja | `docs/diseno/propuesta-tienda` | Abierta |
 | DT-10 | Literal de color centinela en `lib/tokens.ts` | Baja | Migración de colores a tokens | Aceptada |
 
 ---
 
-## DT-01 · 7 errores de lint previos
-`npx eslint .` en `client/` reporta 7 errores de `eslint-plugin-react-hooks`. Ninguno rompe el build (`npm run build` termina con código 0) ni la app en producción:
+## DT-01 · 7 errores de lint previos — Resuelto
+**Estado:** resuelto el 22 de diciembre de 2026. `npm run lint` en `client/` termina con 0 errores y 0 avisos.
+
+| Antes | Después |
+|---|---|
+| Los cargadores iniciales (`loadMe`, `loadAll`, `loadCatalog`, `loadMyReservations`) cambiaban estado al empezar, dentro del efecto de montaje | Ya no tocan el estado antes de su primer `await` (el estado inicial ya es «cargando») y se inician desde una promesa |
+| El efecto de disponibilidad limpiaba `availability` y `loadingAvail` cuando el horario dejaba de ser válido | La respuesta se guarda junto al horario que la pidió; `availability` y `loadingAvail` se derivan al renderizar |
+| `Date.now()` durante el render en el carrito y en Mis reservas | La hora vive en estado (`nowMs`, `ahora`) y se actualiza con un intervalo; el manejador de «Agregar al carrito» usa `marcaDeTiempo()` |
+
+Se verificó en el navegador (sin enviar reservas): el catálogo carga, Mis reservas muestra su lista, la disponibilidad se consulta al elegir un horario válido y desaparece con uno inválido sin pedir de nuevo.
+
+Registro original: `npx eslint .` en `client/` reportaba 7 errores de `eslint-plugin-react-hooks`. Ninguno rompe el build (`npm run build` termina con código 0) ni la app en producción:
 
 | Archivo y línea | Regla |
 |---|---|
@@ -39,10 +49,7 @@ Cada ítem indica su origen (`D#` del PRD o hallazgo técnico) y cómo mitigarlo
 | `StudentDashboard.tsx:359` | Función impura (`Date.now()`) durante el render |
 | `StudentDashboard.tsx:497` | Función impura (`Date.now()`) durante el render |
 
-**Mitigación:**
-- Para los `setState`: derivar el estado durante el render o moverlo al callback del evento que lo causa.
-- Para `Date.now()`: leer la hora en un estado `ahora` que se actualice con un intervalo (el carrito y la cancelación ya se recalculan por minuto).
-- Agregar `npm run lint` como paso obligatorio antes del build en CI.
+**Pendiente menor:** agregar `npm run lint` como paso obligatorio de CI (por ahora es un paso manual antes de entregar, ver [AGENTS.md](../AGENTS.md)).
 
 ## DT-02 · Carga completa del catálogo real y alta de productos
 - **Confidencialidad:** el catálogo real de Bodega COCOA (modelos, números de serie, costos y fotos) vive solo en la instancia privada de Supabase y no está en el repositorio.
@@ -55,16 +62,30 @@ Cada ítem indica su origen (`D#` del PRD o hallazgo técnico) y cómo mitigarlo
 2. Importarlo con un script que lea el archivo local (nombres `*.privado.*`, ignorados por git) y escriba con la service role.
 3. Agregar una pantalla de productos (CRUD y fotos en Supabase Storage) en la pestaña Inventario.
 
-## DT-03 · Sin envío real de correos
-- El servidor crea las notificaciones con `email_sent: false` y solo se ven en la campana de la app.
-- El comprobante a Seguridad queda registrado y descargable en Excel, pero no se envía (D4). Tampoco existen los recordatorios mensuales de mantenimiento (D15).
-- La pantalla de éxito dice «Te avisaremos por correo y en la campanita» (`orderSubmittedBody`), lo que hoy promete más de lo que hace.
+## DT-03 · Envío real de correos — Resuelto
+**Estado:** resuelto el 22 de diciembre de 2026 en el código. **En producción solo empieza a enviar cuando se configuran las variables `SMTP_*` en el servicio de la API en Render** (ver el [README](../README.md#correo-electrónico)). Mientras falten, la app funciona igual que antes: notificaciones solo en la campanita y un aviso en el log del servidor.
 
-**Mitigación:**
-1. Elegir un proveedor dentro del presupuesto (P2), por ejemplo Resend o SMTP institucional, y enviar desde el servidor los tipos que ya existen.
-2. Marcar `email_sent: true` al enviar.
-3. Agregar a la tarea programada el recordatorio mensual de ítems en mantenimiento.
-4. Mientras tanto, ajustar `orderSubmittedBody` para que mencione solo la campana.
+**Qué se implementó:**
+- `server/services/email.js`: envío por SMTP genérico con `nodemailer` (Gmail con contraseña de aplicación, Brevo, Resend SMTP o SMTP institucional), usando solo `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y `EMAIL_FROM`. Si falta alguna, omite el envío con un aviso y nunca devuelve error 500.
+- `server/services/plantillasCorreo.js`: plantillas HTML responsivas con texto plano, en la paleta USFQ, en español o inglés. Todo dato del usuario se escapa.
+- Los envíos corren en segundo plano: la respuesta HTTP no espera al correo. Cuando el correo sale, la notificación queda con `email_sent = true`.
+
+| Evento | Destinatario | Ruta o tarea |
+|---|---|---|
+| Cuenta creada por el admin (bienvenida, sin la contraseña) | Usuario nuevo | `POST /api/admin/users` |
+| Solicitud recibida (código, horario, equipos, campanita) | Estudiante | `POST /api/reservations/:id/submitted` |
+| Aprobada / Rechazada (con motivo) | Estudiante | `PATCH /api/admin/reservations/:id/decision` |
+| Comprobante de la reserva aprobada (D4) | Contactos de Seguridad | `PATCH /api/admin/reservations/:id/decision` |
+| Devuelta / Cancelada por el admin | Estudiante | `PATCH /api/admin/reservations/:id/status` |
+| Calificación (con motivo, ítems afectados y observación si es menor a 5) | Estudiante | `POST /api/ratings` |
+| Aviso de 15 min, vencida, bloqueo por devolución tardía, equipo dañado (D8, D13, D21) | Estudiante | Tarea programada y `PATCH /api/admin/assets/:id` |
+| Recordatorio mensual de equipos en mantenimiento (D15) | Admins | Tarea del día 1 de cada mes, 08:00 de Quito |
+
+**Idioma:** el cliente envía su idioma activo al crear la solicitud y el servidor lo guarda en `user_metadata.idioma` de Supabase Auth, sin cambiar el esquema. Los correos siguientes salen en ese idioma; sin dato, en español. El comprobante a Seguridad y el recordatorio a los admins van siempre en español.
+
+**Pruebas:** `cd server && npm test` corre 19 pruebas en seco, sin red ni correos reales: plantillas, escape de HTML, omisión sin SMTP, fallos del proveedor y las rutas reales con un Supabase en memoria.
+
+**Fuera de este cambio:** el restablecimiento de contraseña lo envía Supabase Auth, no este servidor. Para que salga desde el mismo remitente hay que configurar SMTP propio en Supabase (ver el [README](../README.md#correo-electrónico)).
 
 ## DT-04 · Migración de calificaciones aplicada a mano
 `supabase/migracion_calificaciones_incidencias.sql` (motivo, ítems afectados y observación en `ratings`) se ejecutó a mano en el editor SQL de Supabase. Ya está aplicada en producción, pero no hay un registro de migraciones versionado.
@@ -93,12 +114,12 @@ La versión de SheetJS en npm está congelada en 0.18.5 y tiene avisos conocidos
 1. Decidir en equipo si reescribir el historial con `git filter-repo --path supabase/seed-profesor --invert-paths` y forzar el push. Eso cambia los hashes citados en `registro-visita.md` y obliga a cada integrante a volver a clonar.
 2. Por ahora, mantener el repositorio con acceso limitado.
 
-## DT-08 · Sin pruebas automatizadas
-No hay pruebas unitarias ni de extremo a extremo. Las reglas críticas se verificaron a mano y con scripts temporales de Playwright: horario, separación de 30 min, transiciones de estado y expiración del carrito.
+## DT-08 · Sin pruebas automatizadas en el cliente
+**Avance:** el servidor ya tiene pruebas (`cd server && npm test`, 19 pruebas del correo y de sus rutas, en seco). El cliente sigue sin pruebas unitarias ni de extremo a extremo. Las reglas críticas se verificaron a mano y con scripts temporales de Playwright: horario, separación de 30 min, transiciones de estado y expiración del carrito.
 
 **Mitigación:**
 - Vitest para `scheduleValidation`, `lib/calificaciones.ts` y `lib/dateFormat.ts`.
-- Supertest para `ALLOWED_STATUS_TRANSITIONS`, `BUFFER_MS` y el horario de `server/index.js`.
+- Extender las pruebas del servidor (`server/test/`, mismo Supabase en memoria) a `ALLOWED_STATUS_TRANSITIONS`, `BUFFER_MS` y el horario.
 - Un flujo de Playwright (login → carrito → solicitud) contra una base de prueba.
 
 ## DT-09 · Fotos de `propuesta-tienda`

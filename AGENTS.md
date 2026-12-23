@@ -14,7 +14,8 @@ Antes de escribir o modificar código, lee y respeta:
 ## Arquitectura y persistencia (Supabase + Render)
 - **Frontend (`client/`):** React + Vite + TypeScript. Estilos solo con los tokens de `client/src/styles/tokens.css`. **Ningún color hexadecimal, `rgb()` ni `rgba()` fuera de `tokens.css`.** Comprueba con `grep -rE "#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[0-9]" client/src/components`, que no debe devolver nada.
 - **Base de datos y Auth (Supabase):** el cliente (`@supabase/supabase-js`, anon key + RLS) consulta el catálogo, crea reservas y lee notificaciones. Sin registro abierto (`D18`): solo el admin crea cuentas.
-- **Backend (`server/`):** Node.js + Express en Render, con `SUPABASE_SERVICE_ROLE_KEY`. Crea usuarios desde el panel admin sin cerrar la sesión, registra el comprobante para Seguridad y corre la tarea programada (aviso a los 15 min y cancelación a los 30 min sin retiro). El envío real por correo está pendiente (deuda DT-03).
+- **Backend (`server/`):** Node.js + Express en Render, con `SUPABASE_SERVICE_ROLE_KEY`. Crea usuarios desde el panel admin sin cerrar la sesión, envía por correo el comprobante a Seguridad y los avisos a los usuarios, y corre las tareas programadas (aviso a los 15 min y cancelación a los 30 min sin retiro; recordatorio mensual de mantenimiento).
+- **Correo (`server/services/`):** SMTP con `nodemailer`, configurado solo con `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y `EMAIL_FROM`. Todo correo se envía en segundo plano: si falta alguna variable se omite con un aviso en consola y nunca rompe una reserva ni un registro. Las plantillas escapan los datos del usuario y nunca incluyen contraseñas.
 - **Idioma (`D22`):** español por defecto e inglés (`es` / `en`) desde `client/src/i18n/translations.ts`. Nunca textos fijos en componentes ni dentro de imágenes.
 - **Responsive (`D22`):** mobile-first desde 360 px, áreas táctiles de 44 × 44 px como mínimo.
 - **Marca USFQ:** logotipo con siglas (nunca el escudo clásico). `--estado-error` para errores, nunca el rojo primario. Un solo botón primario por pantalla.
@@ -35,7 +36,7 @@ Antes de escribir o modificar código, lee y respeta:
 - Trabaja por épicas (`E1`–`E5` del PRD).
 - Toda lista o formulario implementa los 4 estados: cargando (esqueleto), vacío, error y éxito.
 - Nada fuera de alcance: sin chatbot, sin pagos reales, sin renovación de reservas.
-- Antes de entregar: `cd client && npm run build` debe terminar con código 0.
+- Antes de entregar: `cd client && npm run lint` y `npm run build` deben terminar con código 0, y `cd server && npm test` debe pasar.
 
 ## Seguridad y datos
 - Nunca subas archivos `.env`; usa `client/.env.example` y `server/.env.example`. La service role key vive solo en el servidor.

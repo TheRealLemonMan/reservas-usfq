@@ -13,7 +13,7 @@
 - La campana de `TopBar` lee `notifications` del usuario, con contador de no leídas.
 - Marcar como leída: `PATCH /api/notifications/:id/read`; todas: `PATCH /api/notifications/read-all`.
 - Tipos creados por el servidor: `reservation_submitted`, `reservation_approved`, `reservation_rejected`, `reservation_cancelled`, `reservation_cancelled_by_user`, `reservation_expired`, `reservation_picked_up`, `reservation_returned`, `pickup_warning_15m`, `late_return_block`, `equipment_damaged`.
-- Solo dentro de la app: `email_sent` queda en `false`. El envío por correo está en la deuda técnica (DT-03).
+- **Correo:** con `createNotification({ …, correo })` el servidor envía también un correo en segundo plano y marca `email_sent = true` si sale. Usa plantillas propias para la solicitud recibida, aprobada, rechazada y devuelta, y un aviso genérico para `pickup_warning_15m`, `reservation_expired`, `late_return_block`, `equipment_damaged` y la cancelación por el admin. Ver [api-supabase.md](api-supabase.md#correo).
 
 ## Estados
 | Estado | Qué ve el usuario |

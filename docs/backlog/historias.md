@@ -15,7 +15,7 @@ Roles: **estudiante** (incluye al profesor, que es el mismo perfil con la nota �
 | HU-04 | Elegir fecha, horario y duración en el carrito | E2 | D1, D2, D5, D6, D7, D11 | [carrito](../specs/carrito.md) | Completada |
 | HU-05 | Enviar la solicitud deslizando para confirmar | E2 | D3, D4 | [carrito](../specs/carrito.md) | Completada |
 | HU-06 | Consultar y cancelar mis reservas | E3 | D9, S4 | [mis-reservas](../specs/mis-reservas.md) | Completada |
-| HU-07 | Recibir notificaciones dentro de la app | E5 | D8, D21, S9 | [mis-reservas](../specs/mis-reservas.md) | Completada |
+| HU-07 | Recibir notificaciones en la app y por correo | E5 | D8, D21, S9 | [mis-reservas](../specs/mis-reservas.md) | Completada |
 | HU-08 | Ver las solicitudes en revisión | E3 | D3 | [panel-admin](../specs/panel-admin.md) | Completada |
 | HU-09 | Aprobar, rechazar o modificar una solicitud | E3 | D3, D4 | [panel-admin](../specs/panel-admin.md) | Completada |
 | HU-10 | Registrar entregas y devoluciones | E3 | D8, D9, D13 | [panel-admin](../specs/panel-admin.md) | Completada |
@@ -86,14 +86,15 @@ Código: `client/src/components/MyReservationsView.tsx` · Estado: **Completada*
 - **Dado** que el admin calificó una devolución mía, **cuando** abro la reserva, **entonces** veo la calificación recibida.
 - **Dado** que no tengo reservas, **cuando** abro la vista, **entonces** veo el estado vacío con un mensaje claro.
 
-## HU-07 · Recibir notificaciones dentro de la app
+## HU-07 · Recibir notificaciones en la app y por correo
 **Como** estudiante **quiero** enterarme de cada cambio de mi reserva **para** no perder el retiro ni la devolución.
-Código: `client/src/components/TopBar.tsx`, `server/index.js` (`createNotification`) · Estado: **Completada**
+Código: `client/src/components/TopBar.tsx`, `server/index.js` (`createNotification`), `server/services/email.js`, `server/services/plantillasCorreo.js` · Estado: **Completada**
 
 - **Dado** un cambio en mi reserva (enviada, aprobada, rechazada, retirada, devuelta, cancelada, vencida, equipo dañado, bloqueo por devolución tardía), **cuando** ocurre, **entonces** aparece una notificación en la campana con su texto en español e inglés.
 - **Dado** una reserva aprobada sin retirar, **cuando** pasan 15 minutos de la hora de retiro (D8), **entonces** recibo el aviso «Aviso de retiro (15 min)».
 - **Dado** que tengo notificaciones sin leer, **cuando** pulso «Marcar todas como leídas», **entonces** el contador de la campana vuelve a cero.
-- *Límite conocido:* el aviso por correo no está implementado (deuda DT-03).
+- **Dado** que la API tiene configuradas las variables `SMTP_*`, **cuando** se crea mi solicitud o el admin la aprueba, rechaza, registra la devolución o me califica, **entonces** también recibo un correo con la identidad de Reservas USFQ, en el idioma que usaba al reservar, sin que la app espere a que salga.
+- **Dado** que faltan las variables `SMTP_*`, **cuando** ocurre cualquiera de esos eventos, **entonces** la acción se completa igual y el aviso queda solo en la campana.
 
 ## HU-08 · Ver las solicitudes en revisión
 **Como** admin **quiero** ver todas las solicitudes pendientes **para** decidir sin buscarlas.
@@ -107,7 +108,7 @@ Código: `client/src/components/AdminDashboard.tsx` (pestaña «Solicitudes») �
 **Como** admin **quiero** aprobar la reserva completa o ajustarla **para** controlar el préstamo (D3).
 Código: `AdminDashboard.tsx`, `server/index.js` (`PATCH /api/admin/reservations/:id/decision`) · Estado: **Completada**
 
-- **Dado** una solicitud en revisión, **cuando** pulso «Aprobar», **entonces** pasa a `aprobada`, el servidor registra el comprobante para los contactos de Seguridad y veo «Reserva aprobada. Se registró el comprobante para N contactos de seguridad.» (D4).
+- **Dado** una solicitud en revisión, **cuando** pulso «Aprobar», **entonces** pasa a `aprobada`, el servidor envía el comprobante por correo a los contactos de Seguridad y veo «Reserva aprobada. Se registró el comprobante para N contactos de seguridad.» (D4).
 - **Dado** una solicitud, **cuando** pulso «Modificar ítems», cambio cantidades y apruebo, **entonces** se aprueba con las cantidades nuevas.
 - **Dado** una solicitud, **cuando** pulso «Rechazar», escribo el motivo y mantengo «Mantén para rechazar», **entonces** pasa a `rechazada` y el estudiante recibe la notificación con el motivo.
 
@@ -137,7 +138,7 @@ Código: `RatingModal.tsx`, `EstrellasSemaforo.tsx`, `HistorialCalificaciones.ts
 **Como** admin **quiero** crear cuentas y marcar profesores **para** controlar quién reserva qué (D17, D18).
 Código: `AdminDashboard.tsx` (pestaña «Usuarios»), `server/index.js` (`/api/admin/users`) · Estado: **Completada**
 
-- **Dado** el formulario «Crear nuevo usuario institucional», **cuando** completo nombre, correo `@usfq.edu.ec` o `@estud.usfq.edu.ec`, contraseña y rol, **entonces** la cuenta se crea sin cerrar mi sesión (lo hace el servidor con la service role).
+- **Dado** el formulario «Crear nuevo usuario institucional», **cuando** completo nombre, correo `@usfq.edu.ec` o `@estud.usfq.edu.ec`, contraseña y rol, **entonces** la cuenta se crea sin cerrar mi sesión (lo hace el servidor con la service role) y el usuario recibe un correo de bienvenida que nunca incluye la contraseña.
 - **Dado** un correo de otro dominio, **cuando** envío el formulario, **entonces** el servidor lo rechaza.
 - **Dado** un usuario, **cuando** activo la nota «Profesor», **entonces** puede reservar espacios.
 - **Dado** un usuario, **cuando** lo bloqueo y confirmo, **entonces** queda bloqueado 14 días con motivo manual; puedo desbloquearlo antes.

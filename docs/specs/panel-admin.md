@@ -13,7 +13,8 @@
 | `reports` · Reportes | Excel de ítems más rentados, rentado por usuario y comprobante por reserva; contactos de Seguridad | `GET/POST /api/admin/security-contacts`, `DELETE /api/admin/security-contacts/:id` |
 
 ## Reglas
-- **Aprobación (D3, D4):** se aprueba la reserva completa. Al aprobar, el servidor registra el comprobante para los contactos de Seguridad y el panel muestra «Se registró el comprobante para N contactos».
+- **Aprobación (D3, D4):** se aprueba la reserva completa. Al aprobar, el servidor envía por correo el comprobante a cada contacto de Seguridad activo (en segundo plano) y el panel muestra «Se registró el comprobante para N contactos».
+- **Correos al usuario:** bienvenida al crear la cuenta; aprobada, rechazada (con motivo), devuelta, cancelada y calificación (con motivo, ítems afectados y observación si es menor a 5). Recordatorio mensual de equipos en mantenimiento a los admins (D15).
 - **Transiciones (`ALLOWED_STATUS_TRANSITIONS`):** `aprobada → retirada`; `retirada | devolucion_tardia → devuelta`; `en_revision | aprobada | retirada → cancelada`. El servidor rechaza cualquier otra.
 - **Tarea programada (cada minuto, `node-cron`):** aviso a los 15 min sin retiro, `vencida` a los 30 (D8) y `devolucion_tardia` con bloqueo de 14 días (D13).
 

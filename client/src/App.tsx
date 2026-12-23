@@ -69,9 +69,10 @@ export function App() {
   }, []);
 
   const loadMe = useCallback(async () => {
-    setAuthError(null);
     try {
       const { data: sessionData } = await supabase.auth.getSession();
+      // El error anterior se limpia al tener respuesta (no de forma síncrona dentro del efecto de montaje)
+      setAuthError(null);
       if (!sessionData?.session) {
         setMe(null);
         setNotifications([]);
@@ -90,7 +91,9 @@ export function App() {
   }, [loadNotifications]);
 
   useEffect(() => {
-    loadMe();
+    // Los cargadores son async: se inician desde una promesa para que ningún setState corra dentro del cuerpo
+    // del efecto (react-hooks/set-state-in-effect).
+    void Promise.resolve().then(loadMe);
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {

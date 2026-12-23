@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { formatT, mensajeError, translations } from '../i18n/translations';
 import { api } from '../lib/api.js';
@@ -33,6 +33,13 @@ export function MyReservationsView({
   const t = translations[lang];
   // Sin traducir: se traduce al mostrarlo, así sigue el cambio de idioma
   const [actionError, setActionError] = useState<unknown>(null);
+  // Hora de referencia para la regla de cancelar hasta 1 h antes (D9): se lee fuera del render y se
+  // actualiza cada 30 s para que el botón se deshabilite solo al cruzar el límite.
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setAhora(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
   // Estado confirmado por el servidor que la lista aún no trae: la tarjeta cambia sin esperar la recarga
   const [estadosLocales, setEstadosLocales] = useState<Record<string, ReservationStatus>>({});
 
@@ -83,7 +90,7 @@ export function MyReservationsView({
           {reservations.map((res) => {
             const status = estadosLocales[res.id] ?? res.status;
             const canStatusCancel = status === 'en_revision' || status === 'aprobada';
-            const msUntilPickup = new Date(res.pickup_at).getTime() - Date.now();
+            const msUntilPickup = new Date(res.pickup_at).getTime() - ahora;
             const canCancelByTime = msUntilPickup >= ONE_HOUR_MS;
             // Solo la calificación que el administrador le dio (el estudiante ya no califica a la bodega)
             const receivedRating = ratings.find(
