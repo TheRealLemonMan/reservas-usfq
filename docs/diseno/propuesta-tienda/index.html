@@ -193,6 +193,8 @@ main { max-width: 1200px; margin: 0 auto; padding: var(--espacio-7) var(--espaci
 .categoria .foto { width: 104px; height: 80px; display: grid; place-items: center; margin-bottom: var(--espacio-2); }
 .categoria .foto img { max-height: 78px; max-width: 96px; object-fit: contain; mix-blend-mode: multiply; transition: transform 0.3s var(--curva-salida); }
 .categoria:hover .foto img { transform: translateY(-3px); }
+.foto-ausente { display: grid; place-items: center; width: 100%; height: 100%; min-height: 32px; color: var(--color-texto-secundario); }
+.foto-ausente .icon { width: 32px; height: 32px; stroke-width: 1.5; }
 .categoria .foto .ph { width: 78px; height: 78px; border-radius: 16px; background: var(--color-superficie); display: grid; place-items: center; color: var(--color-texto-secundario); }
 .categoria .foto .icon { width: 32px; height: 32px; stroke-width: 1.5; }
 .categoria[aria-pressed="true"] { color: var(--color-enlace); font-weight: 700; }
@@ -445,6 +447,16 @@ td .prod img { width: 40px; height: 40px; object-fit: contain; }
     deshacer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-1"/>'
   };
   const ic = (n, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+  // Sin las fotos privadas (copias no autorizadas o el repositorio público), cada foto ausente se cambia por un
+  // ícono neutro: la maqueta sigue legible y no muestra imágenes rotas (DT-09).
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || !img.src.includes('/seed-profesor/')) return;
+    const ph = document.createElement('span');
+    ph.className = 'ph foto-ausente';
+    ph.innerHTML = ic('paquete');
+    img.replaceWith(ph);
+  }, true);
 
   // Catálogo semilla del profesor (fotos reales). Unidades y reservas en el horario son datos de demostración.
   const P = [

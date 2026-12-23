@@ -1,6 +1,6 @@
 # Reservas USFQ
 
-**Estado:** Final / Producción · **App en vivo:** <https://reservas-usfq.onrender.com/>
+**Estado:** Final / Producción · **App en vivo:** <https://reservas-usfq.onrender.com/> · **API:** <https://reservas-usfq-api.onrender.com/api/health> (estado del servicio y del correo)
 
 Plataforma web para reservar los equipos y espacios de Bodega COCOA (Colegio de Comunicación y Artes Contemporáneas, USFQ):
 - Estudiantes y profesores arman un carrito, eligen horario y envían la solicitud.
