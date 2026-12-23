@@ -23,3 +23,8 @@ brag-output/
 brag-output-*/
 brag-estudiante/
 brag-admin/
+
+# Catálogo real de Bodega COCOA (confidencial: modelos, series, costos y fotos). Vive solo en la
+# instancia privada de Supabase; para desarrollo local usar supabase/seed.example.sql
+supabase/seed-profesor/
+supabase/*.privado.*

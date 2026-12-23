@@ -66,7 +66,7 @@ No es una agenda genérica. Lo que un Google Forms, un Calendly o el sistema act
 
 ## Evidence on Hand
 
-- **Catálogo demo del profesor:** `supabase/seed-profesor/` (categorías, productos, assets, stock, kits y 34 fotos de producto en `fotos/`).
+- **Catálogo:** el de Bodega COCOA (modelos, series, costos y fotos) es confidencial y vive solo en la instancia privada de Supabase; no se versiona. Para desarrollo local, `supabase/seed.example.sql` (anonimizado, misma estructura).
 - **Espacios semilla:** `supabase/schema.sql` (estudio de TV Miguel de Santiago y laboratorio de edición).
 - **Brand board:** `docs/diseno/brand-board.html`.
 - **No existen y no deben inventarse:** testimonios, métricas de uso real, cifras de adopción, ni el logotipo USFQ con siglas en el repositorio (hay que pedirlo al cliente; `client/public/` solo tiene `favicon.svg` e `icons.svg`).

@@ -2,7 +2,7 @@
  * Lectura de tokens de tokens.css desde JavaScript.
  *
  * Ojo: el build minifica el CSS y reescribe los valores de los tokens. `1100ms` llega como `1.1s` y
- * `rgba(255, 245, 237, 0.5)` como `#fff5ed80`. Leerlos con `parseFloat` o con una expresión regular solo para
+ * el marfil translúcido de --velo-fondo como hex de 8 dígitos. Leerlos con `parseFloat` o con una expresión regular solo para
  * `rgba()` funcionaba en desarrollo y fallaba en producción (el velo marfil del fondo no se pintaba y
  * «Mantén para cancelar» duraba 1,1 ms). Por eso las duraciones entienden `s` y `ms`, y los colores los
  * interpreta el propio navegador.
@@ -28,7 +28,7 @@ let lienzo: CanvasRenderingContext2D | null = null;
 
 /**
  * Color de un token como [r, g, b, a] (a de 0 a 1), en cualquier formato que acepte CSS (#rgb, #rrggbbaa,
- * rgb(), rgba(), nombres…). El navegador lo normaliza al asignarlo a `fillStyle`: queda `#rrggbb` si es opaco
+ * rgb(a), nombres…). El navegador lo normaliza al asignarlo a `fillStyle`: queda `#rrggbb` si es opaco
  * o `rgba(r, g, b, a)` si no lo es.
  */
 export function colorToken(nombre: string, porDefecto: RGBA): RGBA {

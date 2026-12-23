@@ -1,6 +1,7 @@
 -- =====================================================================
 -- Extensión de Reservas USFQ sobre el catálogo COCOA (PRD MVP)
--- Ejecutar en Supabase > SQL Editor DESPUÉS de catalogo_demo.sql
+-- Ejecutar en Supabase > SQL Editor DESPUÉS del catálogo (supabase/seed.example.sql en local;
+-- en producción, el catálogo privado de Bodega COCOA, que no se versiona)
 -- =====================================================================
 
 begin;

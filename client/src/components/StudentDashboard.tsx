@@ -196,6 +196,11 @@ function dibujarIcono(Icono: LucideIcon, size: number) {
   return <Icono size={size} strokeWidth={TRAZO_ICONO} aria-hidden="true" />;
 }
 
+// Hora actual para los manejadores de eventos (agregar al carrito): nunca se llama durante el render.
+function marcaDeTiempo() {
+  return Date.now();
+}
+
 export function StudentDashboard({
   lang,
   profile,
@@ -235,9 +240,12 @@ export function StudentDashboard({
   const [filtro, setFiltro] = useState<Filtro>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Availability snapshot for chosen slot
-  const [availability, setAvailability] = useState<AvailabilitySnapshot | null>(null);
-  const [loadingAvail, setLoadingAvail] = useState(false);
+  // Disponibilidad del horario elegido, guardada junto con el horario que la pidió: si el horario cambia, el dato
+  // viejo deja de valer solo (se deriva al renderizar, sin limpiar estado dentro de un efecto)
+  const [disponibilidad, setDisponibilidad] = useState<{
+    clave: string;
+    datos: AvailabilitySnapshot | null;
+  } | null>(null);
 
   // Cart & expiry clock (Rule D11)
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -253,7 +261,7 @@ export function StudentDashboard({
   // My reservations
   const [myReservations, setMyReservations] = useState<Reservation[]>([]);
   const [myRatings, setMyRatings] = useState<RatingItem[]>([]);
-  const [loadingReservations, setLoadingReservations] = useState(false);
+  const [loadingReservations, setLoadingReservations] = useState(true);
   const [reservationsError, setReservationsError] = useState<unknown>(null);
 
   // La bolsa de la barra superior muestra cuántos ítems hay; al salir (cerrar sesión) vuelve a cero
@@ -280,9 +288,8 @@ export function StudentDashboard({
     return () => window.clearInterval(timer);
   }, [cart.length]);
 
+  // Solo se llama al montar: loadingCatalog ya empieza en true y catalogError en null
   const loadCatalog = useCallback(async () => {
-    setLoadingCatalog(true);
-    setCatalogError(null);
     try {
       const [prodRes, assetRes, stockRes, kitRes, spaceRes] = await Promise.all([
         supabase.from('v_catalogo').select('*').order('name'),
@@ -313,7 +320,6 @@ export function StudentDashboard({
   /** `silencioso`: refresca tras una acción sin volver a los esqueletos (la lista ya está a la vista) */
   const loadMyReservations = useCallback(async (silencioso = false) => {
     if (!silencioso) setLoadingReservations(true);
-    setReservationsError(null);
     try {
       const [resResult, ratingResult] = await Promise.all([
         supabase
@@ -328,6 +334,7 @@ export function StudentDashboard({
       if (resResult.error) throw resResult.error;
       setMyReservations(await adjuntarNombresItems((resResult.data || []) as Reservation[]));
       setMyRatings((ratingResult?.ratings || []) as RatingItem[]);
+      setReservationsError(null);
     } catch (err) {
       setReservationsError(err);
     } finally {
@@ -336,8 +343,10 @@ export function StudentDashboard({
   }, [profile.id]);
 
   useEffect(() => {
-    loadCatalog();
-    loadMyReservations();
+    // Los cargadores son async: se inician desde una promesa para que ningún setState corra dentro del cuerpo
+    // del efecto (react-hooks/set-state-in-effect).
+    // loadMyReservations va en modo silencioso porque loadingReservations ya empieza en true.
+    void Promise.resolve().then(() => Promise.all([loadCatalog(), loadMyReservations(true)]));
   }, [loadCatalog, loadMyReservations]);
 
   // Schedule validation
@@ -356,7 +365,7 @@ export function StudentDashboard({
     }
     const pMs = new Date(pickupIso).getTime();
     const rMs = new Date(returnIso).getTime();
-    if (pMs < Date.now() - 60_000) {
+    if (pMs < nowMs - 60_000) {
       return { valid: false, pickupIso: null, returnIso: null, error: t.scheduleInvalidPast };
     }
     if (rMs <= pMs) {
@@ -367,35 +376,36 @@ export function StudentDashboard({
       return { valid: false, pickupIso: null, returnIso: null, error: t.scheduleInvalidMonth };
     }
     return { valid: true, pickupIso, returnIso, error: '' };
-  }, [schedule, t]);
+  }, [schedule, t, nowMs]);
 
-  // Fetch availability whenever schedule becomes valid
+  // Consulta la disponibilidad cada vez que el horario pasa a ser válido
+  const claveDisponibilidad =
+    scheduleValidation.valid && scheduleValidation.pickupIso && scheduleValidation.returnIso
+      ? `${scheduleValidation.pickupIso}|${scheduleValidation.returnIso}`
+      : null;
+  const availability =
+    claveDisponibilidad && disponibilidad?.clave === claveDisponibilidad ? disponibilidad.datos : null;
+  const loadingAvail = claveDisponibilidad !== null && disponibilidad?.clave !== claveDisponibilidad;
+
   useEffect(() => {
-    if (!scheduleValidation.valid || !scheduleValidation.pickupIso || !scheduleValidation.returnIso) {
-      setAvailability(null);
-      setLoadingAvail(false);
-      return;
-    }
+    if (!claveDisponibilidad) return;
+    const [pickupIso, returnIso] = claveDisponibilidad.split('|');
     let cancelled = false;
-    setLoadingAvail(true);
     api
       .get(
-        `/api/availability?pickup_at=${encodeURIComponent(scheduleValidation.pickupIso)}&return_at=${encodeURIComponent(scheduleValidation.returnIso)}`
+        `/api/availability?pickup_at=${encodeURIComponent(pickupIso)}&return_at=${encodeURIComponent(returnIso)}`
       )
       .then((data) => {
-        if (!cancelled) setAvailability(data as AvailabilitySnapshot);
+        if (!cancelled) setDisponibilidad({ clave: claveDisponibilidad, datos: data as AvailabilitySnapshot });
       })
       .catch(() => {
-        if (!cancelled) setAvailability(null);
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingAvail(false);
+        if (!cancelled) setDisponibilidad({ clave: claveDisponibilidad, datos: null });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [scheduleValidation.valid, scheduleValidation.pickupIso, scheduleValidation.returnIso]);
+  }, [claveDisponibilidad]);
 
   const unavailableAssetIds = useMemo(
     () => new Set(availability?.unavailableAssetIds || []),
@@ -494,7 +504,7 @@ export function StudentDashboard({
   function addItemToCart(newItem: Omit<CartItem, 'addedAt'>) {
     setSubmittedCode(null);
     setSubmitError(null);
-    const addedAt = Date.now();
+    const addedAt = marcaDeTiempo();
     setNowMs(addedAt);
     setCart((prev) => {
       const idx = prev.findIndex((c) => c.cartKey === newItem.cartKey);
@@ -586,8 +596,8 @@ export function StudentDashboard({
 
       if (insItemsErr) throw insItemsErr;
 
-      // 3. Record bilingual confirmation notification
-      await api.post(`/api/reservations/${createdReservation.id}/submitted`, {});
+      // 3. Notificación bilingüe y correo de «Solicitud recibida» en el idioma activo
+      await api.post(`/api/reservations/${createdReservation.id}/submitted`, { idioma: lang });
 
       setSubmittedCode(createdReservation.code);
       setCart([]);

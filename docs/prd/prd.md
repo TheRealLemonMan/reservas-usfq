@@ -2,7 +2,7 @@
 
 **Equipo:** Andrés Merino, Mateo Gordon, Pablo Vargas
 **Cliente:** Área administrativa de la facultad (Santiago, administrador, y su jefe Luis Daniel)
-**Versión:** Avance 2 — noviembre de 2026
+**Versión:** Final — diciembre de 2026 · desplegada en <https://reservas-usfq.onrender.com/>
 
 > **Convenciones de trazabilidad.** `[D#]` = decisión del cliente en la visita (sección 6). `[S#]` = supuesto del equipo (sección 7). `[P#]` = pregunta abierta (sección 7). Los números usan punto para miles y coma para decimales; los montos están en USD.
 
@@ -120,32 +120,32 @@
 
 ## 6. Decisiones del cliente
 
-Todas se tomaron en la visita en clase del **[FECHA DE LA VISITA — completar]**.
+Todas se tomaron en la visita en clase del **2 de diciembre de 2026**. El estado de cada una (resuelta, con su commit, o justificada) está en el [registro de la visita](../registro-visita.md).
 
 | N.º | Decisión | Fecha | Efecto |
 |---|---|---|---|
-| D1 | La experiencia de reserva debe parecerse a Amazon: varios ítems en una sola reserva y sin límite de ítems en el carrito. | [FECHA] | Cambió el carrito |
-| D2 | **Revisada el 2026-12-02 por el equipo.** El usuario explora el catálogo primero (tarjetas con foto y nombre), abre un detalle del ítem para elegir unidad o cantidad y agregarlo al carrito, y elige la fecha y el horario de retiro y devolución (obligatorios) dentro del carrito. Con el horario elegido se valida la disponibilidad de todo el carrito y solo entonces se puede confirmar. Sigue buscando la menor cantidad de pasos y una forma clara de ver las fechas. *Antes:* elegir la fecha antes de ver los productos, como en Airbnb. | [FECHA] / 2026-12-02 | Define el flujo |
-| D3 | Todas las reservas requieren aprobación manual. El administrador aprueba la reserva completa y puede eliminar ítems o modificar el carrito. | [FECHA] | Confirmó |
-| D4 | Al finalizar el pedido se muestra «Tu orden está siendo procesada, espera la aprobación». Al aprobar se genera un comprobante digital que se envía a seguridad. | [FECHA] | Definió |
-| D5 | Hay dos duraciones: menos de un mes y durante el semestre. No se exige razón para plazos largos, pero sí una nota del motivo. | [FECHA] | Definió |
-| D6 | Horario de 8:00 a 17:20, de lunes a viernes. Retiros y devoluciones solo en horario. Hay equipos con excepciones (computadores de edición) y otros que no pueden registrarse a las 4 a. m. | [FECHA] | Definió |
-| D7 | Separación de 30 minutos entre reservas. | [FECHA] | Definió |
-| D8 | Aviso a los 15 minutos de retraso en el retiro y cancelación a los 30. | [FECHA] | Aclaró el «15-30 min» |
-| D9 | El estudiante cancela hasta 1 hora antes. El administrador cancela manualmente a quien no llega pasado el tiempo de gracia. | [FECHA] | Definió |
-| D10 | No hay sistema de renovar reservas. | [FECHA] | Excluyó |
-| D11 | Los ítems del carrito se eliminan a la hora si no se completó la reserva. | [FECHA] | Definió |
-| D12 | No existe límite de reservas por usuario. | [FECHA] | Confirmó |
-| D13 | Devolución tardía o incumplimiento: bloqueo automático de 2 semanas. Los daños se resuelven fuera de la página, pero el administrador puede bloquear el perfil. | [FECHA] | Respondió la pregunta de sanciones |
-| D14 | Cinco estados de ítem: disponible y no disponible (todos), mantenimiento, dañado y extraviado (solo administrador). | [FECHA] | Definió |
-| D15 | Un ítem en mantenimiento no se elimina: muestra una nota. Solo el administrador cambia las etiquetas y recibe recordatorios mensuales. | [FECHA] | Definió |
-| D16 | Para ítems como Oculus hay un solo ítem con elección de número de dispositivo. Se usan fotos generales y se deben diferenciar los ítems. | [FECHA] | Respondió la pregunta de unidades |
-| D17 | Los laboratorios son espacios y los computadores son ítems. Los espacios son solo para profesores. Profesores y estudiantes comparten tipo de perfil y se distinguen por notas del administrador. | [FECHA] | Definió |
-| D18 | El administrador crea los perfiles de usuario, modifica el catálogo y controla toda la disponibilidad. Debe haber al menos dos administradores. | [FECHA] | Respondió la pregunta de autenticación |
-| D19 | La calificación es parte del MVP. El chatbot queda fuera. | [FECHA] | Incluyó / excluyó |
-| D20 | Cada reserva genera un reporte (factura). Al final del semestre hay un reporte de los ítems más rentados y otro de cada usuario y lo que rentó. | [FECHA] | Definió |
-| D21 | Las notificaciones deben llegar al estudiante, incluida una notificación de devolución. Se notifica si un equipo está dañado. | [FECHA] | Definió |
-| D22 | Responsive es importante; la página debe estar en español e inglés; se construye en React; hay que seguir el manual de marca de la universidad. | [FECHA] | Restricción |
+| D1 | La experiencia de reserva debe parecerse a Amazon: varios ítems en una sola reserva y sin límite de ítems en el carrito. | 2026-12-02 | Cambió el carrito |
+| D2 | **Revisada el 2026-12-02 por el equipo.** El usuario explora el catálogo primero (tarjetas con foto y nombre), abre un detalle del ítem para elegir unidad o cantidad y agregarlo al carrito, y elige la fecha y el horario de retiro y devolución (obligatorios) dentro del carrito. Con el horario elegido se valida la disponibilidad de todo el carrito y solo entonces se puede confirmar. Sigue buscando la menor cantidad de pasos y una forma clara de ver las fechas. *Antes:* elegir la fecha antes de ver los productos, como en Airbnb. | 2026-12-02 | Define el flujo |
+| D3 | Todas las reservas requieren aprobación manual. El administrador aprueba la reserva completa y puede eliminar ítems o modificar el carrito. | 2026-12-02 | Confirmó |
+| D4 | Al finalizar el pedido se muestra «Tu orden está siendo procesada, espera la aprobación». Al aprobar se genera un comprobante digital que se envía a seguridad. | 2026-12-02 | Definió |
+| D5 | Hay dos duraciones: menos de un mes y durante el semestre. No se exige razón para plazos largos, pero sí una nota del motivo. | 2026-12-02 | Definió |
+| D6 | Horario de 8:00 a 17:20, de lunes a viernes. Retiros y devoluciones solo en horario. Hay equipos con excepciones (computadores de edición) y otros que no pueden registrarse a las 4 a. m. | 2026-12-02 | Definió |
+| D7 | Separación de 30 minutos entre reservas. | 2026-12-02 | Definió |
+| D8 | Aviso a los 15 minutos de retraso en el retiro y cancelación a los 30. | 2026-12-02 | Aclaró el «15-30 min» |
+| D9 | El estudiante cancela hasta 1 hora antes. El administrador cancela manualmente a quien no llega pasado el tiempo de gracia. | 2026-12-02 | Definió |
+| D10 | No hay sistema de renovar reservas. | 2026-12-02 | Excluyó |
+| D11 | Los ítems del carrito se eliminan a la hora si no se completó la reserva. | 2026-12-02 | Definió |
+| D12 | No existe límite de reservas por usuario. | 2026-12-02 | Confirmó |
+| D13 | Devolución tardía o incumplimiento: bloqueo automático de 2 semanas. Los daños se resuelven fuera de la página, pero el administrador puede bloquear el perfil. | 2026-12-02 | Respondió la pregunta de sanciones |
+| D14 | Cinco estados de ítem: disponible y no disponible (todos), mantenimiento, dañado y extraviado (solo administrador). | 2026-12-02 | Definió |
+| D15 | Un ítem en mantenimiento no se elimina: muestra una nota. Solo el administrador cambia las etiquetas y recibe recordatorios mensuales. | 2026-12-02 | Definió |
+| D16 | Para ítems como Oculus hay un solo ítem con elección de número de dispositivo. Se usan fotos generales y se deben diferenciar los ítems. | 2026-12-02 | Respondió la pregunta de unidades |
+| D17 | Los laboratorios son espacios y los computadores son ítems. Los espacios son solo para profesores. Profesores y estudiantes comparten tipo de perfil y se distinguen por notas del administrador. | 2026-12-02 | Definió |
+| D18 | El administrador crea los perfiles de usuario, modifica el catálogo y controla toda la disponibilidad. Debe haber al menos dos administradores. | 2026-12-02 | Respondió la pregunta de autenticación |
+| D19 | La calificación es parte del MVP. El chatbot queda fuera. | 2026-12-02 | Incluyó / excluyó |
+| D20 | Cada reserva genera un reporte (factura). Al final del semestre hay un reporte de los ítems más rentados y otro de cada usuario y lo que rentó. | 2026-12-02 | Definió |
+| D21 | Las notificaciones deben llegar al estudiante, incluida una notificación de devolución. Se notifica si un equipo está dañado. | 2026-12-02 | Definió |
+| D22 | Responsive es importante; la página debe estar en español e inglés; se construye en React; hay que seguir el manual de marca de la universidad. | 2026-12-02 | Restricción |
 
 ---
 

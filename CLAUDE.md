@@ -2,33 +2,43 @@
 
 Eres el ingeniero principal de frontend y full-stack construyendo el MVP de **Reservas USFQ**, una plataforma web de reservas de equipos y espacios para una facultad de la USFQ (integrantes: Andrés Merino, Mateo Gordon, Pablo Vargas; cliente: Santiago y Luis Daniel).
 
-## Fuentes de verdad (OBLIGATORIAS)
-Antes de escribir o modificar código, lee y respeta estrictamente:
-1. `docs/prd/prd.md`: Alcance del MVP (19 puntos), Reglas de negocio (1 a 27), Decisiones del cliente (`D1`–`D22`) y Supuestos (`S1`–`S14`).
-2. `DESIGN.md`: Sistema de diseño, tokens CSS, tipografía Inter, formatos de fecha/hora y tono de voz.
-3. `docs/diseno/brand-board.html`: Referencia visual de componentes, pastillas de estado y vistas móviles.
+> Las mismas reglas, para otros agentes de código, están en [AGENTS.md](AGENTS.md). Si cambias una, actualiza los dos archivos.
 
-## Reglas de Arquitectura y Persistencia (Supabase + Render)
-- **Frontend (`client/`):** React + Vite + TypeScript. Estilizado exclusivamente con los tokens de `client/src/styles/tokens.css`. No inventes colores hexadecimales fuera de `tokens.css`.
-- **Base de datos y Auth (`Supabase`):** El cliente (`@supabase/supabase-js`) consulta el catálogo, crea reservas y lee notificaciones. El registro abierto está desactivado (`D18`): solo el administrador crea cuentas.
-- **Backend (`server/`):** Node.js + Express desplegado en Render. Ejecuta operaciones con `SUPABASE_SERVICE_ROLE_KEY` (crear usuarios desde el panel admin sin cerrar sesión, enviar comprobantes por correo a Seguridad y ejecutar cron jobs de aviso a los 15 min y cancelación automática a los 30 min sin retiro).
-- **Idioma (D22):** Soporte bilingüe Español (por defecto) e Inglés (`es` / `en`) mediante archivo de traducciones (`i18n`), nunca textos quemados en componentes ni dentro de imágenes.
-- **Responsive (D22):** Diseño Mobile-First (desde 360 px de ancho) con áreas táctiles mínimas de 44×44 px.
-- **Marca USFQ:** Usa el logotipo con siglas USFQ (nunca el escudo clásico). Usa `--estado-error` (`#B3261E`) para errores, nunca el rojo primario (`#E11B22`). Máximo un botón primario por pantalla.
+## Fuentes de verdad (obligatorias)
+Antes de escribir o modificar código, lee y respeta:
+1. [`docs/prd/prd.md`](docs/prd/prd.md): alcance del MVP, reglas de negocio 1–27, decisiones del cliente `D1`–`D22` y supuestos `S1`–`S14`.
+2. [`DESIGN.md`](DESIGN.md): sistema de diseño, tokens, tipografía Inter, formatos de fecha y hora, tono de voz.
+3. [`docs/diseno/brand-board.html`](docs/diseno/brand-board.html): referencia visual.
+4. Trazabilidad: [`docs/backlog/historias.md`](docs/backlog/historias.md) (HU-01…HU-16), [`docs/specs/`](docs/specs/) (una spec por módulo), [`docs/registro-visita.md`](docs/registro-visita.md) y [`docs/deuda-tecnica.md`](docs/deuda-tecnica.md). Si cambias un comportamiento, actualiza la historia y la spec que lo describen.
 
-## Reglas de Negocio Críticas (NO omitir)
-1. **Catálogo primero, horario en el carrito (D2, revisada 2026-12-02):** El usuario entra directo al catálogo (tarjetas con foto y nombre), abre el modal de detalle del ítem para elegir unidad o cantidad y agregarlo al carrito, y elige **obligatoriamente** fecha/hora de retiro, fecha/hora de devolución y duración **dentro del carrito**. Con el horario válido se consulta la disponibilidad (`GET /api/availability`), se marcan los ítems en conflicto y solo entonces se habilita «Confirmar reserva»; el servidor vuelve a validar (`POST /api/reservations/validate`). No vuelvas a poner un formulario de fecha antes del catálogo.
-2. **Horario estricto (D6):** Lunes a viernes de 8:00 a 17:20 (hora de Quito), salvo excepciones configuradas por el admin en equipos específicos.
-3. **Separación (D7):** Mínimo 30 minutos de colchón entre dos reservas del mismo ítem o espacio.
-4. **Carrito sin límite y con expiración (D1, D11):** Sin límite de ítems; cada ítem expira 1 hora después de agregarse si no se envía la solicitud.
-5. **Roles y permisos (D17, D18):** Profesores y estudiantes comparten perfil, distinguidos por una nota interna del admin (`Profesor`). **Solo los profesores pueden reservar espacios** (aulas, estudios, laboratorios). Los computadores son ítems; los laboratorios son espacios.
-6. **Ítems vs Unidades (D16, S1):** Ítems con stock asignan unidad automática; ítems numerados (ej. Oculus) permiten elegir el número de dispositivo.
-7. **Estados (D14, S4):**
-   - Ítem: `disponible`, `no_disponible` (públicos); `mantenimiento`, `danado`, `extraviado` (solo visibles para admin; al estudiante se le muestran como no disponibles, mostrando la nota solo si está en mantenimiento).
+## Arquitectura y persistencia (Supabase + Render)
+- **Frontend (`client/`):** React + Vite + TypeScript. Estilos solo con los tokens de `client/src/styles/tokens.css`. **Ningún color hexadecimal, `rgb()` ni `rgba()` fuera de `tokens.css`.** Comprueba con `grep -rE "#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[0-9]" client/src/components`, que no debe devolver nada.
+- **Base de datos y Auth (Supabase):** el cliente (`@supabase/supabase-js`, anon key + RLS) consulta el catálogo, crea reservas y lee notificaciones. Sin registro abierto (`D18`): solo el admin crea cuentas.
+- **Backend (`server/`):** Node.js + Express en Render, con `SUPABASE_SERVICE_ROLE_KEY`. Crea usuarios desde el panel admin sin cerrar la sesión, envía por correo el comprobante a Seguridad y los avisos a los usuarios, y corre las tareas programadas (aviso a los 15 min y cancelación a los 30 min sin retiro; recordatorio mensual de mantenimiento).
+- **Correo (`server/services/`):** SMTP con `nodemailer`, configurado solo con `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y `EMAIL_FROM`. Todo correo se envía en segundo plano: si falta alguna variable se omite con un aviso en consola y nunca rompe una reserva ni un registro. Las plantillas escapan los datos del usuario y nunca incluyen contraseñas.
+- **Idioma (`D22`):** español por defecto e inglés (`es` / `en`) desde `client/src/i18n/translations.ts`. Nunca textos fijos en componentes ni dentro de imágenes.
+- **Responsive (`D22`):** mobile-first desde 360 px, áreas táctiles de 44 × 44 px como mínimo.
+- **Marca USFQ:** logotipo con siglas (nunca el escudo clásico). `--estado-error` para errores, nunca el rojo primario. Un solo botón primario por pantalla.
+
+## Reglas de negocio críticas
+1. **Catálogo primero, horario en el carrito (`D2`, revisada el 2026-12-02):** catálogo directo → detalle del ítem (unidad o cantidad) → carrito con fecha y hora de retiro, devolución y duración obligatorias → `GET /api/availability` → «Confirmar reserva» → revalidación en `POST /api/reservations/validate`. No vuelvas a poner un formulario de fecha antes del catálogo.
+2. **Horario (`D6`):** lunes a viernes, 8:00–17:20, hora de Quito, salvo excepciones configuradas por el admin.
+3. **Separación (`D7`):** 30 minutos como mínimo entre dos reservas del mismo ítem o espacio.
+4. **Carrito (`D1`, `D11`):** sin límite de ítems; expira 1 hora después si no se envía.
+5. **Roles (`D17`, `D18`):** profesor y estudiante comparten perfil, distinguidos por la nota interna «Profesor». Solo los profesores reservan espacios. Los computadores son ítems; los laboratorios, espacios.
+6. **Ítems y unidades (`D16`, `S1`):** el stock asigna la unidad solo; en los ítems numerados (Oculus) se elige el dispositivo.
+7. **Estados (`D14`, `S4`):**
+   - Ítem: `disponible`, `no_disponible` (públicos); `mantenimiento`, `danado`, `extraviado` (solo admin; el estudiante ve «No disponible» y la nota solo en mantenimiento).
    - Reserva: `en_revision`, `aprobada`, `rechazada`, `retirada`, `devuelta`, `cancelada`, `vencida`, `devolucion_tardia`.
-8. **Sanciones (D13):** Devolución tardía o no retiro a los 30 min = bloqueo automático de 2 semanas para nuevas reservas.
+8. **Sanciones (`D13`):** devolución tardía o no retiro a los 30 min = bloqueo automático de 2 semanas.
 
 ## Forma de trabajo
-- Trabaja por épicas iterativas (`E1` a `E5` del PRD).
-- Cada componente de lista o formulario debe implementar los 4 estados: `cargando` (skeleton), `vacío`, `error` y `éxito`.
-- No inventes funcionalidades fuera de alcance (sin chatbot, sin pagos reales, sin renovación de reservas).
+- Trabaja por épicas (`E1`–`E5` del PRD).
+- Toda lista o formulario implementa los 4 estados: cargando (esqueleto), vacío, error y éxito.
+- Nada fuera de alcance: sin chatbot, sin pagos reales, sin renovación de reservas.
+- Antes de entregar: `cd client && npm run lint` y `npm run build` deben terminar con código 0, y `cd server && npm test` debe pasar.
+
+## Seguridad y datos
+- Nunca subas archivos `.env`; usa `client/.env.example` y `server/.env.example`. La service role key vive solo en el servidor.
+- El catálogo real de Bodega COCOA (modelos, series, costos, fotos) es confidencial y vive solo en la instancia privada de Supabase. En local usa `supabase/seed.example.sql`. `supabase/seed-profesor/` y `supabase/*.privado.*` están en `.gitignore`.
+- No ejecutes DDL sobre la base de producción desde un agente: escribe la migración como archivo en `supabase/` y la aplica una persona del equipo.

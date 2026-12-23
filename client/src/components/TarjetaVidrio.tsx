@@ -27,7 +27,7 @@ import { GlassLayer, type GlassOptics } from './liquid-glass/glass-layer';
 // `live` desmontaría el vidrio y la tarjeta parpadearía en blanco.
 
 
-/** Cuánto blanco cubre lo que se ve detrás (0–1). Con 0,86 el gris secundario (#5C5F62) mantiene 4,5:1 aunque
+/** Cuánto blanco cubre lo que se ve detrás (0–1). Con 0,86 el gris secundario (--color-texto-secundario) mantiene 4,5:1 aunque
  *  detrás pase una cresta roja; el marfil, el coral y las partículas se adivinan a través (medido en vivo). */
 const TINTE = 0.86;
 

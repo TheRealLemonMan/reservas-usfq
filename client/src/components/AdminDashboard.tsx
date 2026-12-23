@@ -155,9 +155,12 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
     setHistorialUsuario({ id, nombre });
   }
 
-  const loadAll = useCallback(async () => {
-    setLoading(true);
-    setErrorMsg(null);
+  // `inicial`: la primera carga ya arranca con loading = true, así que no se toca el estado antes de pedir datos
+  const loadAll = useCallback(async ({ inicial = false }: { inicial?: boolean } = {}) => {
+    if (!inicial) {
+      setLoading(true);
+      setErrorMsg(null);
+    }
     try {
       const [resData, usersData, ratingsData, contactsData, assetsRes, spacesRes] =
         await Promise.all([
@@ -201,7 +204,9 @@ export function AdminDashboard({ lang, activeTab }: AdminDashboardProps) {
   }, []);
 
   useEffect(() => {
-    loadAll();
+    // Los cargadores son async: se inician desde una promesa para que ningún setState corra dentro del cuerpo
+    // del efecto (react-hooks/set-state-in-effect).
+    void Promise.resolve().then(() => loadAll({ inicial: true }));
   }, [loadAll]);
 
   const pendingReservations = useMemo(

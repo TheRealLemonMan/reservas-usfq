@@ -5,11 +5,15 @@ const express = require('express');
 const cors = require('cors');
 const cron = require('node-cron');
 const { createClient } = require('@supabase/supabase-js');
+const { enviarCorreo, correoConfigurado, avisarSiDesactivado } = require('./services/email');
+const plantillas = require('./services/plantillasCorreo');
 
 const PORT = Number(process.env.PORT) || 3001;
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+// Enlace del botón de los correos: APP_URL o, si falta, el primer origen de CLIENT_URL.
+const APP_URL = (process.env.APP_URL || CLIENT_URL.split(',')[0] || '').trim() || 'https://reservas-usfq.onrender.com/';
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
   console.error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in server/.env');
@@ -151,6 +155,7 @@ async function createNotification({
   bodyEs,
   titleEn,
   bodyEn,
+  correo = null,
 }) {
   const { data, error } = await supabaseAdmin
     .from('notifications')
@@ -172,7 +177,129 @@ async function createNotification({
     console.error(`Failed to insert notification (${type}):`, error.message);
     return null;
   }
+  if (correo) programarCorreo({ userId, notificacion: data }, correo);
   return data;
+}
+
+// ---------------------------------------------------------------------------
+// Correo (DT-03). Todo corre en segundo plano: nunca retrasa ni rompe la respuesta HTTP. Sin SMTP_* el
+// envío se omite con un aviso en consola y las notificaciones siguen en la app.
+// ---------------------------------------------------------------------------
+
+const IDIOMAS_CORREO = new Set(['es', 'en']);
+
+// El idioma del usuario se guarda en user_metadata.idioma de Supabase Auth (sin cambiar el esquema). Lo fija el
+// cliente al enviar una solicitud; sin dato, español.
+async function idiomaDeUsuario(userId) {
+  try {
+    const { data } = await supabaseAdmin.auth.admin.getUserById(userId);
+    const idioma = data?.user?.user_metadata?.idioma;
+    return IDIOMAS_CORREO.has(idioma) ? idioma : 'es';
+  } catch {
+    return 'es';
+  }
+}
+
+async function guardarIdiomaUsuario(userId, idioma) {
+  if (!IDIOMAS_CORREO.has(idioma)) return;
+  try {
+    const { data } = await supabaseAdmin.auth.admin.getUserById(userId);
+    const meta = data?.user?.user_metadata || {};
+    if (meta.idioma === idioma) return;
+    await supabaseAdmin.auth.admin.updateUserById(userId, { user_metadata: { ...meta, idioma } });
+  } catch (err) {
+    console.error('[correo] No se pudo guardar el idioma del usuario:', err.message);
+  }
+}
+
+function textoItemCorreo(item) {
+  const serie = item.assets?.serial_number ? ` (${item.assets.serial_number})` : '';
+  const cantidad = Number(item.quantity) > 1 ? ` × ${item.quantity}` : '';
+  return `${nombreItemReserva(item)}${serie}${cantidad}`;
+}
+
+async function cargarReservaParaCorreo(reservationId) {
+  const { data, error } = await supabaseAdmin
+    .from('reservations')
+    .select('*, reservation_items(*)')
+    .eq('id', reservationId)
+    .maybeSingle();
+  if (error || !data) throw new Error(error?.message || 'Reserva no encontrada');
+  const [reserva] = await adjuntarNombresItems([data]);
+  return {
+    codigo: reserva.code,
+    retiro: reserva.pickup_at,
+    devolucion: reserva.return_at,
+    duracion: reserva.duration_type,
+    motivoReserva: reserva.reason_note,
+    items: (reserva.reservation_items || []).map(textoItemCorreo),
+    userId: reserva.user_id,
+  };
+}
+
+/**
+ * Prepara y envía el correo de un usuario en segundo plano.
+ * `correo`: true = aviso genérico con el texto de la notificación; función = plantilla propia, recibe
+ * { idioma, nombre, correo, urlApp } y devuelve { asunto, html, texto } (o null para no enviar).
+ * Si el correo sale y hay notificación, se marca email_sent = true.
+ */
+function programarCorreo({ userId, notificacion = null }, correo) {
+  if (!avisarSiDesactivado()) return;
+  setImmediate(async () => {
+    try {
+      const { data: perfil } = await supabaseAdmin
+        .from('profiles')
+        .select('email, full_name, is_active')
+        .eq('id', userId)
+        .maybeSingle();
+      if (!perfil?.email || perfil.is_active === false) return;
+
+      const idioma = await idiomaDeUsuario(userId);
+      const contexto = { idioma, nombre: perfil.full_name, correo: perfil.email, urlApp: APP_URL };
+      const mensaje =
+        correo === true
+          ? plantillas.plantillaAviso({
+              ...contexto,
+              titulo: idioma === 'en' ? notificacion?.title_en : notificacion?.title_es,
+              cuerpo: idioma === 'en' ? notificacion?.body_en : notificacion?.body_es,
+            })
+          : await correo(contexto);
+      if (!mensaje) return;
+
+      const resultado = await enviarCorreo({ para: perfil.email, asunto: mensaje.asunto, html: mensaje.html, texto: mensaje.texto });
+      if (resultado.enviado && notificacion?.id) {
+        await supabaseAdmin.from('notifications').update({ email_sent: true }).eq('id', notificacion.id);
+      }
+    } catch (err) {
+      console.error(`[correo] No se pudo preparar el correo (${notificacion?.type || 'cuenta'}):`, err.message);
+    }
+  });
+}
+
+/** Comprobante de una reserva aprobada para los contactos de Seguridad (D4): un correo por contacto. */
+function enviarComprobanteSeguridad(reservationId, contactos) {
+  if (!contactos?.length || !avisarSiDesactivado()) return;
+  setImmediate(async () => {
+    try {
+      const datos = await cargarReservaParaCorreo(reservationId);
+      const { data: perfil } = await supabaseAdmin
+        .from('profiles')
+        .select('email, full_name')
+        .eq('id', datos.userId)
+        .maybeSingle();
+      const mensaje = plantillas.plantillaComprobanteSeguridad({
+        ...datos,
+        estudiante: perfil?.full_name,
+        correoEstudiante: perfil?.email,
+        urlApp: APP_URL,
+      });
+      for (const contacto of contactos) {
+        await enviarCorreo({ para: contacto.email, asunto: mensaje.asunto, html: mensaje.html, texto: mensaje.texto });
+      }
+    } catch (err) {
+      console.error('[correo] No se pudo enviar el comprobante a Seguridad:', err.message);
+    }
+  });
 }
 
 async function fetchConflictingReservations(pickupDate, returnDate, excludeReservationId = null) {
@@ -665,6 +792,7 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     status: 'ok',
     service: 'reservas-usfq-server',
+    email: correoConfigurado(),
     timestamp: new Date().toISOString(),
   });
 });
@@ -758,6 +886,10 @@ app.post('/api/admin/users', requireAuth, requireAdmin, async (req, res) => {
         error: profileError.message,
       });
     }
+
+    programarCorreo({ userId: authData.user.id }, (ctx) =>
+      plantillas.plantillaBienvenida({ ...ctx, nombre: fullName, correo: email })
+    );
 
     return res.status(201).json({
       user: profile,
@@ -1146,6 +1278,8 @@ app.patch('/api/admin/reservations/:id/decision', requireAuth, requireAdmin, asy
             bodyEs: `Tu reserva ${updated.code} fue aprobada. Retiro programado: ${pickupText}.`,
             titleEn: 'Reservation approved',
             bodyEn: `Your reservation ${updated.code} has been approved. Scheduled pickup: ${pickupText}.`,
+            correo: async (ctx) =>
+              plantillas.plantillaCambioEstado({ ...ctx, estado: 'aprobada', ...(await cargarReservaParaCorreo(updated.id)) }),
           })
         : await createNotification({
             userId: updated.user_id,
@@ -1159,6 +1293,13 @@ app.patch('/api/admin/reservations/:id/decision', requireAuth, requireAdmin, asy
             bodyEn: note
               ? `Your reservation ${updated.code} was rejected. Reason: ${note}`
               : `Your reservation ${updated.code} was rejected.`,
+            correo: async (ctx) =>
+              plantillas.plantillaCambioEstado({
+                ...ctx,
+                estado: 'rechazada',
+                motivoRechazo: note,
+                ...(await cargarReservaParaCorreo(updated.id)),
+              }),
           });
 
     let securityContacts = [];
@@ -1168,6 +1309,7 @@ app.patch('/api/admin/reservations/:id/decision', requireAuth, requireAdmin, asy
         .select('id, name, email')
         .eq('is_active', true);
       securityContacts = contacts || [];
+      enviarComprobanteSeguridad(updated.id, securityContacts);
     }
 
     return res.json({
@@ -1251,10 +1393,16 @@ app.patch('/api/admin/reservations/:id/status', requireAuth, requireAdmin, async
     };
 
     const msg = messagesByStatus[nextStatus];
+    const correosPorEstado = {
+      devuelta: async (ctx) =>
+        plantillas.plantillaCambioEstado({ ...ctx, estado: 'devuelta', ...(await cargarReservaParaCorreo(updated.id)) }),
+      cancelada: true,
+    };
     const notification = await createNotification({
       userId: updated.user_id,
       reservationId: updated.id,
       ...msg,
+      correo: correosPorEstado[nextStatus] || null,
     });
 
     return res.json({
@@ -1335,9 +1483,18 @@ app.post('/api/reservations/:id/submitted', requireAuth, async (req, res) => {
       return res.status(404).json({ error: 'Reserva no encontrada.' });
     }
 
+    const idiomaPedido = IDIOMAS_CORREO.has(req.body?.idioma) ? req.body.idioma : null;
     const notification = await createNotification({
       userId: req.profile.id,
       reservationId: reservation.id,
+      correo: async (ctx) => {
+        if (idiomaPedido) await guardarIdiomaUsuario(req.profile.id, idiomaPedido);
+        return plantillas.plantillaSolicitudRecibida({
+          ...ctx,
+          idioma: idiomaPedido || ctx.idioma,
+          ...(await cargarReservaParaCorreo(reservation.id)),
+        });
+      },
       type: 'reservation_submitted',
       titleEs: 'Solicitud recibida',
       bodyEs: `Tu solicitud ${reservation.code} está en revisión. Te avisaremos cuando el administrador la apruebe.`,
@@ -1590,6 +1747,18 @@ app.post('/api/ratings', requireAuth, async (req, res) => {
       }
       return res.status(400).json({ error: insErr.message });
     }
+
+    programarCorreo({ userId: reservation.user_id }, async (ctx) =>
+      plantillas.plantillaCambioEstado({
+        ...ctx,
+        estado: 'calificada',
+        estrellas: numScore,
+        motivoCalificacion: fila.motivo,
+        observacion: observacion,
+        itemsAfectados: (fila.items_afectados || []).map((i) => i.nombre),
+        ...(await cargarReservaParaCorreo(reservation.id)),
+      })
+    );
     return res.status(201).json({ rating });
   } catch (err) {
     return res.status(500).json({ error: err.message });
@@ -1597,7 +1766,7 @@ app.post('/api/ratings', requireAuth, async (req, res) => {
 });
 
 // Nombres de los ítems de reserva sin depender de las claves foráneas de reservation_items: el seed del
-// catálogo (supabase/seed-profesor/catalogo_demo.sql) recrea products, assets, stock_items y kits con
+// catálogo (supabase/seed.example.sql, o el catálogo privado) recrea products, assets, stock_items y kits con
 // `drop table … cascade`, lo que borra esas claves, y los embeds de PostgREST (`products:product_id(…)`)
 // fallan entonces con PGRST200. Una consulta por tabla con `id in (…)` da el mismo resultado con o sin claves.
 // Misma lógica que client/src/lib/itemsReserva.ts.
@@ -1701,6 +1870,7 @@ app.patch('/api/admin/assets/:id', requireAuth, requireAdmin, async (req, res) =
           userId: lastItem.reservations.user_id,
           reservationId: lastItem.reservations.id,
           type: 'equipment_damaged',
+          correo: true,
           titleEs: 'Aviso de equipo dañado',
           bodyEs: `El equipo "${updated.name}" de tu reserva ${lastItem.reservations.code} fue reportado como dañado. Comunícate con administración.`,
           titleEn: 'Damaged equipment notice',
@@ -1835,6 +2005,7 @@ async function runReservationLifecycleCron() {
             userId: r.user_id,
             reservationId: r.id,
             type: 'reservation_expired',
+            correo: true,
             titleEs: 'Reserva vencida por no retiro',
             bodyEs: `Tu reserva ${r.code} venció automáticamente tras pasar 30 minutos desde la hora de retiro sin ser retirada.`,
             titleEn: 'Reservation expired (no-show)',
@@ -1871,6 +2042,7 @@ async function runReservationLifecycleCron() {
             userId: r.user_id,
             reservationId: r.id,
             type: 'pickup_warning_15m',
+            correo: true,
             titleEs: 'Aviso de retiro (15 min)',
             bodyEs: `Han pasado 15 minutos desde la hora de retiro de tu reserva ${r.code}. Si no la retiras en los próximos 15 minutos, se cancelará automáticamente.`,
             titleEn: 'Pickup reminder (15 min)',
@@ -1930,6 +2102,7 @@ async function runReservationLifecycleCron() {
             userId: r.user_id,
             reservationId: r.id,
             type: 'late_return_block',
+            correo: true,
             titleEs: 'Devolución tardía — Perfil bloqueado 14 días',
             bodyEs: `Tu reserva ${r.code} superó la hora de devolución. Tu perfil quedó bloqueado por 14 días para nuevas reservas.`,
             titleEn: 'Late return — Profile blocked for 14 days',
@@ -1945,15 +2118,55 @@ async function runReservationLifecycleCron() {
   }
 }
 
-cron.schedule('* * * * *', runReservationLifecycleCron, {
-  timezone: QUITO_TZ,
-});
+
+// Recordatorio mensual a los admins de los equipos en mantenimiento (D15).
+async function enviarRecordatorioMantenimiento() {
+  if (!avisarSiDesactivado()) return;
+  try {
+    const { data: equipos, error } = await supabaseAdmin
+      .from('assets')
+      .select('name, serial_number, maintenance_note')
+      .eq('status', 'mantenimiento')
+      .order('name');
+    if (error) throw error;
+    if (!equipos?.length) return;
+
+    const { data: admins, error: adminsErr } = await supabaseAdmin
+      .from('profiles')
+      .select('email')
+      .eq('role', 'admin')
+      .eq('is_active', true);
+    if (adminsErr) throw adminsErr;
+
+    const mensaje = plantillas.plantillaRecordatorioMantenimiento({
+      items: equipos.map((e) => ({ nombre: e.name, serie: e.serial_number, nota: e.maintenance_note })),
+      urlApp: APP_URL,
+    });
+    for (const admin of admins || []) {
+      await enviarCorreo({ para: admin.email, asunto: mensaje.asunto, html: mensaje.html, texto: mensaje.texto });
+    }
+  } catch (err) {
+    console.error('[correo] Recordatorio de mantenimiento:', err.message);
+  }
+}
+
 
 // ---------------------------------------------------------------------------
 // Start Server
 // ---------------------------------------------------------------------------
 
-app.listen(PORT, () => {
-  console.log(`Reservas USFQ backend listening on http://localhost:${PORT}`);
-});
+// Solo al ejecutarse directamente (npm start / npm run dev). Las pruebas importan `app` sin abrir el puerto
+// ni programar las tareas.
+if (require.main === module) {
+  cron.schedule('* * * * *', runReservationLifecycleCron, { timezone: QUITO_TZ });
+  // Recordatorio de mantenimiento: día 1 de cada mes, 08:00 de Quito (D15).
+  cron.schedule('0 8 1 * *', enviarRecordatorioMantenimiento, { timezone: QUITO_TZ });
+
+  app.listen(PORT, () => {
+    console.log(`Reservas USFQ backend listening on http://localhost:${PORT}`);
+    if (avisarSiDesactivado()) console.log('[correo] Envío por SMTP activado.');
+  });
+}
+
+module.exports = { app, enviarRecordatorioMantenimiento, runReservationLifecycleCron };
 

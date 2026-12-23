@@ -4,7 +4,7 @@ import type { Reservation, ReservationItemRow } from '../types';
 // Nombres de los ítems de una reserva sin depender de las claves foráneas de reservation_items.
 //
 // Antes se pedían con embeds de PostgREST (`products:product_id(id,name)`, …). Esos embeds solo funcionan si
-// existe la clave foránea, y supabase/seed-profesor/catalogo_demo.sql recrea products, assets, stock_items y
+// existe la clave foránea, y la semilla del catálogo (supabase/seed.example.sql, o el catálogo privado) recrea products, assets, stock_items y
 // kits con `drop table … cascade`, lo que borra las claves de reservation_items hacia esas tablas: la consulta
 // respondía 400 (PGRST200, «Could not find a relationship»). Ahora se piden los ítems tal cual y los nombres
 // con una consulta por tabla (`id in (…)`), que respetan el mismo RLS. El resultado tiene la misma forma que

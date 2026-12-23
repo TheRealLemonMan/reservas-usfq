@@ -1,9 +1,9 @@
 -- =====================================================================
 --  Restaurar las claves foráneas de public.reservation_items
 --  Ejecutar en Supabase > SQL Editor DESPUÉS de cada ejecución de
---  seed-profesor/catalogo_demo.sql.
+--  la semilla del catálogo (seed.example.sql o el catálogo privado).
 --
---  Por qué: catalogo_demo.sql recrea products, assets, stock_items y kits con
+--  Por qué: la semilla del catálogo recrea products, assets, stock_items y kits con
 --  `drop table … cascade`, y ese cascade borra también las claves de
 --  reservation_items hacia esas tablas (spaces no se recrea, por eso su clave
 --  sobrevive). Sin las claves, los embeds de PostgREST como

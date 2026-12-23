@@ -9,7 +9,7 @@ related_targets: []
 
 Scope: prototipo HTML estático de todas las pantallas (login, tienda con fecha primero, detalle, carrito, Mis reservas, panel admin) para presentar al cliente antes de migrar `client/`. Modo: Operate (app). Desktop 1440 y móvil 390.
 Audiencia: estudiantes/profesores en el celular entre clases; admin en el mostrador. Job: reservar varios equipos en un horario y seguir el estado; el admin aprueba rápido.
-Constraints: tokens de DESIGN.md (rojo USFQ único acento, errores con --estado-error, foco azul 3 px), Inter, WCAG 2.2 AA, 44 px táctil, máximo un botón primario por pantalla, datos del catálogo semilla del profesor (fotos en supabase/seed-profesor/fotos), español.
+Constraints: tokens de DESIGN.md (rojo USFQ único acento, errores con --estado-error, foco azul 3 px), Inter, WCAG 2.2 AA, 44 px táctil, máximo un botón primario por pantalla, datos del catálogo privado de la bodega (no versionado; para local, supabase/seed.example.sql), español.
 Unresolved: logotipo oficial con siglas (placeholder), EN no implementado en el prototipo.
 
 ## Direction contract
