@@ -15,13 +15,13 @@ Cada ítem indica su origen (`D#` del PRD o hallazgo técnico) y cómo mitigarlo
 |---|---|---|---|---|
 | DT-01 | 7 errores de lint previos (reglas de React Hooks) | Media | ESLint | **Resuelto** |
 | DT-02 | Carga completa del catálogo real y alta de productos desde la app | Alta | D18, P5 | Abierta |
-| DT-03 | Sin envío real de correos (comprobante, avisos, recordatorios) | Alta | D4, D15, D21, P2 | **Resuelto** (en producción requiere `SMTP_*` en Render) |
+| DT-03 | Sin envío real de correos (comprobante, avisos, recordatorios) | Alta | D4, D15, D21, P2 | **Resuelto** (activo en producción) |
 | DT-04 | Migración de calificaciones aplicada a mano | Media | `migracion_calificaciones_incidencias.sql` | Mitigada |
 | DT-05 | `xlsx@0.18.5` con vulnerabilidades conocidas | Media | `npm audit` | Abierta |
 | DT-06 | Sin pantalla para las excepciones de horario por equipo | Media | D6, P3 | Abierta |
 | DT-07 | El seed anterior sigue en el historial de git | Alta | Revisión del repositorio | Mitigada en parte |
 | DT-08 | Sin pruebas automatizadas en el cliente | Media | Revisión del repositorio | Mitigada en parte |
-| DT-09 | Las fotos de `propuesta-tienda` solo funcionan en copias locales | Baja | `docs/diseno/propuesta-tienda` | Abierta |
+| DT-09 | Las fotos de `propuesta-tienda` solo funcionan en copias locales | Baja | `docs/diseno/propuesta-tienda` | Mitigada |
 | DT-10 | Literal de color centinela en `lib/tokens.ts` | Baja | Migración de colores a tokens | Aceptada |
 
 ---
@@ -63,7 +63,7 @@ Registro original: `npx eslint .` en `client/` reportaba 7 errores de `eslint-pl
 3. Agregar una pantalla de productos (CRUD y fotos en Supabase Storage) en la pestaña Inventario.
 
 ## DT-03 · Envío real de correos — Resuelto
-**Estado:** resuelto el 22 de diciembre de 2026 en el código. **En producción solo empieza a enviar cuando se configuran las variables `SMTP_*` en el servicio de la API en Render** (ver el [README](../README.md#correo-electrónico)). Mientras falten, la app funciona igual que antes: notificaciones solo en la campanita y un aviso en el log del servidor.
+**Estado:** resuelto el 22 de diciembre de 2026 (`e8114ff`) y activo en producción: las variables `SMTP_*` están configuradas en Render y `https://reservas-usfq-api.onrender.com/api/health` responde `"email": true`. Si alguna vez faltan, la app sigue funcionando: notificaciones solo en la campanita y un aviso en el log del servidor (ver el [README](../README.md#correo-electrónico)).
 
 **Qué se implementó:**
 - `server/services/email.js`: envío por SMTP genérico con `nodemailer` (Gmail con contraseña de aplicación, Brevo, Resend SMTP o SMTP institucional), usando solo `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y `EMAIL_FROM`. Si falta alguna, omite el envío con un aviso y nunca devuelve error 500.
@@ -123,9 +123,11 @@ La versión de SheetJS en npm está congelada en 0.18.5 y tiene avisos conocidos
 - Un flujo de Playwright (login → carrito → solicitud) contra una base de prueba.
 
 ## DT-09 · Fotos de `propuesta-tienda`
-`docs/diseno/propuesta-tienda/index.html` carga las fotos desde `supabase/seed-profesor/fotos`, que ya no está en el repositorio. En otra copia se ve con imágenes rotas.
+`docs/diseno/propuesta-tienda/index.html` carga las fotos desde `supabase/seed-profesor/fotos`, que ya no está en el repositorio.
 
-**Mitigación:** reemplazar las rutas por imágenes de ejemplo libres de derechos, o por la URL pública de Supabase Storage una vez que exista el bucket de fotos.
+**Mitigado (22 de diciembre de 2026):** si una foto no existe, la maqueta la cambia por un ícono neutro (`.foto-ausente`). En una copia sin las fotos no queda ninguna imagen rota, verificado en el navegador.
+
+**Pendiente opcional:** reemplazar las rutas por imágenes de ejemplo libres de derechos, o por la URL pública de Supabase Storage una vez que exista el bucket de fotos.
 
 ## DT-10 · Centinela de color en `lib/tokens.ts`
 `const centinela = '#010203'` es el único literal de color fuera de `tokens.css`. No es un color de la interfaz: es una sonda que detecta si el canvas pudo interpretar un valor de token. Se acepta como excepción documentada en [`docs/specs/sistema-diseno.md`](specs/sistema-diseno.md).
