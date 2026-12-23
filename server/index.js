@@ -1597,7 +1597,7 @@ app.post('/api/ratings', requireAuth, async (req, res) => {
 });
 
 // Nombres de los ítems de reserva sin depender de las claves foráneas de reservation_items: el seed del
-// catálogo (supabase/seed-profesor/catalogo_demo.sql) recrea products, assets, stock_items y kits con
+// catálogo (supabase/seed.example.sql, o el catálogo privado) recrea products, assets, stock_items y kits con
 // `drop table … cascade`, lo que borra esas claves, y los embeds de PostgREST (`products:product_id(…)`)
 // fallan entonces con PGRST200. Una consulta por tabla con `id in (…)` da el mismo resultado con o sin claves.
 // Misma lógica que client/src/lib/itemsReserva.ts.

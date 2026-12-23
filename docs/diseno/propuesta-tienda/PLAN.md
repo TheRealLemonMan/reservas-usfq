@@ -119,7 +119,7 @@ Sin dependencias nuevas: React, `lucide-react` e Inter alcanzan. Cada fase deja 
 
 | Fase | Qué | Archivos | Tamaño |
 |---|---|---|---|
-| **F0** | Comprobar que el bucket `catalogo` tiene las 34 fotos y que `image_url` las sirve. Sin fotos, la dirección no funciona. | Supabase Storage (`supabase/seed-profesor/LEEME.md`) | 15 min |
+| **F0** | Comprobar que el bucket `catalogo` tiene las 34 fotos y que `image_url` las sirve. Sin fotos, la dirección no funciona. | Supabase Storage (fotos del catálogo privado; ya no se versionan) | 15 min |
 | **F1** | Tokens nuevos, botones en pastilla, pastillas de estado, mosaico base, barra superior roja más limpia, login. Actualizar DESIGN.md y el brand board con los tokens de forma y tamaño (sin cambios de color). | `styles/tokens.css`, `styles/app.css`, `TopBar.tsx`, `LoginView.tsx`, `DESIGN.md`, `docs/diseno/brand-board.html` | 1 día |
 | **F2** | Configurador de horario con mosaicos de día y pastillas de hora, a partir de `QUITO_TIME_SLOTS` y la validación actual, más el resumen pegajoso. | `StudentDashboard.tsx` (sección de fecha), `lib/dateFormat.ts` | 1–2 días |
 | **F3** | Catálogo en mosaicos: tira de categorías, chips y rejilla. El carrusel «Lo más pedido» necesita un conteo de reservas por producto. Hasta tenerlo, se muestra por categoría o no se muestra. | `StudentDashboard.tsx` (catálogo); opcional: un endpoint en `server/index.js` | 1–2 días |

@@ -76,8 +76,8 @@ function aleatorioSembrado(semilla: number) {
   };
 }
 
-// Colores por lib/tokens.ts: el build minifica `rgba(255, 245, 237, 0.5)` a `#fff5ed80`, y la lectura anterior
-// (solo `rgba()` y `#rrggbb`) dejaba el velo marfil en alfa 0 en producción: el texto quedaba sobre el rojo puro.
+// Colores por lib/tokens.ts: el build minifica el valor de --velo-fondo de `rgba()` a hex de 8 dígitos, y la lectura anterior
+// (solo `rgba()` y hex de 6 dígitos) dejaba el velo marfil en alfa 0 en producción: el texto quedaba sobre el rojo puro.
 function leerColor(nombre: string, porDefecto: RGB): RGB {
   const [r, g, b] = colorToken(nombre, [...porDefecto, 1]);
   return [r, g, b];

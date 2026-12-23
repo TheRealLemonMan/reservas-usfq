@@ -114,7 +114,7 @@ const SQUASH_RATE = 1.15
 const SQUASH = 0.2
 const SQUASH_TALL = 0.6
 /** With `mirror`, the thumb's mark glows while the glass is clear: a faint white light, just around itself. */
-const MARK_GLOW = 'transition-[filter] duration-200 [[data-glass-traveling]_&]:[filter:drop-shadow(0_0_5px_rgb(255_255_255/0.35))]'
+const MARK_GLOW = 'transition-[filter] duration-200 [[data-glass-traveling]_&]:[filter:drop-shadow(0_0_5px_var(--vidrio-brillo-marca))]'
 /** The fill swells with the track, by this share of the track's bell. */
 const FILL_BULGE = 0.8
 /** Reaching this far (px) out from under the thumb, the fill is fully shown. */
@@ -136,7 +136,7 @@ const HINT_EVERY = 4200
  */
 const SHIMMER = { seconds: 2, spread: 2, reach: 75 }
 const bandOf = (letters: number): CSSProperties => {
-  const mask = `linear-gradient(90deg,#0000,#000,#0000) center / ${2 * SHIMMER.spread * letters}px 100% no-repeat`
+  const mask = `linear-gradient(90deg,transparent,black,transparent) center / ${2 * SHIMMER.spread * letters}px 100% no-repeat`
   return { mask, WebkitMask: mask }
 }
 /** Once confirmed, the spinner takes the chevron's place when the track is this far drawn in. */
@@ -209,7 +209,7 @@ export function GlassSlideToConfirm({
   shimmer = true,
   icon,
   size = 'md',
-  fillClassName = 'bg-[#3291FF] text-white',
+  fillClassName = 'bg-(--vidrio-acento-libreria) text-white',
   fill = true,
   mirror = false,
   disabled = false,
@@ -410,9 +410,9 @@ export function GlassSlideToConfirm({
       const mid = lane.left + lane.width / 2 - at.left
       const half = SHIMMER.spread * (lit.textContent ?? '').length
       const light = pen.createLinearGradient(mid - half, 0, mid + half, 0)
-      light.addColorStop(0, 'rgba(0,0,0,0)')
-      light.addColorStop(0.5, '#000')
-      light.addColorStop(1, 'rgba(0,0,0,0)')
+      light.addColorStop(0, 'transparent')
+      light.addColorStop(0.5, 'black')
+      light.addColorStop(1, 'transparent')
       pen.globalCompositeOperation = 'destination-in'
       pen.fillStyle = light
       pen.fillRect(0, 0, wide, tall)
@@ -1029,7 +1029,7 @@ export function GlassSlideToConfirm({
       data-glass-host=""
       data-state={state}
       data-disabled={disabled ? '' : undefined}
-      className={`relative isolate block w-full cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full font-medium whitespace-nowrap text-neutral-600 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 aria-disabled:cursor-default data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 dark:text-neutral-300 ${s.host} ${className}`}
+      className={`relative isolate block w-full cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full font-medium whitespace-nowrap text-neutral-600 outline-none select-none focus-visible:ring-2 focus-visible:ring-(--vidrio-acento-libreria) focus-visible:ring-offset-2 aria-disabled:cursor-default data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 dark:text-neutral-300 ${s.host} ${className}`}
     >
       <GlassStyles />
       <canvas ref={canvasRef} aria-hidden style={{ position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }} />
@@ -1075,7 +1075,7 @@ export function GlassSlideToConfirm({
       >
         <span
           data-glass-slide="disc"
-          className={`absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.14),0_3px_8px_rgb(0_0_0/0.12)] [[data-glass-moving]_&]:opacity-0`}
+          className={`absolute inset-0 rounded-full bg-white shadow-(--vidrio-pulgar-sombra) [[data-glass-moving]_&]:opacity-0`}
         />
         <span data-glass-slide="mark" className={`relative flex ${mirror ? MARK_GLOW : ''}`}>
           <span data-glass-slide="glyph" className="flex">

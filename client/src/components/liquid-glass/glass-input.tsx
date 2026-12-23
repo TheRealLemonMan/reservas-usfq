@@ -90,7 +90,7 @@ const APART = 1.25
 // light, a hairline of dark on its very edge, vivid colour through it and Card's shadow. The same
 // values as OPTICS in glass-search.tsx, so a field and a search field side by side are one material.
 const OPTICS: GlassOptics = {
-  outlineColor: '#000000',
+  outlineColor: 'var(--vidrio-contorno)',
   outlineAlpha: 0.13,
   outlineWidth: 0.85,
   inner: 0.25,
@@ -287,7 +287,7 @@ export function GlassInput({
             style={{ width: s.h, height: s.h }}
             // The glass draws the droplet at the host's outer end; the button sits inside its border,
             // so it is moved out by the clear look's 1px border to keep the cross at the droplet's centre.
-            className={`absolute top-1/2 -translate-y-1/2 ${material === 'clear' ? '-right-px' : 'right-0'} grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${out ? '' : 'pointer-events-none'}`}
+            className={`absolute top-1/2 -translate-y-1/2 ${material === 'clear' ? '-right-px' : 'right-0'} grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--vidrio-acento-libreria) ${out ? '' : 'pointer-events-none'}`}
           >
             <span
               aria-hidden
@@ -441,7 +441,7 @@ function ErrorPill({ content, leaving, className, onGone }: { content: ReactNode
   return (
     <span
       ref={el}
-      className={`[grid-area:1/1] rounded-full bg-[#CE2C3C1F] px-3.5 py-1.5 text-sm leading-5 tracking-[0.02em] whitespace-nowrap text-[#A12D39] backdrop-blur-[3px] dark:bg-[#FF5C6C29] dark:text-[#FFA3AC] ${className}`}
+      className={`[grid-area:1/1] rounded-full bg-(--vidrio-error-fondo) px-3.5 py-1.5 text-sm leading-5 tracking-[0.02em] whitespace-nowrap text-(--vidrio-error-texto) backdrop-blur-[3px] ${className}`}
     >
       {content}
     </span>

@@ -2,6 +2,8 @@
 
 Eres el ingeniero principal de frontend y full-stack construyendo el MVP de **Reservas USFQ**, una plataforma web de reservas de equipos y espacios para una facultad de la USFQ (integrantes: Andrés Merino, Mateo Gordon, Pablo Vargas; cliente: Santiago y Luis Daniel).
 
+> Las mismas reglas, para otros agentes de código, están en [AGENTS.md](AGENTS.md). Si cambias una, actualiza los dos archivos.
+
 ## Fuentes de verdad (OBLIGATORIAS)
 Antes de escribir o modificar código, lee y respeta estrictamente:
 1. `docs/prd/prd.md`: Alcance del MVP (19 puntos), Reglas de negocio (1 a 27), Decisiones del cliente (`D1`–`D22`) y Supuestos (`S1`–`S14`).

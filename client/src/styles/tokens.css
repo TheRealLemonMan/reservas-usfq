@@ -180,6 +180,42 @@
         inset 1.5px 0 2px rgba(255, 255, 255, 0.75),
         inset -1.5px 0 2px rgba(35, 31, 32, 0.08),
         inset 0 -3px 6px rgba(225, 27, 34, 0.12);
+
+    /* Superficies, sombras y realces de app.css (antes escritos a mano en cada regla; mismos valores).
+       Los tonos salen de la paleta: Rojo USFQ (225, 27, 34), Negro USFQ (35, 31, 32), blanco y --estado-error
+       (179, 38, 30). El contraste del texto no cambia: son fondos translúcidos y sombras */
+    --seleccion-fondo: rgba(225, 27, 34, 0.18);
+    --barra-desplazamiento: rgba(35, 31, 32, 0.28);
+    --superficie-anidada: rgba(255, 255, 255, 0.72);   /* tarjeta dentro de tarjeta, opción de unidad, fila del carrito */
+    --superficie-tenue: rgba(255, 255, 255, 0.6);      /* notificación, fila de tabla al pasar */
+    --tabla-cabecera-fondo: rgba(245, 245, 245, 0.7);
+    --velo-modal: rgba(35, 31, 32, 0.32);
+    --esqueleto-destello: rgba(255, 255, 255, 0.55);
+    --sombra-contacto: 0 1px 3px rgba(35, 31, 32, 0.08);
+    --sombra-indicador: 0 1px 3px rgba(35, 31, 32, 0.12), 0 1px 1px rgba(35, 31, 32, 0.04);
+    --sombra-campo-hundido: inset 0 1px 2px rgba(35, 31, 32, 0.06);
+    --brillo-banner: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    --sombra-chip-rol: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(35, 31, 32, 0.18);
+    --sombra-barra-superior: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(35, 31, 32, 0.18), 0 8px 24px rgba(225, 27, 34, 0.18);
+    --sombra-boton-primario: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(35, 31, 32, 0.2), 0 6px 18px rgba(225, 27, 34, 0.28);
+    --sombra-boton-primario-hover: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(35, 31, 32, 0.2), 0 10px 26px rgba(225, 27, 34, 0.32);
+    --sombra-boton-peligro: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 4px 14px rgba(179, 38, 30, 0.24);
+    --sombra-boton-peligro-hover: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 8px 22px rgba(179, 38, 30, 0.32);
+    --sombra-pestana-activa: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(35, 31, 32, 0.2);
+    --sombra-modal-panel: 0 24px 64px -12px rgba(35, 31, 32, 0.28);
+    /* Anillo del destino al que vuela un ítem agregado: blanco sobre la barra roja, rojo sobre la barra clara del celular */
+    --destino-carrito-anillo: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 18px rgba(255, 255, 255, 0.55);
+    --destino-carrito-anillo-claro: 0 0 0 2px rgba(225, 27, 34, 0.45), 0 0 18px rgba(225, 27, 34, 0.3);
+
+    /* Librería Liquid Glass (components/liquid-glass, MIT): colores propios de la librería que la app conserva
+       tal cual. El azul solo aparece en el anillo de foco interno y en el relleno por defecto del deslizador
+       (la app pasa el suyo); el error, en el aviso de GlassInput */
+    --vidrio-acento-libreria: #3291ff;
+    --vidrio-contorno: #000000;                          /* línea exterior del vidrio (se usa con su propio alfa) */
+    --vidrio-error-fondo: #ce2c3c1f;
+    --vidrio-error-texto: #a12d39;
+    --vidrio-brillo-marca: rgba(255, 255, 255, 0.35);    /* resplandor de la flecha del deslizador al moverse */
+    --vidrio-pulgar-sombra: 0 1px 2px rgba(0, 0, 0, 0.14), 0 3px 8px rgba(0, 0, 0, 0.12);
 }
 
 @media (max-width: 640px) {
